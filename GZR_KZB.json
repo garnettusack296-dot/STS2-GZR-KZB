@@ -1,0 +1,21 @@
+{
+  "id": "GZR_KZB",
+  "name": "蛊真人扩展包",
+  "author": "Claude",
+  "description": "《蛊真人》Mod 附属扩展包：扩充蛊虫卡牌、杀招、蛊方与遗物。",
+  "version": "0.1.0",
+  "min_game_version": "0.114.0",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": true,
+  "dependencies": [
+    {
+      "id": "STS2-RitsuLib",
+      "min_version": "0.6.16"
+    },
+    {
+      "id": "GuZhenRen",
+      "min_version": "0.8.2"
+    }
+  ]
+}

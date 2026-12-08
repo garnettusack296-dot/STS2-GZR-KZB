@@ -1,0 +1,44 @@
+using System.Reflection;
+using GZR_KZB.Assets;
+using GZR_KZB.Localization;
+using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Modding;
+using STS2RitsuLib;
+using STS2RitsuLib.Interop;
+
+namespace GZR_KZB.Core;
+
+[ModInitializer(nameof(Init))]
+public static class Entry
+{
+    public const string ModId = "GZR_KZB";
+    public const string Version = "0.1.0";
+
+    public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
+
+    private static bool _initialized;
+
+    public static string ModDirectory { get; private set; } = string.Empty;
+
+    public static void Init()
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        _initialized = true;
+        var assembly = Assembly.GetExecutingAssembly();
+        ModDirectory = Path.GetDirectoryName(assembly.Location) ?? AppContext.BaseDirectory;
+
+        // Register Godot script bindings (e.g. ResourceFormatLoader) and RitsuLib auto-discovery.
+        RitsuLibFramework.EnsureGodotScriptsRegistered(assembly, Logger);
+        ModTypeDiscoveryHub.RegisterModAssembly(ModId, assembly);
+
+        // Initialize PCK-free localization injection and external/embedded PNG loader.
+        ModLocalizationLoader.Initialize(ModDirectory, assembly);
+        ModImageResourceLoader.EnsureRegistered(ModDirectory, assembly);
+
+        Logger.Info($"{ModId} v{Version} initialized (dir: {ModDirectory}).");
+    }
+}

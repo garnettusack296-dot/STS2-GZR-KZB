@@ -1,0 +1,92 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net9.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>13.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Deterministic>true</Deterministic>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+
+    <AssemblyName>GZR_KZB</AssemblyName>
+    <RootNamespace>GZR_KZB</RootNamespace>
+    <ModId>GZR_KZB</ModId>
+    <Version>0.1.0</Version>
+
+    <!-- Local STS2 & Steam Workshop paths (single source of truth) -->
+    <Sts2Dir Condition="'$(Sts2Dir)' == ''">D:\steam\steamapps\common\Slay the Spire 2</Sts2Dir>
+    <Sts2DataDir>$(Sts2Dir)\data_sts2_windows_x86_64</Sts2DataDir>
+    <WorkshopDir Condition="'$(WorkshopDir)' == ''">D:\steam\steamapps\workshop\content\2868840</WorkshopDir>
+    <RitsuLibWorkshopDir>$(WorkshopDir)\3747602295</RitsuLibWorkshopDir>
+    <GuZhenRenWorkshopDir>$(WorkshopDir)\3781723792</GuZhenRenWorkshopDir>
+    <RitsuLibReferenceTarget>0.114.0</RitsuLibReferenceTarget>
+    <ModDeployDir>$(Sts2Dir)\mods\$(ModId)</ModDeployDir>
+
+    <!-- Needed by Godot.SourceGenerators without Godot editor/project -->
+    <GodotProjectDir>$(MSBuildProjectDirectory)</GodotProjectDir>
+    <GodotProjectDirBase64>$([MSBuild]::ConvertToBase64('$(GodotProjectDir)'))</GodotProjectDirBase64>
+
+    <!-- Avoid architecture mismatch warnings when referencing game DLLs -->
+    <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
+    <NoWarn>$(NoWarn);CS0436</NoWarn>
+  </PropertyGroup>
+
+  <!-- Import Workshop RitsuLib references directly (never copies RitsuLib into mods/) -->
+  <Import Project="$(RitsuLibWorkshopDir)\RitsuLib.References.props" />
+
+  <ItemGroup>
+    <!-- Godot C# binding + source generator for ResourceFormatLoader etc. (no Godot editor required) -->
+    <PackageReference Include="GodotSharp" Version="4.5.1" ExcludeAssets="runtime" />
+    <PackageReference Include="Godot.SourceGenerators" Version="4.5.1" PrivateAssets="all" />
+
+    <!-- STS2 base game & Harmony & SmartFormat -->
+    <Reference Include="sts2">
+      <HintPath>$(Sts2DataDir)\sts2.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="0Harmony">
+      <HintPath>$(Sts2DataDir)\0Harmony.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="SmartFormat">
+      <HintPath>$(Sts2DataDir)\SmartFormat.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+
+    <!-- Workshop GuZhenRen v0.8.2 -->
+    <Reference Include="GuZhenRen">
+      <HintPath>$(GuZhenRenWorkshopDir)\GuZhenRen.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="ValidateLocalReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(Sts2DataDir)\sts2.dll')" Text="Missing sts2.dll at $(Sts2DataDir)\sts2.dll" />
+    <Error Condition="!Exists('$(GuZhenRenWorkshopDir)\GuZhenRen.dll')" Text="Missing Workshop GuZhenRen.dll at $(GuZhenRenWorkshopDir)\GuZhenRen.dll" />
+    <Error Condition="!Exists('$(RitsuLibWorkshopDir)\RitsuLib.References.props')" Text="Missing Workshop RitsuLib at $(RitsuLibWorkshopDir)" />
+  </Target>
+
+  <!-- Auto-deploy only into mods\GZR_KZB\ without touching any other mods -->
+  <Target Name="DeployMod" AfterTargets="Build" Condition="'$(SkipModDeploy)' != 'true'">
+    <Message Text="Deploying $(ModId) to $(ModDeployDir)..." Importance="high" />
+    <MakeDir Directories="$(ModDeployDir)" />
+
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModDeployDir)" />
+    <Copy SourceFiles="$(ProjectDir)$(ModId).json" DestinationFolder="$(ModDeployDir)" />
+
+    <ItemGroup>
+      <_LocalizationFiles Include="$(ProjectDir)localization\**\*.json" />
+      <_AssetFiles Include="$(ProjectDir)assets\**\*" Exclude="$(ProjectDir)assets\**\.gitkeep" />
+    </ItemGroup>
+
+    <Copy SourceFiles="@(_LocalizationFiles)"
+          DestinationFiles="@(_LocalizationFiles->'$(ModDeployDir)\localization\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_AssetFiles)"
+          DestinationFiles="@(_AssetFiles->'$(ModDeployDir)\assets\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>

@@ -1,0 +1,207 @@
+using System.Reflection;
+using System.Text.Json;
+using GZR_KZB.Core;
+using MegaCrit.Sts2.Core.Localization;
+using STS2RitsuLib;
+using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Models;
+
+namespace GZR_KZB.Localization;
+
+/// <summary>
+/// PCK-free localization injector.
+/// Reads JSON tables from mods/GZR_KZB/localization/{lang}/{table}.json (with fallback to zhs/eng)
+/// and merges them into STS2's LocTable whenever LocManager loads or switches languages.
+/// </summary>
+public static class ModLocalizationLoader
+{
+    private const string DefaultFallbackLanguage = "zhs";
+
+    private static string _localizationRoot = string.Empty;
+    private static Assembly? _resourceAssembly;
+    private static bool _initialized;
+
+    public static void Initialize(string modDirectory, Assembly assembly)
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        _initialized = true;
+        _localizationRoot = Path.Combine(modDirectory, "localization");
+        _resourceAssembly = assembly;
+
+        var patcher = RitsuLibFramework.CreatePatcher(Entry.ModId, "localization-loader");
+        patcher.RegisterPatch<LocManagerLoadTablesPatch>();
+        patcher.PatchAll();
+
+        Entry.Logger.Info($"Localization loader registered (root: {_localizationRoot}).");
+    }
+
+    internal static void MergeIntoTables(string language, Dictionary<string, LocTable> tables)
+    {
+        if (tables.Count == 0)
+        {
+            return;
+        }
+
+        var normalizedLang = string.IsNullOrWhiteSpace(language) ? DefaultFallbackLanguage : language.Trim().ToLowerInvariant();
+        var mergedCount = 0;
+
+        foreach (var (tableName, locTable) in tables)
+        {
+            var entries = LoadTableEntries(normalizedLang, tableName);
+            if (entries.Count == 0)
+            {
+                continue;
+            }
+
+            locTable.MergeWith(entries);
+            mergedCount += entries.Count;
+        }
+
+        if (mergedCount > 0)
+        {
+            Entry.Logger.Info($"Merged {mergedCount} localization entries for language '{normalizedLang}'.");
+        }
+    }
+
+    private static Dictionary<string, string> LoadTableEntries(string language, string tableName)
+    {
+        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        // Load fallback first (zhs), then eng if different, then requested language so exact locale wins.
+        foreach (var candidateLang in BuildFallbackChain(language))
+        {
+            MergeFromEmbeddedResource(result, candidateLang, tableName);
+            MergeFromDiskFile(result, candidateLang, tableName);
+        }
+
+        return result;
+    }
+
+    private static IEnumerable<string> BuildFallbackChain(string language)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        if (seen.Add(DefaultFallbackLanguage))
+        {
+            yield return DefaultFallbackLanguage;
+        }
+
+        if (seen.Add("eng"))
+        {
+            yield return "eng";
+        }
+
+        if (seen.Add(language))
+        {
+            yield return language;
+        }
+    }
+
+    private static void MergeFromDiskFile(Dictionary<string, string> target, string language, string tableName)
+    {
+        if (string.IsNullOrWhiteSpace(_localizationRoot))
+        {
+            return;
+        }
+
+        var filePath = Path.Combine(_localizationRoot, language, $"{tableName}.json");
+        if (!File.Exists(filePath))
+        {
+            return;
+        }
+
+        try
+        {
+            var json = File.ReadAllText(filePath);
+            MergeJsonInto(target, json, filePath);
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Failed to read localization file '{filePath}': {ex.Message}");
+        }
+    }
+
+    private static void MergeFromEmbeddedResource(Dictionary<string, string> target, string language, string tableName)
+    {
+        if (_resourceAssembly is null)
+        {
+            return;
+        }
+
+        var suffix = $".localization.{language}.{tableName}.json";
+        var resourceName = _resourceAssembly
+            .GetManifestResourceNames()
+            .FirstOrDefault(name => name.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+        if (resourceName is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var stream = _resourceAssembly.GetManifestResourceStream(resourceName);
+            if (stream is null)
+            {
+                return;
+            }
+
+            using var reader = new StreamReader(stream);
+            MergeJsonInto(target, reader.ReadToEnd(), resourceName);
+        }
+        catch (Exception ex)
+        {
+            Entry.Logger.Warn($"Failed to read embedded localization '{resourceName}': {ex.Message}");
+        }
+    }
+
+    private static void MergeJsonInto(Dictionary<string, string> target, string json, string sourceLabel)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return;
+        }
+
+        var parsed = JsonSerializer.Deserialize<Dictionary<string, string>>(json);
+        if (parsed is null || parsed.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var (key, value) in parsed)
+        {
+            if (!string.IsNullOrWhiteSpace(key) && value is not null)
+            {
+                target[key] = value;
+            }
+        }
+    }
+}
+
+internal sealed class LocManagerLoadTablesPatch : IPatchMethod
+{
+    public static string PatchId => "gzr_kzb_loc_manager_load_tables";
+    public static string Description => "Merge GZR_KZB PCK-free localization JSON files into STS2 LocTables";
+    public static bool IsCritical => false;
+
+    public static ModPatchTarget[] GetTargets() =>
+    [
+        new(
+            typeof(LocManager),
+            "SetLanguageInternal",
+            [
+                typeof(string),
+                typeof(Dictionary<string, LocTable>),
+                typeof(bool),
+                typeof(List<LocValidationError>)
+            ])
+    ];
+
+    public static void Prefix(string language, Dictionary<string, LocTable> tables)
+    {
+        ModLocalizationLoader.MergeIntoTables(language, tables);
+    }
+}
