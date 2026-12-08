@@ -1,6 +1,7 @@
 using System.Reflection;
 using GZR_KZB.Assets;
 using GZR_KZB.Localization;
+using GZR_KZB.Relics;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using STS2RitsuLib;
@@ -38,6 +39,10 @@ public static class Entry
         // Initialize PCK-free localization injection and external/embedded PNG loader.
         ModLocalizationLoader.Initialize(ModDirectory, assembly);
         ModImageResourceLoader.EnsureRegistered(ModDirectory, assembly);
+
+        // Initialize shared DaoHen conversion tracker and relic callbacks.
+        DaoHenConversionTracker.Initialize();
+        DaoHenConversionTracker.RegisterListener(ShouPiGu.OnDaoHenConvertedAsync);
 
         Logger.Info($"{ModId} v{Version} initialized (dir: {ModDirectory}).");
     }

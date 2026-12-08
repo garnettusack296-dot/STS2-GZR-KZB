@@ -1,1 +1,10 @@
-{}
+{
+  "GZR_KZB_CARD_WEI_ZHUANG_GU.title": "伪装蛊",
+  "GZR_KZB_CARD_WEI_ZHUANG_GU.description": "获得{Block:diff()}点格挡，抽{Cards:diff()}张牌。\n若你当前拥有其他流派[gold]道痕[/gold]，再获得{BianHuaDaoDaoHenPower:diff()}层[gold]变化道道痕[/gold]并多抽1张牌。",
+  "GZR_KZB_CARD_HONG_BIAN.title": "虹变",
+  "GZR_KZB_CARD_HONG_BIAN.description": "造成{Damage:diff()}点伤害。\n若本回合你的[gold]道痕[/gold]发生过转化，则再造成1次伤害并抽{Cards:diff()}张牌。",
+  "GZR_KZB_CARD_JIAO_ZHUA_GU.title": "蛟爪蛊",
+  "GZR_KZB_CARD_JIAO_ZHUA_GU.description": "造成{Damage:diff()}点伤害。\n获得{BianHuaDaoDaoHenPower:diff()}层[gold]变化道道痕[/gold]。",
+  "GZR_KZB_CARD_JIAO_LIN_GU.title": "蛟鳞蛊",
+  "GZR_KZB_CARD_JIAO_LIN_GU.description": "获得{Block:diff()}点格挡。\n本回合你每触发过1次[gold]道痕[/gold]转化，额外获得{ExtraBlock:diff()}点格挡。"
+}
