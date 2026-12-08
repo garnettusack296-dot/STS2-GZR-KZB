@@ -43,6 +43,7 @@ public static class Entry
         // Initialize shared DaoHen conversion tracker and relic callbacks.
         DaoHenConversionTracker.Initialize();
         DaoHenConversionTracker.RegisterListener(ShouPiGu.OnDaoHenConvertedAsync);
+        DaoHenConversionTracker.RegisterListener(KuangManXuePi.OnDaoHenConvertedAsync);
 
         Logger.Info($"{ModId} v{Version} initialized (dir: {ModDirectory}).");
     }

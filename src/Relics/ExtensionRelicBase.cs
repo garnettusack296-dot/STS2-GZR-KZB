@@ -6,12 +6,12 @@ namespace GZR_KZB.Relics;
 /// <summary>
 /// Reusable base class for all GZR_KZB relics.
 /// Automatically loads res://GZR_KZB/images/relics/{ClassName}.png when dropped into assets/,
-/// otherwise safely reuses a fallback icon already packaged in GuZhenRen.pck.
+/// otherwise uses GZR_KZB's own placeholder_relic.png (loaded via PCK-free ModImageResourceLoader).
 /// </summary>
 public abstract class ExtensionRelicBase : ModRelicTemplate
 {
-    private const string DefaultFallbackIcon = "res://GuZhenRen/images/relics/LiDaoDaoHen.png";
-    private const string DefaultFallbackOutline = "res://GuZhenRen/images/relics/outline/LiDaoDaoHen.png";
+    private const string DefaultFallbackIcon = "res://GZR_KZB/images/relics/placeholder_relic.png";
+    private const string DefaultFallbackOutline = "res://GZR_KZB/images/relics/outline/placeholder_relic.png";
 
     protected virtual string IconFileName => GetType().Name;
     protected virtual string FallbackIconPath => DefaultFallbackIcon;
