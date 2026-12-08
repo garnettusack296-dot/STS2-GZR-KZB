@@ -1,7 +1,9 @@
 using System.Reflection;
 using GZR_KZB.Assets;
 using GZR_KZB.Localization;
+using GZR_KZB.Recipes;
 using GZR_KZB.Relics;
+using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Logging;
 using MegaCrit.Sts2.Core.Modding;
 using STS2RitsuLib;
@@ -44,6 +46,16 @@ public static class Entry
         DaoHenConversionTracker.Initialize();
         DaoHenConversionTracker.RegisterListener(ShouPiGu.OnDaoHenConvertedAsync);
         DaoHenConversionTracker.RegisterListener(KuangManXuePi.OnDaoHenConvertedAsync);
+
+        // Initialize Three Beasts coordinator and ShaZhao recipe drop/craft bridge.
+        ThreeBeastsCoordinator.Initialize();
+        ExtensionRecipeRegistry.Initialize();
+        ExtensionRecipeRegistry.Register<RecipeBenLeiHuangNiaoBian>();
+        ExtensionRecipeRegistry.Register<RecipeNeiXiLvYuBian>();
+        ExtensionRecipeRegistry.Register<RecipeHuLunLanBaoBian>();
+        ExtensionRecipeRegistry.Register<RecipeZiYouCanQueBian>();
+        ExtensionRecipeRegistry.Register<RecipeShangGuJianJiaoBian>();
+        ExtensionRecipeRegistry.Register<RecipeBuGuaGuiBianHua>();
 
         Logger.Info($"{ModId} v{Version} initialized (dir: {ModDirectory}).");
     }

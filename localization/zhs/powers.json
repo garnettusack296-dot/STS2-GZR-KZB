@@ -1,1 +1,14 @@
-{}
+{
+  "GZR_KZB_POWER_HUANG_NIAO_FORM_POWER.title": "黄鸟之势",
+  "GZR_KZB_POWER_HUANG_NIAO_FORM_POWER.description": "每回合你的首张攻击牌伤害增加[blue]6[/blue]点（当前共[blue]{Amount}[/blue]层）。",
+  "GZR_KZB_POWER_LV_YU_FORM_POWER.title": "绿鱼内息",
+  "GZR_KZB_POWER_LV_YU_FORM_POWER.description": "每回合结束回复[blue]4[/blue]点生命并获得[blue]8[/blue]点格挡；奇数回合无法打出攻击牌（若有自由残缺变则解除），偶数回合下一张攻击牌伤害翻倍。",
+  "GZR_KZB_POWER_LAN_BAO_FORM_POWER.title": "蓝豹之势",
+  "GZR_KZB_POWER_LAN_BAO_FORM_POWER.description": "接下来[blue]{Amount}[/blue]次受到敌方攻击时，伤害减半。",
+  "GZR_KZB_POWER_ZI_YOU_CAN_QUE_FORM_POWER.title": "血战披风",
+  "GZR_KZB_POWER_ZI_YOU_CAN_QUE_FORM_POWER.description": "解除三怪全部负面限制；所有攻击伤害+[blue]8[/blue]；每回合结束回复[blue]5[/blue]生命与[blue]12[/blue]格挡；受到伤害减免[blue]40%[/blue]且受击获得[blue]2[/blue]层变化道道痕。",
+  "GZR_KZB_POWER_JIAN_JIAO_FORM_POWER.title": "上古剑蛟",
+  "GZR_KZB_POWER_JIAN_JIAO_FORM_POWER.description": "每当你打出1张[gold]变化道[/gold]或[gold]剑道[/gold]牌，对随机敌人造成[blue]4[/blue]点伤害并施加[blue]2[/blue]层[gold]剑痕[/gold]。",
+  "GZR_KZB_POWER_BU_GUA_GUI_FORM_POWER.title": "卜卦龟形态",
+  "GZR_KZB_POWER_BU_GUA_GUI_FORM_POWER.description": "每回合开始时，获得[blue]8[/blue]点格挡并额外抽[blue]1[/blue]张牌。"
+}

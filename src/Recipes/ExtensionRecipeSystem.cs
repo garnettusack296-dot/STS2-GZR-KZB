@@ -1,0 +1,285 @@
+using System.Reflection;
+using Godot;
+using GuZhenRen.Cards;
+using GZR_KZB.Core;
+using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Context;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Saves;
+using STS2RitsuLib;
+using STS2RitsuLib.Patching.Core;
+using STS2RitsuLib.Patching.Models;
+using STS2RitsuLib.Scaffolding.Content;
+
+namespace GZR_KZB.Recipes;
+
+/// <summary>
+/// Registry + Harmony drop bridge for GZR_KZB ShaZhao recipes.
+/// Appends all registered extension recipes into GuZhenRen's ShaZhaoRecipeDropSystem.GetAllRecipes().
+/// </summary>
+public static class ExtensionRecipeRegistry
+{
+    private static readonly List<Func<RelicModel>> RecipeFactories = [];
+    private static bool _initialized;
+
+    public static void Initialize()
+    {
+        if (_initialized)
+        {
+            return;
+        }
+
+        _initialized = true;
+        var patcher = RitsuLibFramework.CreatePatcher(Entry.ModId, "extension-shazhao-recipes");
+        patcher.RegisterPatch<ShaZhaoRecipeDropSystemBridgePatch>();
+        patcher.PatchAll();
+        Entry.Logger.Info("ExtensionRecipeRegistry initialized.");
+    }
+
+    public static void Register<TRecipe>() where TRecipe : ExtensionRecipeRelicBase
+    {
+        RecipeFactories.Add(static () => ModelDb.Relic<TRecipe>());
+    }
+
+    internal static IReadOnlyList<RelicModel> ResolveAll()
+    {
+        var result = new List<RelicModel>(RecipeFactories.Count);
+        foreach (var factory in RecipeFactories)
+        {
+            try
+            {
+                result.Add(factory());
+            }
+            catch (Exception ex)
+            {
+                Entry.Logger.Warn($"Failed to resolve extension recipe: {ex.Message}");
+            }
+        }
+
+        return result;
+    }
+}
+
+internal sealed class ShaZhaoRecipeDropSystemBridgePatch : IPatchMethod
+{
+    public static string PatchId => "gzr_kzb_shazhao_recipe_drop_bridge";
+    public static string Description => "Append GZR_KZB ShaZhao recipes to GuZhenRen's combat recipe drop pool";
+    public static bool IsCritical => false;
+
+    public static ModPatchTarget[] GetTargets()
+    {
+        var dropSystemType = typeof(GuZhenRen.Entry).Assembly.GetType("GuZhenRen.Systems.ShaZhaoRecipeDropSystem");
+        if (dropSystemType is null)
+        {
+            Entry.Logger.Warn("Could not find GuZhenRen.Systems.ShaZhaoRecipeDropSystem for recipe drop bridge.");
+            return [];
+        }
+
+        return [new(dropSystemType, "GetAllRecipes", Type.EmptyTypes)];
+    }
+
+    public static void Postfix(ref IReadOnlyList<RelicModel> __result)
+    {
+        var extra = ExtensionRecipeRegistry.ResolveAll();
+        if (extra.Count == 0)
+        {
+            return;
+        }
+
+        var merged = new List<RelicModel>(__result.Count + extra.Count);
+        merged.AddRange(__result);
+        merged.AddRange(extra);
+        __result = merged;
+    }
+}
+
+public static class ExtensionRecipeCraftSystem
+{
+    public static IEnumerable<ExtensionRecipeRelicBase> GetAvailableRecipes(Player player) =>
+        player.Relics
+            .OfType<ExtensionRecipeRelicBase>()
+            .Where(static r => !r.IsCrafted);
+
+    public static IEnumerable<ExtensionRecipeRelicBase> GetCraftableRecipes(Player player) =>
+        GetAvailableRecipes(player).Where(r => CanCraft(player, r));
+
+    public static async Task<bool> TryCraft(Player player)
+    {
+        var recipes = GetCraftableRecipes(player).ToList();
+        if (recipes.Count == 0)
+        {
+            return false;
+        }
+
+        var recipe = await SelectRecipe(player, recipes);
+        if (recipe is null)
+        {
+            return false;
+        }
+
+        var selectedIngredients = new List<CardModel>();
+        foreach (var ingredient in recipe.Ingredients)
+        {
+            var selection = await CardSelectCmd.FromDeckGeneric(
+                player,
+                new CardSelectorPrefs(ingredient.Prompt, 1)
+                {
+                    Cancelable = true,
+                    RequireManualConfirmation = true
+                },
+                card => !selectedIngredients.Contains(card) && MatchesIngredient(ingredient, card));
+
+            var selected = selection.FirstOrDefault();
+            if (selected is null)
+            {
+                return false;
+            }
+
+            selectedIngredients.Add(selected);
+        }
+
+        if (selectedIngredients.Count != recipe.Ingredients.Count)
+        {
+            return false;
+        }
+
+        foreach (var ingredient in selectedIngredients)
+        {
+            await CardPileCmd.RemoveFromDeck(ingredient, showPreview: false);
+        }
+
+        var reward = player.RunState.CreateCard(recipe.RewardCard, player);
+        reward.FloorAddedToDeck = player.RunState.TotalFloor;
+        if (LocalContext.IsMe(player))
+        {
+            SaveManager.Instance.MarkCardAsSeen(reward);
+        }
+
+        if (!player.DiscoveredCards.Contains(reward.Id))
+        {
+            player.DiscoveredCards.Add(reward.Id);
+        }
+
+        var result = await CardPileCmd.Add(
+            reward,
+            PileType.Deck,
+            CardPilePosition.Bottom,
+            recipe,
+            false);
+
+        if (!result.success)
+        {
+            Entry.Logger.Error($"Failed to add crafted ShaZhao {reward.Id.Entry} to deck.");
+            return false;
+        }
+
+        result.cardAdded.Pile?.InvokeCardAddFinished();
+        recipe.IsCrafted = true;
+        recipe.Flash();
+        CardCmd.PreviewCardPileAdd([result], 2f);
+        return true;
+    }
+
+    private static async Task<ExtensionRecipeRelicBase?> SelectRecipe(
+        Player player,
+        IReadOnlyList<ExtensionRecipeRelicBase> recipes)
+    {
+        var rewards = recipes.Select(r => r.RewardCard).ToList();
+        var selected = (await CardSelectCmd.FromSimpleGrid(
+            new BlockingPlayerChoiceContext(),
+            rewards,
+            player,
+            new CardSelectorPrefs(
+                new LocString("card_selection", "GZR_KZB_ASSEMBLE_CHOOSE_RECIPE"),
+                1)
+            {
+                Cancelable = true,
+                RequireManualConfirmation = true
+            })).FirstOrDefault();
+
+        return selected is null
+            ? null
+            : recipes.First(r => r.RewardCard.Id == selected.Id);
+    }
+
+    private static bool CanCraft(Player player, ExtensionRecipeRelicBase recipe) =>
+        CanMatchIngredients(recipe.Ingredients, player.Deck.Cards.ToList(), 0);
+
+    private static bool CanMatchIngredients(
+        IReadOnlyList<ExtensionRecipeIngredient> ingredients,
+        List<CardModel> remainingCards,
+        int index)
+    {
+        if (index >= ingredients.Count)
+        {
+            return true;
+        }
+
+        var ingredient = ingredients[index];
+        for (var i = 0; i < remainingCards.Count; i++)
+        {
+            var card = remainingCards[i];
+            if (!MatchesIngredient(ingredient, card))
+            {
+                continue;
+            }
+
+            remainingCards.RemoveAt(i);
+            if (CanMatchIngredients(ingredients, remainingCards, index + 1))
+            {
+                return true;
+            }
+
+            remainingCards.Insert(i, card);
+        }
+
+        return false;
+    }
+
+    private static bool MatchesIngredient(ExtensionRecipeIngredient ingredient, CardModel card) =>
+        ingredient.Matches(card) || card is FangWeiGu { IsUpgraded: true };
+}
+
+public sealed class AssembleExtensionShaZhaoRestSiteOption : ModRestSiteOptionTemplate
+{
+    private readonly Player _owner;
+
+    public override string OptionId => "GZR_KZB_ASSEMBLE_SHA_ZHAO";
+
+    public override bool IsEnabled => ExtensionRecipeCraftSystem.GetCraftableRecipes(_owner).Any();
+
+    public override LocString? CustomTitle =>
+        new("rest_site_ui", "GZR_KZB_ASSEMBLE_SHA_ZHAO.name");
+
+    public override LocString Description =>
+        new("rest_site_ui", IsEnabled
+            ? "GZR_KZB_ASSEMBLE_SHA_ZHAO.description"
+            : "GZR_KZB_ASSEMBLE_SHA_ZHAO.descriptionDisabled");
+
+    public override RestSiteOptionAssetProfile AssetProfile =>
+        new("res://GuZhenRen/images/ui/campfire_shazhao.png");
+
+    public AssembleExtensionShaZhaoRestSiteOption(Player owner)
+        : base(owner)
+    {
+        _owner = owner;
+    }
+
+    public override async Task<bool> OnSelect()
+    {
+        await ExtensionRecipeCraftSystem.TryCraft(_owner);
+        var instance = NRestSiteRoom.Instance;
+        if (instance is not null)
+        {
+            instance.CallDeferred(NRestSiteRoom.MethodName.UpdateRestSiteOptions, []);
+        }
+
+        return false;
+    }
+}

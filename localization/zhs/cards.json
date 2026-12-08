@@ -16,5 +16,17 @@
   "GZR_KZB_CARD_BIAN_YI_GU.title": "变异蛊",
   "GZR_KZB_CARD_BIAN_YI_GU.description": "给予目标{DebuffTypes:diff()}种随机负面状态（从虚弱、易伤、中毒、焚烧、剑痕中随机，各{DebuffStacks:diff()}层）。\n获得{BianHuaDaoDaoHenPower:diff()}层[gold]变化道道痕[/gold]。",
   "GZR_KZB_CARD_YING_GAN.title": "硬肝",
-  "GZR_KZB_CARD_YING_GAN.description": "失去{HpLoss:diff()}点生命。\n获得{Energy:diff()}点能量，抽{Cards:diff()}张牌，获得{BianHuaDaoDaoHenPower:diff()}层[gold]变化道道痕[/gold]。"
+  "GZR_KZB_CARD_YING_GAN.description": "失去{HpLoss:diff()}点生命。\n获得{Energy:diff()}点能量，抽{Cards:diff()}张牌，获得{BianHuaDaoDaoHenPower:diff()}层[gold]变化道道痕[/gold]。",
+  "GZR_KZB_CARD_BEN_LEI_HUANG_NIAO_BIAN.title": "奔雷黄鸟变",
+  "GZR_KZB_CARD_BEN_LEI_HUANG_NIAO_BIAN.description": "无视格挡造成{Damage:diff()}点伤害2次；若你当前没有格挡，追加1次雷击。\n激活[gold]黄鸟之势[/gold]：每回合首张攻击牌伤害+6。",
+  "GZR_KZB_CARD_NEI_XI_LV_YU_BIAN.title": "内息绿鱼变",
+  "GZR_KZB_CARD_NEI_XI_LV_YU_BIAN.description": "进入[gold]绿鱼内息[/gold]：每回合结束回复4点生命并获得8点格挡。\n奇数回合无法打出攻击牌，偶数回合下一张攻击牌造成双倍伤害。",
+  "GZR_KZB_CARD_HU_LUN_LAN_BAO_BIAN.title": "囫囵蓝豹变",
+  "GZR_KZB_CARD_HU_LUN_LAN_BAO_BIAN.description": "偷取目标最多{StealAmount:diff()}点力量转化为[gold]变化道道痕[/gold]。\n激活[gold]蓝豹之势[/gold]：下次受到的攻击伤害减半；下回合抽牌-1。",
+  "GZR_KZB_CARD_ZI_YOU_CAN_QUE_BIAN.title": "自由残缺变",
+  "GZR_KZB_CARD_ZI_YOU_CAN_QUE_BIAN.description": "化出[gold]血战披风[/gold]：解除三怪全部负面限制；所有攻击伤害+8；每回合结束回复5生命与12格挡；受到伤害减免40%且受击获得2层[gold]变化道道痕[/gold]。\n若本场战斗未曾激活任一三怪，先承受{HpLoss:diff()}点反噬伤害。",
+  "GZR_KZB_CARD_SHANG_GU_JIAN_JIAO_BIAN.title": "上古剑蛟变",
+  "GZR_KZB_CARD_SHANG_GU_JIAN_JIAO_BIAN.description": "获得4层[gold]变化道道痕[/gold]并立即转化为[gold]剑道道痕[/gold]。\n此后你每打出1张[gold]变化道[/gold]或[gold]剑道[/gold]牌，对随机敌人造成4点伤害并施加2层[gold]剑痕[/gold]。",
+  "GZR_KZB_CARD_BU_GUA_GUI_BIAN_HUA.title": "卜卦龟变化",
+  "GZR_KZB_CARD_BU_GUA_GUI_BIAN_HUA.description": "获得3层[gold]变化道道痕[/gold]并立即转化为[gold]智道道痕[/gold]。\n每回合开始时，获得8点格挡并额外抽1张牌。"
 }
