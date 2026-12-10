@@ -61,7 +61,7 @@ internal sealed partial class ModImageResourceLoader : ResourceFormatLoader
             _resourceAssembly = assembly;
 
             var loader = new ModImageResourceLoader();
-            ResourceLoader.AddResourceFormatLoader(loader, atFront: true);
+            ResourceLoader.AddResourceFormatLoader(loader, atFront: false);
             _instance = loader;
 
             Entry.Logger.Info($"PNG resource loader registered (root: {_assetsRoot}).");
@@ -102,13 +102,13 @@ internal sealed partial class ModImageResourceLoader : ResourceFormatLoader
     {
         if (!TryExtractRelativePath(path, out var relativePath))
         {
-            return default;
+            return Variant.From(Error.FileNotFound);
         }
 
         var bytes = ReadAssetBytes(relativePath);
         if (bytes is null || bytes.Length == 0)
         {
-            return default;
+            return Variant.From(Error.FileNotFound);
         }
 
         try
