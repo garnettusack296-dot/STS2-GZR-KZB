@@ -47,9 +47,10 @@ public static class Entry
         DaoHenConversionTracker.RegisterListener(ShouPiGu.OnDaoHenConvertedAsync);
         DaoHenConversionTracker.RegisterListener(KuangManXuePi.OnDaoHenConvertedAsync);
 
-        // Initialize Three Beasts coordinator, BenMingGu bridge and ShaZhao recipe drop/craft bridge.
+        // Initialize Three Beasts coordinator, BenMingGu bridge, LongLinGu patch and ShaZhao recipe drop/craft bridge.
         ThreeBeastsCoordinator.Initialize();
         BenMingGuBridge.Initialize();
+        LongLinGuPatch.Initialize();
         ExtensionRecipeRegistry.Initialize();
         ExtensionRecipeRegistry.Register<RecipeBenLeiHuangNiaoBian>();
         ExtensionRecipeRegistry.Register<RecipeNeiXiLvYuBian>();
