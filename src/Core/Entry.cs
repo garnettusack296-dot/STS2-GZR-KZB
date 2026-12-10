@@ -57,6 +57,17 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeShangGuJianJiaoBian>();
         ExtensionRecipeRegistry.Register<RecipeBuGuaGuiBianHua>();
 
+        // ZhouDao (Time Path) recipes
+        ExtensionRecipeRegistry.Register<RecipeDuRiRuNian>();
+        ExtensionRecipeRegistry.Register<RecipeSanXiHouXian>();
+        ExtensionRecipeRegistry.Register<RecipeHouHuanWuQiong>();
+        ExtensionRecipeRegistry.Register<RecipeNianFuLiQiang>();
+        ExtensionRecipeRegistry.Register<RecipeLiuNianBuLi>();
+        ExtensionRecipeRegistry.Register<RecipeChunJian>();
+        ExtensionRecipeRegistry.Register<RecipeXiaShan>();
+        ExtensionRecipeRegistry.Register<RecipeQiuHao>();
+        ExtensionRecipeRegistry.Register<RecipeDongQiu>();
+
         Logger.Info($"{ModId} v{Version} initialized (dir: {ModDirectory}).");
     }
 }

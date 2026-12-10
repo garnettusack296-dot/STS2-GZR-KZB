@@ -1,0 +1,104 @@
+using GuZhenRen.CardPools;
+using GuZhenRen.Tags;
+using GZR_KZB.Powers;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Interop.AutoRegistration;
+
+namespace GZR_KZB.Cards;
+
+/// <summary>
+/// 岁影（年蛊衍生 0 费攻击牌，消耗）。
+/// </summary>
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class SuiYingToken : ExtensionGuCardBase
+{
+    public override int Rank => 0;
+    public override bool CanBeGeneratedInCombat => false;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+    [
+        new DamageVar(7m, ValueProp.Move)
+    ];
+
+    public SuiYingToken()
+        : base(0, CardType.Attack, CardRarity.Token, TargetType.AnyEnemy)
+    {
+    }
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .FromCard(this, cardPlay)
+            .Targeting(cardPlay.Target)
+            .WithHitFx("vfx/vfx_attack_slash")
+            .Execute(choiceContext);
+    }
+
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(3m);
+    }
+}
+
+/// <summary>
+/// 瞬息（光阴本命蛊衍生 0 费技能牌，推进所有延迟倒计时 1 回合，消耗）。
+/// </summary>
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class ShunXiToken : ExtensionGuCardBase
+{
+    public override int Rank => 0;
+    public override bool CanBeGeneratedInCombat => false;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust, CardKeyword.Ethereal];
+
+    public ShunXiToken()
+        : base(0, CardType.Skill, CardRarity.Token, TargetType.Self)
+    {
+    }
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        await ZhouDaoDelayHelper.AdvanceAllDelaysAsync(choiceContext, Owner.Creature, 1);
+    }
+
+    protected override void OnUpgrade()
+    {
+        RemoveKeyword(CardKeyword.Ethereal);
+    }
+}
+
+/// <summary>
+/// 年蛊·虚（似水流年衍生 0 费技能牌，生成 1 张岁影，消耗）。
+/// </summary>
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class NianGuXuToken : ExtensionGuCardBase
+{
+    public override int Rank => 0;
+    public override bool CanBeGeneratedInCombat => false;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
+    public NianGuXuToken()
+        : base(0, CardType.Skill, CardRarity.Token, TargetType.Self)
+    {
+    }
+
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        var card = CombatState!.CreateCard<SuiYingToken>(Owner);
+        await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, Owner);
+    }
+
+    protected override void OnUpgrade()
+    {
+        // Token card; no extra upgrade needed.
+    }
+}
