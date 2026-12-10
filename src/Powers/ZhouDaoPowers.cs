@@ -32,12 +32,7 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
         ModAssetPaths.PowerIcon("BuGuaGuiFormPower"),
         ModAssetPaths.PowerIcon("BuGuaGuiFormPower_p"));
 
-    public decimal GetDelayDamageBonus() => Amount switch
-    {
-        >= 9 => 0.50m,
-        8 => 0.30m,
-        _ => 0m
-    };
+    public decimal GetDelayDamageBonus() => Amount >= 7 ? 0.40m : 0m;
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
@@ -48,8 +43,13 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
 
         _drewThisTurn = false;
         Flash();
-        var token = combatState.CreateCard<ShunXiToken>(Owner.Player);
-        await CardPileCmd.AddGeneratedCardToCombat(token, PileType.Hand, Owner.Player);
+        var rank = Math.Clamp(Amount, 1, 9);
+        var count = rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
+        for (var i = 0; i < count; i++)
+        {
+            var token = combatState.CreateCard<ShunXiToken>(Owner.Player);
+            await CardPileCmd.AddGeneratedCardToCombat(token, PileType.Hand, Owner.Player);
+        }
     }
 
     public async Task OnDelayTriggeredAsync(PlayerChoiceContext choiceContext)
@@ -60,11 +60,19 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
         }
 
         var rank = Math.Clamp(Amount, 1, 9);
-        var block = rank + 1m; // 1转=2格挡 ... 9转=10格挡
-        Flash();
-        await CreatureCmd.GainBlock(Owner, block, ValueProp.Unpowered, null);
+        var dmg = rank + 3m; // 1转=4伤 ... 9转=12伤
+        var enemies = Owner.CombatState?.HittableEnemies.Where(e => e.IsAlive).ToList();
+        if (enemies is { Count: > 0 } && Owner.Player != null)
+        {
+            var target = Owner.Player.RunState.Rng.CombatTargets.NextItem(enemies);
+            if (target != null)
+            {
+                Flash();
+                await CreatureCmd.Damage(choiceContext, target, dmg, ValueProp.Unpowered, Owner);
+            }
+        }
 
-        if (rank >= 5 && !_drewThisTurn && Owner.Player != null)
+        if (rank >= 4 && !_drewThisTurn && Owner.Player != null)
         {
             _drewThisTurn = true;
             await CardPileCmd.Draw(choiceContext, 1m, Owner.Player);

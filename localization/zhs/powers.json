@@ -28,7 +28,7 @@
   "GZR_KZB_POWER_ZHOU_DAO_DELAY_BOOST_POWER.title": "时序增幅",
   "GZR_KZB_POWER_ZHOU_DAO_DELAY_BOOST_POWER.description": "本回合所有延迟效果威力提升[blue]{Amount}%[/blue]。",
   "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.title": "光阴本命",
-  "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.description": "每回合开始获得1张0费瞬息；延迟触发时获得格挡（当前[blue]{Amount}[/blue]转）。",
+  "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.description": "每回合开始获得0费瞬息；每次延迟触发对随机敌人造成伤害（当前[blue]{Amount}[/blue]转）。",
   "GZR_KZB_POWER_YI_HOU_REPEAT_POWER.title": "以后",
   "GZR_KZB_POWER_YI_HOU_REPEAT_POWER.description": "本回合打出的下[blue]{Amount}[/blue]张牌将在下回合开始时免费复制1张加入手牌。",
   "GZR_KZB_POWER_SI_SHUI_LIU_NIAN_POWER.title": "似水流年",
