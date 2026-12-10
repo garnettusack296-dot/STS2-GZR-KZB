@@ -5,54 +5,46 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.ValueProps;
+using MegaCrit.Sts2.Core.Models.Powers;
 using STS2RitsuLib.Interop.AutoRegistration;
 
 namespace GZR_KZB.Cards;
 
 /// <summary>
-/// 硬肝（八转 · 变化道 · 稀有技能 · 0费 · 消耗）
-/// 失去 4(2) 点生命。获得 2 点能量、抽 2(3) 张牌、获得 2 层变化道道痕。
+/// 蛟睛蛊（五转 · 变化道 · 普通技能 · 1费）
+/// 抽 2(3) 张牌，给予目标 2(3) 层易伤，并获得 1 层变化道道痕。
+/// （上古剑蛟变高转组件之一）
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class YingGan : ExtensionGuCardBase
+public sealed class JiaoJingGu : ExtensionGuCardBase
 {
-    public override int Rank => 8;
+    public override int Rank => 5;
 
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.BianHuaDao];
 
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new HpLossVar(4m),
-        new EnergyVar(2),
         new CardsVar(2),
-        PowerVarWithTip<BianHuaDaoDaoHenPower>(2m)
+        new PowerVar<VulnerablePower>(2m),
+        PowerVarWithTip<BianHuaDaoDaoHenPower>(1m)
     ];
 
-    public YingGan()
-        : base(0, CardType.Skill, CardRarity.Rare, TargetType.Self, upgrades: true)
+    public JiaoJingGu()
+        : base(1, CardType.Skill, CardRarity.Common, TargetType.AnyEnemy, upgrades: true)
     {
     }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await CreatureCmd.Damage(
+        ArgumentNullException.ThrowIfNull(cardPlay.Target);
+
+        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.IntValue, Owner);
+        await PowerCmd.Apply<VulnerablePower>(
             choiceContext,
+            cardPlay.Target,
+            DynamicVars["VulnerablePower"].BaseValue,
             Owner.Creature,
-            DynamicVars.HpLoss.BaseValue,
-            ValueProp.Unblockable | ValueProp.Unpowered,
-            this,
-            cardPlay);
-
-        if (!Owner.Creature.IsAlive)
-        {
-            return;
-        }
-
-        await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
-        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+            this);
         await PowerCmd.Apply<BianHuaDaoDaoHenPower>(
             choiceContext,
             Owner.Creature,
@@ -63,7 +55,7 @@ public sealed class YingGan : ExtensionGuCardBase
 
     protected override void OnUpgrade()
     {
-        DynamicVars.HpLoss.UpgradeValueBy(-2m);
         DynamicVars.Cards.UpgradeValueBy(1m);
+        DynamicVars["VulnerablePower"].UpgradeValueBy(1m);
     }
 }

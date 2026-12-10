@@ -81,7 +81,9 @@ public sealed class RecipeShangGuJianJiaoBian : ExtensionRecipeRelicBase
     private static readonly IReadOnlyList<ExtensionRecipeIngredient> Required =
     [
         new("GZR_KZB_INGREDIENT_JIAO_COMPONENT_UPGRADED", static c =>
-            c is JiaoZhuaGu { IsUpgraded: true } or JiaoLinGu { IsUpgraded: true }),
+            c is JiaoZhuaGu { IsUpgraded: true }
+                or JiaoJingGu { IsUpgraded: true }
+                or JiaoJiaoGu { IsUpgraded: true }),
         new("GZR_KZB_INGREDIENT_JIAN_OR_BIANHUA_GU", static c =>
             c is GuZhenRenCardTemplate { Rank: >= 1 and <= 9 }
             && (GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.JianDao)
