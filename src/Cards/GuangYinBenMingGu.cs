@@ -26,7 +26,7 @@ public sealed class GuangYinGu : AbstractBenMingGuCard
     public override CardAssetProfile AssetProfile => new(
         PortraitPath: ModAssetPaths.CardArtOrPlaceholder(nameof(GuangYinGu)));
 
-    protected override IEnumerable<IHoverTip> ExtraHoverTips =>
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
         HoverTipFactory.FromCard<ShunXiToken>()
     ];
