@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -117,7 +118,7 @@ public sealed class JiangShanRuGu : ExtensionGuCardBase
         if (discard.Cards.Count > 0)
         {
             var maxCount = (int)DynamicVars["ReturnCount"].BaseValue;
-            var prefs = new CardSelectorPrefs(SelectionScreenPrompt, 0, Math.Min(maxCount, discard.Cards.Count));
+            var prefs = new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SELECT_JIANGSHAN_RETURN"), 0, Math.Min(maxCount, discard.Cards.Count));
             var selected = await CardSelectCmd.FromSimpleGrid(choiceContext, discard.Cards.ToList(), Owner, prefs);
             foreach (var card in selected)
             {
@@ -201,7 +202,7 @@ public sealed class LiLiZaiMu : ExtensionGuCardBase
             return;
         }
 
-        var prefs = new CardSelectorPrefs(SelectionScreenPrompt, 1, 1);
+        var prefs = new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SELECT_LILIZAIMU_COPY"), 1, 1);
         var picked = (await CardSelectCmd.FromSimpleGrid(choiceContext, pool, Owner, prefs)).FirstOrDefault();
         if (picked == null)
         {

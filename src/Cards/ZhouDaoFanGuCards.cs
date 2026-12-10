@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -120,7 +121,7 @@ public sealed class HuiSuGu : ExtensionGuCardBase
             return;
         }
 
-        var prefs = new CardSelectorPrefs(SelectionScreenPrompt, 0, 1);
+        var prefs = new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SELECT_HUISU_ONE"), 0, 1);
         var selected = (await CardSelectCmd.FromSimpleGrid(choiceContext, discard.Cards.ToList(), Owner, prefs)).FirstOrDefault();
         if (selected != null)
         {
