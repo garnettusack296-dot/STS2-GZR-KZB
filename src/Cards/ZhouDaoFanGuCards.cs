@@ -45,7 +45,6 @@ public sealed class KeGu : ExtensionGuCardBase
             if (cardPlay.Target.GetPower<KeHenDelayPower>() is { } existing)
             {
                 existing.StoredDamage += DynamicVars["DelayDamage"].BaseValue;
-                existing.Flash();
             }
             else
             {
@@ -212,7 +211,6 @@ public sealed class JiangRuGu : ExtensionGuCardBase
         if (Owner.Creature.GetPower<JiangLiuDelayPower>() is { } existing)
         {
             existing.StoredBlock += DynamicVars["DelayBlock"].BaseValue;
-            existing.Flash();
         }
         else
         {
