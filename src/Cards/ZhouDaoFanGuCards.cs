@@ -90,7 +90,6 @@ public sealed class YueGu : ExtensionGuCardBase
         if (cardPlay.Target.GetPower<YueShiDelayPower>() is { } existing)
         {
             existing.StoredDamage += DynamicVars["DelayDamage"].BaseValue;
-            existing.Flash();
         }
         else
         {
