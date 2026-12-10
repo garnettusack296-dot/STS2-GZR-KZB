@@ -22,6 +22,8 @@ public sealed class BenLeiHuangNiaoBian : ExtensionShaZhaoCardBase
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.BianHuaDao];
 
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DamageVar(12m, ValueProp.Move | ValueProp.Unblockable),
@@ -105,6 +107,8 @@ public sealed class NeiXiLvYuBian : ExtensionShaZhaoCardBase
 public sealed class HuLunLanBaoBian : ExtensionShaZhaoCardBase
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.BianHuaDao];
+
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
