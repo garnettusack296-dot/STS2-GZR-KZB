@@ -1,5 +1,6 @@
 using GuZhenRen.Powers;
 using GuZhenRen.Tags;
+using GZR_KZB.Assets;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -27,8 +28,8 @@ public sealed class HuangNiaoFormPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        "res://GuZhenRen/images/powers/BianHuaDaoDaoHenPower.png",
-        "res://GuZhenRen/images/powers/BianHuaDaoDaoHenPower_p.png");
+        ModAssetPaths.PowerIcon("HuangNiaoFormPower"),
+        ModAssetPaths.PowerIcon("HuangNiaoFormPower_p"));
 
     public override Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
@@ -87,8 +88,8 @@ public sealed class LvYuFormPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        "res://GuZhenRen/images/powers/BianHuaDaoDaoHenPower.png",
-        "res://GuZhenRen/images/powers/BianHuaDaoDaoHenPower_p.png");
+        ModAssetPaths.PowerIcon("LvYuFormPower"),
+        ModAssetPaths.PowerIcon("LvYuFormPower_p"));
 
     private bool IsOddRound => (Owner.CombatState?.RoundNumber ?? 1) % 2 == 1;
     private bool HasFreedomForm => Owner.GetPower<ZiYouCanQueFormPower>() is not null;
@@ -175,8 +176,8 @@ public sealed class LanBaoFormPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        "res://GuZhenRen/images/powers/BianHuaDaoDaoHenPower.png",
-        "res://GuZhenRen/images/powers/BianHuaDaoDaoHenPower_p.png");
+        ModAssetPaths.PowerIcon("LanBaoFormPower"),
+        ModAssetPaths.PowerIcon("LanBaoFormPower_p"));
 
     public void MarkBloated()
     {
@@ -244,8 +245,8 @@ public sealed class ZiYouCanQueFormPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        "res://GuZhenRen/images/powers/BianHuaDaoDaoHenPower.png",
-        "res://GuZhenRen/images/powers/BianHuaDaoDaoHenPower_p.png");
+        ModAssetPaths.PowerIcon("ZiYouCanQueFormPower"),
+        ModAssetPaths.PowerIcon("ZiYouCanQueFormPower_p"));
 
     public override decimal ModifyDamageAdditive(
         Creature? target,
@@ -323,8 +324,8 @@ public sealed class JianJiaoFormPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        "res://GuZhenRen/images/powers/JianDaoDaoHenPower.png",
-        "res://GuZhenRen/images/powers/JianDaoDaoHenPower_p.png");
+        ModAssetPaths.PowerIcon("JianJiaoFormPower"),
+        ModAssetPaths.PowerIcon("JianJiaoFormPower_p"));
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -367,8 +368,8 @@ public sealed class BuGuaGuiFormPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        "res://GuZhenRen/images/powers/ZhiDaoDaoHenPower.png",
-        "res://GuZhenRen/images/powers/ZhiDaoDaoHenPower_p.png");
+        ModAssetPaths.PowerIcon("BuGuaGuiFormPower"),
+        ModAssetPaths.PowerIcon("BuGuaGuiFormPower_p"));
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {

@@ -26,6 +26,9 @@ public abstract class ExtensionRecipeRelicBase : ExtensionRelicBase
 
     public override RelicRarity Rarity => RelicRarity.Event;
 
+    protected override string FallbackIconPath => "res://GuZhenRen/images/relics/Recipe_BianHuaDao.png";
+    protected override string FallbackOutlinePath => "res://GuZhenRen/images/relics/outline/Recipe_BianHuaDao.png";
+
     public override bool IsUsedUp => IsCrafted;
 
     public abstract CardModel RewardCard { get; }
