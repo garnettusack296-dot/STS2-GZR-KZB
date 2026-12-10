@@ -7,7 +7,7 @@
   "GZR_KZB_CARD_JIAO_JIAO_GU.description": "造成{Damage:diff()}点伤害，给予目标{JianHenPower:diff()}层[gold]剑痕[/gold]。\n若目标已有[gold]剑痕[/gold]或[gold]易伤[/gold]，获得{Energy:diff()}点能量。",
   "GZR_KZB_CARD_GUI_XI_GU.title": "龟息蛊",
   "GZR_KZB_CARD_GUI_XI_GU.description": "获得{Block:diff()}点格挡，选择手牌中最多1张牌本回合[gold]保留[/gold]。\n获得{BianHuaDaoDaoHenPower:diff()}层[gold]变化道道痕[/gold]。",
-  "GZR_KZB_CARD_LING_JIA_GU.title": "灵甲蛊",
+  "GZR_KZB_CARD_LING_JIA_GU.title": "龟甲蛊",
   "GZR_KZB_CARD_LING_JIA_GU.description": "获得{Block:diff()}点格挡，抽{Cards:diff()}张牌。\n你每有1层[gold]智道[/gold]或[gold]变化道道痕[/gold]，额外获得{ExtraBlock:diff()}点格挡。",
   "GZR_KZB_CARD_BU_GUA_GUI_BEI.title": "卜卦龟背",
   "GZR_KZB_CARD_BU_GUA_GUI_BEI.description": "获得{Block:diff()}点格挡，获得{BianHuaDaoDaoHenPower:diff()}层[gold]变化道道痕[/gold]。\n将你当前的[gold]变化道道痕[/gold]立即转化为[gold]智道道痕[/gold]。",
