@@ -27,7 +27,7 @@ public abstract class ExtensionShaZhaoCardBase : AbstractShaZhaoCard
         CardType cardType,
         TargetType targetType,
         bool upgrades = false)
-        : base(energyCost, cardType, CardRarity.Token, targetType, upgrades)
+        : base(energyCost, cardType, CardRarity.Ancient, targetType, upgrades)
     {
     }
 
