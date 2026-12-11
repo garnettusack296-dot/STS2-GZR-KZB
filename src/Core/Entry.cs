@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.1.0";
+    public const string Version = "0.2.0";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -47,9 +47,10 @@ public static class Entry
         DaoHenConversionTracker.RegisterListener(ShouPiGu.OnDaoHenConvertedAsync);
         DaoHenConversionTracker.RegisterListener(KuangManXuePi.OnDaoHenConvertedAsync);
 
-        // Initialize Three Beasts coordinator, BenMingGu bridge, LongLinGu patch and ShaZhao recipe drop/craft bridge.
+        // Initialize Three Beasts coordinator, BenMingGu bridge, MainDao resonance, LongLinGu patch and ShaZhao recipe drop/craft bridge.
         ThreeBeastsCoordinator.Initialize();
         BenMingGuBridge.Initialize();
+        MainDaoResonanceSystem.Initialize();
         LongLinGuPatch.Initialize();
         ExtensionRecipeRegistry.Initialize();
         ExtensionRecipeRegistry.Register<RecipeBenLeiHuangNiaoBian>();
