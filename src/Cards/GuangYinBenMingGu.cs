@@ -51,7 +51,7 @@ public sealed class GuangYinGu : AbstractBenMingGuCard
     ];
 
     public GuangYinGu()
-        : base(1, CardType.Power, CardRarity.Basic, TargetType.Self)
+        : base(1, CardType.Power, CardRarity.Token, TargetType.Self)
     {
     }
 
