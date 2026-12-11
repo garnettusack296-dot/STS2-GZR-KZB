@@ -44,6 +44,7 @@ dotnet build GZR_KZB.csproj -c Release ^
 
 编译完成后会自动将产物部署到 `mods\GZR_KZB\` 目录。
 
-## 开源协议
+## 开源协议与地址
 
-本项目基于 [MIT License](LICENSE) 开源，欢迎学习、反馈 Bug 或提交 Pull Request。
+- 源码仓库：[https://github.com/garnettusack296-dot/STS2-GZR-KZB](https://github.com/garnettusack296-dot/STS2-GZR-KZB)
+- 本项目基于 [MIT License](LICENSE) 开源，欢迎学习、反馈 Bug 或提交 Pull Request。
