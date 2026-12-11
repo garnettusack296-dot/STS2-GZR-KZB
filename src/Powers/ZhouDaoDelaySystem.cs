@@ -156,9 +156,9 @@ public abstract class ZhouDaoDelayPowerBase : ModPowerTemplate, IZhouDaoDelayPow
     public override bool AllowNegative => false;
     public abstract bool IsEnemyDelay { get; }
 
-    public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("HuangNiaoFormPower"),
-        ModAssetPaths.PowerIcon("HuangNiaoFormPower_p"));
+    public override PowerAssetProfile AssetProfile => IsEnemyDelay
+        ? new(ModAssetPaths.PowerIcon("ZhouDaoEnemyDelayIcon"), ModAssetPaths.PowerIcon("ZhouDaoEnemyDelayIcon_p"))
+        : new(ModAssetPaths.PowerIcon("ZhouDaoSelfDelayIcon"), ModAssetPaths.PowerIcon("ZhouDaoSelfDelayIcon_p"));
 
     protected abstract Task TriggerEffectAsync(PlayerChoiceContext choiceContext, decimal extraMultiplier);
 
@@ -306,8 +306,8 @@ public sealed class LiuNianBuLiDelayPower : ModPowerTemplate, IZhouDaoDelayPower
     public bool IsEnemyDelay => true;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("HuangNiaoFormPower"),
-        ModAssetPaths.PowerIcon("HuangNiaoFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoLiuNianIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoLiuNianIcon_p"));
 
     public async Task AdvanceCountdownAsync(PlayerChoiceContext choiceContext, int turns, decimal extraMultiplier = 0m)
     {
@@ -368,8 +368,8 @@ public sealed class ZhouDaoDelayBoostPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("HuangNiaoFormPower"),
-        ModAssetPaths.PowerIcon("HuangNiaoFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoSpeedIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoSpeedIcon_p"));
 
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {

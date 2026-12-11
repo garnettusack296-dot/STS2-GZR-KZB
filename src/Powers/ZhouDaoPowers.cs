@@ -29,8 +29,8 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("BuGuaGuiFormPower"),
-        ModAssetPaths.PowerIcon("BuGuaGuiFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoSpeedIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoSpeedIcon_p"));
 
     public decimal GetDelayDamageBonus() => Amount >= 7 ? 0.40m : 0m;
 
@@ -93,8 +93,8 @@ public sealed class YiHouRepeatPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("BuGuaGuiFormPower"),
-        ModAssetPaths.PowerIcon("BuGuaGuiFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoFlowIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoFlowIcon_p"));
 
     public override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -146,8 +146,8 @@ public sealed class SiShuiLiuNianPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("LvYuFormPower"),
-        ModAssetPaths.PowerIcon("LvYuFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoFlowIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoFlowIcon_p"));
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
@@ -184,8 +184,8 @@ public sealed class SanXiHouXianPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("BuGuaGuiFormPower"),
-        ModAssetPaths.PowerIcon("BuGuaGuiFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoSpeedIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoSpeedIcon_p"));
 
     public bool TryConsumeFirstDelayReduction()
     {
@@ -226,8 +226,8 @@ public sealed class DongZangPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("LanBaoFormPower"),
-        ModAssetPaths.PowerIcon("LanBaoFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoSelfDelayIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoSelfDelayIcon_p"));
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
@@ -268,8 +268,8 @@ public sealed class HouHuanShieldPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("LanBaoFormPower"),
-        ModAssetPaths.PowerIcon("LanBaoFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoSeasonIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoSeasonIcon_p"));
 
     public override decimal ModifyDamageMultiplicative(
         Creature? target,
@@ -337,8 +337,8 @@ public sealed class DongQiuPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("LanBaoFormPower"),
-        ModAssetPaths.PowerIcon("LanBaoFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoSeasonIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoSeasonIcon_p"));
 
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
@@ -376,8 +376,8 @@ public sealed class QiuHaoPower : ModPowerTemplate
     public override bool AllowNegative => false;
 
     public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon("BuGuaGuiFormPower"),
-        ModAssetPaths.PowerIcon("BuGuaGuiFormPower_p"));
+        ModAssetPaths.PowerIcon("ZhouDaoSeasonIcon"),
+        ModAssetPaths.PowerIcon("ZhouDaoSeasonIcon_p"));
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
