@@ -1,6 +1,7 @@
 using System.Reflection;
 using GuZhenRen.Cards;
 using GuZhenRen.Tags;
+using GZR_KZB.Recipes;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -12,16 +13,18 @@ using MegaCrit.Sts2.Core.Runs;
 namespace GZR_KZB.Core;
 
 /// <summary>
-/// 主修道“道痕共鸣”系统：
+/// 主修道“道痕共鸣”系统（可在游戏内 Mod 设置页独立开关）：
 /// 根据玩家牌组中的本命蛊自动锁定主修流派。
 /// 1. 战斗掉牌保底：每次战斗奖励至少包含 1 张主修流派的牌（尽量保持原槽位稀有度）。
 /// 2. 商店刷牌共鸣：商店生成非主修流派的角色牌时，有 40% 概率共鸣替换为同类型/同稀有度的主修流派牌。
+/// 3. 杀招遗物优先：掉落杀招蛊方遗物时，优先出现主修流派对应的杀招遗物。
 /// </summary>
 public static class MainDaoResonanceSystem
 {
     private const float ShopResonanceChance = 0.40f;
 
     private static bool _initialized;
+    private static PropertyInfo? _baseRecipeRewardCardProp;
 
     public static void Initialize()
     {
@@ -86,6 +89,28 @@ public static class MainDaoResonanceSystem
         {
             Entry.Logger.Warn("MainDaoResonanceSystem: CardFactory.CreateForMerchant(CardRarity) not found.");
         }
+
+        var gzrAssembly = typeof(GuZhenRen.Entry).Assembly;
+        var abstractRecipeRelicType = gzrAssembly.GetType("GuZhenRen.Relics.AbstractRecipeRelic");
+        _baseRecipeRewardCardProp = abstractRecipeRelicType?.GetProperty(
+            "RewardCard",
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
+
+        var dropSystemType = gzrAssembly.GetType("GuZhenRen.Systems.ShaZhaoRecipeDropSystem");
+        var getUnownedRecipes = dropSystemType?.GetMethod(
+            "GetUnownedRecipes",
+            BindingFlags.Static | BindingFlags.NonPublic);
+
+        if (getUnownedRecipes != null)
+        {
+            harmony.Patch(
+                getUnownedRecipes,
+                postfix: new HarmonyMethod(typeof(MainDaoResonanceSystem), nameof(GetUnownedRecipesPostfix)));
+        }
+        else
+        {
+            Entry.Logger.Warn("MainDaoResonanceSystem: ShaZhaoRecipeDropSystem.GetUnownedRecipes not found.");
+        }
     }
 
     private static HashSet<CardTag>? GetPlayerMainDaoTags(Player? player)
@@ -126,12 +151,61 @@ public static class MainDaoResonanceSystem
         return false;
     }
 
+    private static CardModel? GetRecipeRewardCard(RelicModel recipeRelic)
+    {
+        if (recipeRelic is ExtensionRecipeRelicBase extRecipe)
+        {
+            return extRecipe.RewardCard;
+        }
+
+        if (_baseRecipeRewardCardProp != null && _baseRecipeRewardCardProp.DeclaringType?.IsInstanceOfType(recipeRelic) == true)
+        {
+            return _baseRecipeRewardCardProp.GetValue(recipeRelic) as CardModel;
+        }
+
+        return null;
+    }
+
+    private static void GetUnownedRecipesPostfix(Player player, ref List<RelicModel> __result)
+    {
+        if (!ModSettingsPage.EnableMainDaoRecipePriority || __result.Count <= 1)
+        {
+            return;
+        }
+
+        var mainDaoTags = GetPlayerMainDaoTags(player);
+        if (mainDaoTags == null)
+        {
+            return;
+        }
+
+        var preferred = new List<RelicModel>();
+        foreach (var relic in __result)
+        {
+            var rewardCard = GetRecipeRewardCard(relic);
+            if (rewardCard != null && MatchesMainDao(rewardCard, mainDaoTags))
+            {
+                preferred.Add(relic);
+            }
+        }
+
+        if (preferred.Count > 0)
+        {
+            __result = preferred;
+        }
+    }
+
     private static void CreateForRewardPostfix(
         Player player,
         int cardCount,
         CardCreationOptions options,
         ref IEnumerable<CardCreationResult> __result)
     {
+        if (!ModSettingsPage.EnableMainDaoCardResonance)
+        {
+            return;
+        }
+
         if (options.Source != CardCreationSource.Encounter || cardCount < 2)
         {
             return;
@@ -149,7 +223,6 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        // 已经有主修流派的牌了，不需要保底替换
         if (results.Any(r => MatchesMainDao(r.Card, mainDaoTags)))
         {
             return;
@@ -218,6 +291,11 @@ public static class MainDaoResonanceSystem
         CardRarity? requiredRarity,
         ref CardCreationResult __result)
     {
+        if (!ModSettingsPage.EnableMainDaoCardResonance)
+        {
+            return;
+        }
+
         var mainDaoTags = GetPlayerMainDaoTags(player);
         if (mainDaoTags == null)
         {

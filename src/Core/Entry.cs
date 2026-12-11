@@ -47,6 +47,9 @@ public static class Entry
         DaoHenConversionTracker.RegisterListener(ShouPiGu.OnDaoHenConvertedAsync);
         DaoHenConversionTracker.RegisterListener(KuangManXuePi.OnDaoHenConvertedAsync);
 
+        // Register in-game Mod settings page (RitsuLib).
+        ModSettingsPage.Register();
+
         // Initialize Three Beasts coordinator, BenMingGu bridge, MainDao resonance, LongLinGu patch and ShaZhao recipe drop/craft bridge.
         ThreeBeastsCoordinator.Initialize();
         BenMingGuBridge.Initialize();
