@@ -195,6 +195,55 @@ public static class MainDaoResonanceSystem
         }
     }
 
+    private static bool IsStandardDroppableCard(CardModel card)
+    {
+        if (card.Rarity is not (CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare))
+        {
+            return false;
+        }
+
+        if (card is AbstractBenMingGuCard or AbstractShaZhaoCard)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    private static bool IsUniqueImmortalGu(CardModel card)
+    {
+        return card is GuZhenRenCardTemplate template
+            && template.Rank >= 6
+            && card is not AbstractShaZhaoCard
+            && (card is AbstractBenMingGuCard || card.Rarity != CardRarity.Token);
+    }
+
+    private static bool IsOwnedUniqueImmortalGu(Player player, CardModel card)
+    {
+        if (!IsUniqueImmortalGu(card))
+        {
+            return false;
+        }
+
+        return player.Deck.Cards.Any(owned => owned.Id == card.Id && IsUniqueImmortalGu(owned));
+    }
+
+    private static CardModel CreateReplacementCard(Player player, CardModel canonicalCard, bool shouldUpgrade)
+    {
+        var newCard = player.RunState.CreateCard(canonicalCard, player);
+        if (shouldUpgrade && newCard.IsUpgradable)
+        {
+            newCard.UpgradeInternal();
+            newCard.FinalizeUpgradeInternal();
+            if (IsOwnedUniqueImmortalGu(player, newCard))
+            {
+                return player.RunState.CreateCard(canonicalCard, player);
+            }
+        }
+
+        return newCard;
+    }
+
     private static void CreateForRewardPostfix(
         Player player,
         int cardCount,
@@ -228,11 +277,12 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        var existingCanonical = results.Select(r => r.Card.CanonicalInstance).ToHashSet();
+        var existingIds = results.Select(r => r.Card.Id).ToHashSet();
         var candidates = options.GetPossibleCards(player)
             .Where(c => c.IsAllowedInRun(player.RunState))
-            .Where(c => c.Rarity != CardRarity.Basic && c.Rarity != CardRarity.Ancient)
-            .Where(c => !existingCanonical.Contains(c.CanonicalInstance))
+            .Where(IsStandardDroppableCard)
+            .Where(c => !IsOwnedUniqueImmortalGu(player, c))
+            .Where(c => !existingIds.Contains(c.Id))
             .Where(c => MatchesMainDao(c, mainDaoTags))
             .ToList();
 
@@ -241,11 +291,54 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        var replaceIndex = results.Count - 1;
-        var originalCard = results[replaceIndex].Card;
-        var sameRarityCandidates = candidates.Where(c => c.Rarity == originalCard.Rarity).ToList();
-        var pool = sameRarityCandidates.Count > 0 ? sameRarityCandidates : candidates;
+        var replaceIndex = -1;
+        List<CardModel>? pool = null;
 
+        // 优先从最后一个槽位往前找，尽量替换同稀有度槽位，避免降级稀有卡
+        for (var i = results.Count - 1; i >= 0; i--)
+        {
+            var slotRarity = results[i].Card.Rarity;
+            if (slotRarity is not (CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare))
+            {
+                continue;
+            }
+
+            var sameRarityCandidates = candidates.Where(c => c.Rarity == slotRarity).ToList();
+            if (sameRarityCandidates.Count > 0)
+            {
+                replaceIndex = i;
+                pool = sameRarityCandidates;
+                break;
+            }
+        }
+
+        if (pool == null)
+        {
+            // Boss 战或单一稀有度奖励池下，若主修流派没有对应稀有度牌，则保留原奖励不降级
+            if (options.RarityOdds == CardRarityOddsType.BossEncounter ||
+                options.TryGetSingleRarityInPool() != null)
+            {
+                return;
+            }
+
+            for (var i = results.Count - 1; i >= 0; i--)
+            {
+                var slotRarity = results[i].Card.Rarity;
+                if (slotRarity is CardRarity.Common or CardRarity.Uncommon)
+                {
+                    replaceIndex = i;
+                    pool = candidates;
+                    break;
+                }
+            }
+
+            if (pool == null)
+            {
+                return;
+            }
+        }
+
+        var originalCard = results[replaceIndex].Card;
         var rng = options.RngOverride ?? player.PlayerRng.Rewards;
         var chosenCanonical = rng.NextItem(pool);
         if (chosenCanonical == null)
@@ -253,13 +346,8 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        var newCard = player.RunState.CreateCard(chosenCanonical, player);
-        if (originalCard.IsUpgraded && newCard.IsUpgradable)
-        {
-            newCard.UpgradeInternal();
-        }
-
-        results[replaceIndex] = new CardCreationResult(newCard);
+        var newCard = CreateReplacementCard(player, chosenCanonical, originalCard.IsUpgraded);
+        results[replaceIndex].ModifyCard(newCard);
         __result = results;
     }
 
@@ -308,13 +396,19 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        var blacklistSet = blacklist.ToHashSet();
         var targetRarity = requiredRarity ?? originalCard.Rarity;
+        if (targetRarity is not (CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare))
+        {
+            return;
+        }
+
+        var blacklistIds = blacklist.Select(c => c.Id).ToHashSet();
 
         var candidates = options
-            .Where(c => c.Rarity != CardRarity.Basic)
+            .Where(IsStandardDroppableCard)
             .Where(c => c.IsAllowedInRun(player.RunState))
-            .Where(c => !blacklistSet.Contains(c))
+            .Where(c => !IsOwnedUniqueImmortalGu(player, c))
+            .Where(c => !blacklistIds.Contains(c.Id))
             .Where(c => !requiredType.HasValue || c.Type == requiredType.Value)
             .Where(c => c.Rarity == targetRarity)
             .Where(c => MatchesMainDao(c, mainDaoTags))
@@ -336,12 +430,7 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        var newCard = player.RunState.CreateCard(chosenCanonical, player);
-        if (originalCard.IsUpgraded && newCard.IsUpgradable)
-        {
-            newCard.UpgradeInternal();
-        }
-
-        __result = new CardCreationResult(newCard);
+        var newCard = CreateReplacementCard(player, chosenCanonical, originalCard.IsUpgraded);
+        __result.ModifyCard(newCard);
     }
 }

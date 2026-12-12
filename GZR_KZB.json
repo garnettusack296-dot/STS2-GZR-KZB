@@ -3,7 +3,7 @@
   "name": "蛊真人扩展包",
   "author": "随缘",
   "description": "《蛊真人》Mod 附属扩展包（由 AI 辅助开发）：新增变化道与宙道两大流派（含光阴本命蛊、25 张蛊虫牌、15 张杀招与篝火蛊方、4 件遗物），并内置可开关的“主修道共鸣”与“主修道杀招遗物优先”机制。开源地址：https://github.com/garnettusack296-dot/STS2-GZR-KZB",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "min_game_version": "0.114.0",
   "has_pck": false,
   "has_dll": true,
