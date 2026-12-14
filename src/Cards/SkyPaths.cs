@@ -361,19 +361,21 @@ public sealed class ShenBuZhi : ExtensionGuCardBase
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class GuiBuJue : ExtensionGuCardBase
 {
-    public GuiBuJue() : base(0, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
+    public GuiBuJue() : base(0, CardType.Skill, CardRarity.Common, TargetType.AnyEnemy) { }
     public override int Rank => 3;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TouDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(4m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(3m, ValueProp.Move), new PowerVar<WeakPower>(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var exposed = cardPlay.Target!.GetPower<VulnerablePower>() != null;
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
-            .Targeting(cardPlay.Target).WithHitCount(exposed ? 2 : 1).Execute(choiceContext);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
+        if (exposed && cardPlay.Target.IsAlive)
+            await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(2m);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]

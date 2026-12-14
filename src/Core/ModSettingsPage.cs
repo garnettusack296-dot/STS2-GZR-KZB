@@ -11,6 +11,7 @@ namespace GZR_KZB.Core;
 public sealed class GzrKzbSettings
 {
     public string ResonancePath { get; set; } = "auto";
+    public bool FilterHeirlooms { get; set; } = true;
     public bool EnableMainDaoCardResonance { get; set; } = true;
     public bool EnableMainDaoRecipePriority { get; set; } = true;
 }
@@ -87,6 +88,19 @@ public static class ModSettingsPage
     public static bool EnableMainDaoCardResonance => ReadCardResonance();
     public static bool EnableMainDaoRecipePriority => ReadRecipePriority();
 
+    internal static bool FilterHeirlooms
+    {
+        get
+        {
+            try { return ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>(DataKey).FilterHeirlooms; }
+            catch (InvalidOperationException) { return false; }
+        }
+    }
+
+    private static readonly ModSettingsCallbackValueBinding<bool> HeirloomBinding = new(
+        Entry.ModId, DataKey, SaveScope.Global, () => FilterHeirlooms,
+        value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.FilterHeirlooms = value; }), Save);
+
     private static bool IsChinese =>
         string.Equals(LocManager.Instance?.Language, "zhs", StringComparison.Ordinal);
 
@@ -122,8 +136,8 @@ public static class ModSettingsPage
                             Paths.Select(p => new ModSettingsChoiceOption<string>(p.Id,
                                 ModSettingsText.Dynamic(() => IsChinese ? p.Zh : p.En))),
                             ModSettingsText.Dynamic(() => IsChinese
-                                ? "指定战斗奖励、商店和蛊方优先的流派，不改变本命蛊。下方开关分别生效。联机仍跟随本命蛊。"
-                                : "Choose a path for enabled card and recipe bonuses without changing your Vital Gu. Multiplayer follows your Vital Gu."))
+                                ? "开局三选一包含指定流派的本命蛊，不强制选择。战斗、商店和蛊方共鸣由下方开关控制。联机随机开局，共鸣跟随本命蛊。"
+                                : "Include this path in the opening draft. Toggles below control rewards and recipes. Multiplayer keeps random picks and follows your Vital Gu."))
                         .AddToggle(
                             "enable_main_dao_card_resonance",
                             ModSettingsText.Dynamic(GetCardResonanceLabel),
@@ -133,7 +147,13 @@ public static class ModSettingsPage
                             "enable_main_dao_recipe_priority",
                             ModSettingsText.Dynamic(GetRecipePriorityLabel),
                             RecipePriorityBinding,
-                            ModSettingsText.Dynamic(GetRecipePriorityDescription));
+                            ModSettingsText.Dynamic(GetRecipePriorityDescription))
+                        .AddToggle("filter_heirlooms",
+                            ModSettingsText.Dynamic(() => IsChinese ? "流派遗物筛选（单人）" : "Filter path relics (solo)"),
+                            HeirloomBinding,
+                            ModSettingsText.Dynamic(() => IsChinese
+                                ? "选定本命蛊后，常规掉落和商店只从共鸣流派、本命蛊或牌组中非初始牌涉及的流派挑选新版专属遗物。其他遗物不受影响。"
+                                : "After choosing a Vital Gu, allow new path relics in normal rewards and shops only for your selected path, Vital Gu or non-Basic deck paths."));
                 });
         });
     }
@@ -200,6 +220,6 @@ public static class ModSettingsPage
 
     private static string GetRecipePriorityDescription() =>
         IsChinese
-            ? "获得杀招蛊方遗物时，优先出现本命蛊对应主修流派的杀招遗物（全部集齐后再掉落其他流派）。"
-            : "When receiving Killer Move recipe relics, prioritizes recipes matching your Vital Gu's main path until all are owned.";
+            ? "优先获得共鸣流派的蛊方，集齐后再掉落其他流派。"
+            : "Prioritize recipes matching the resonance path until all are owned.";
 }

@@ -3,6 +3,7 @@ using GuZhenRen.Keywords;
 using GuZhenRen.Powers;
 using GuZhenRen.Systems;
 using GuZhenRen.Tags;
+using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -106,8 +107,15 @@ public sealed class DuanYunGu : LuckRollCard
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target).Execute(context);
-        if (play.Target.IsAlive && Roll()) await PowerCmd.Apply<VulnerablePower>(context, play.Target,
-            DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
+        if (Owner.Creature.GetPower<LinkedLuckPower>() is { } link)
+        {
+            await PowerCmd.Remove(link);
+            if (CombatState is not { } state) return;
+            foreach (var enemy in state.HittableEnemies.ToArray())
+                await PowerCmd.Apply<VulnerablePower>(context, enemy, DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
+        }
+        else if (play.Target.IsAlive && Roll())
+            await PowerCmd.Apply<VulnerablePower>(context, play.Target, DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
@@ -140,7 +148,10 @@ public sealed class LianYunGu : LuckRollCard
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play)
             .TargetingAllOpponents(CombatState!).Execute(context);
         // 连运只掷一次，不按敌人数反复触发转运。
-        if (CombatState is not { } state || !state.HittableEnemies.Any() || !Roll()) return;
+        if (CombatState is not { } state || !state.HittableEnemies.Any()) return;
+        if (Owner.Creature.GetPower<LinkedLuckPower>() == null)
+            await PowerCmd.Apply<LinkedLuckPower>(context, Owner.Creature, 1, Owner.Creature, this);
+        if (!Roll()) return;
         foreach (var enemy in state.HittableEnemies.ToList())
             await PowerCmd.Apply<WeakPower>(context, enemy, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
     }
@@ -286,9 +297,12 @@ public sealed class GuiJuGu : RulePathCard
     public GuiJuGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => IsUpgraded ? 5 : 4;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        var captured = PileType.Draw.GetPile(Owner).Cards.FirstOrDefault(c => c is GuZhenRen.Cards.GuZhenRenCardTemplate
+            && c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare);
+        if (captured != null) await CardPileCmd.Add(captured, PileType.Hand);
         await CardPileCmd.Draw(context, DynamicVars["Cards"].BaseValue, Owner);
         foreach (var card in PileType.Hand.GetPile(Owner).Cards.Where(c => c.IsUpgradable &&
                      GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.LuDao)).ToList())
@@ -315,7 +329,7 @@ public abstract class WormPathCard : ExtensionGuCardBase
 public sealed class QingTongSheLiGu : WormPathCard
 {
     public QingTongSheLiGu() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 2 : 1;
+    public override int Rank => 1;
     public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(3m, ValueProp.Move)];
@@ -331,7 +345,7 @@ public sealed class QingTongSheLiGu : WormPathCard
 public sealed class BaiYinSheLiGu : WormPathCard
 {
     public BaiYinSheLiGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 4 : 3;
+    public override int Rank => 3;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
@@ -346,7 +360,7 @@ public sealed class BaiYinSheLiGu : WormPathCard
 public sealed class HuangJinSheLiGu : WormPathCard
 {
     public HuangJinSheLiGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 5 : 4;
+    public override int Rank => 4;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<StrengthPower>(1m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
@@ -361,7 +375,7 @@ public sealed class HuangJinSheLiGu : WormPathCard
 public sealed class ZiJingSheLiGu : WormPathCard
 {
     public ZiJingSheLiGu() : base(2, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 5 : 4;
+    public override int Rank => 5;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -375,19 +389,20 @@ public sealed class ZiJingSheLiGu : WormPathCard
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class QiangQuGu : WormPathCard
 {
-    public QiangQuGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
+    public QiangQuGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
     public override int Rank => IsUpgraded ? 3 : 2;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(1)];
+    public override bool GainsBlock => true;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new DynamicVar("Steal", 8)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var prefs = new CardSelectorPrefs(CardSelectorPrefs.ExhaustSelectionPrompt, 1);
-        var choice = (await CardSelectCmd.FromHand(context, Owner, prefs, null, this)).FirstOrDefault();
-        if (choice == null) return;
-        var worm = GuZhenRenTagRules.HasEffectiveTag(choice, GuZhenRenTags.GuChongDao);
-        await CardCmd.Exhaust(context, choice);
-        if (choice.Pile?.Type != PileType.Exhaust) return;
+        var target = play.Target!;
+        var before = target.Block;
+        var cap = Math.Min(DynamicVars["Steal"].IntValue, before);
+        if (cap > 0) await CreatureCmd.LoseBlock(context, target, cap, Owner.Creature);
+        var stolen = Math.Clamp(before - target.Block, 0, cap);
+        if (stolen > 0) await CreatureCmd.GainBlock(Owner.Creature, stolen, ValueProp.Unpowered, play);
+        else if (SpentWorms == 0) await PowerCmd.Apply<VulnerablePower>(context, Owner.Creature, 1, Owner.Creature, this);
         await CardPileCmd.Draw(context, DynamicVars["Cards"].BaseValue, Owner);
-        if (worm) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
     protected override void OnUpgrade() => DynamicVars["Cards"].UpgradeValueBy(1m);
 }
@@ -444,7 +459,7 @@ public sealed class FengGu : WormPathCard
 public sealed class BaiYuGu : WormPathCard
 {
     public BaiYuGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 3 : 2;
+    public override int Rank => 2;
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7m, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)

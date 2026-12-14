@@ -162,11 +162,20 @@ public sealed class GuYiGu() : BoneGu(1, R.Uncommon, 4)
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class SongGuGu() : BoneGu(1, R.Uncommon, 5, true)
+public sealed class SongGuGu() : ExtensionGuCardBase(1, CardType.Skill, CardRarity.Uncommon, TargetType.AllEnemies)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<WeakPower>(2), PowerVarWithTip<VulnerablePower>(1)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Afflict<WeakPower>(c, p); await Afflict<VulnerablePower>(c, p); }
-    protected override void OnUpgrade() => Boost("VulnerablePower", 1);
+    public override int Rank => 5;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuDao];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<WeakPower>(1), PowerVarWithTip<VulnerablePower>(1)];
+    protected override async Task OnPlay(C c, CardPlay p)
+    {
+        foreach (var enemy in CombatState!.HittableEnemies.ToArray())
+        {
+            await PowerCmd.Apply<WeakPower>(c, enemy, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
+            if (enemy.IsAlive) await PowerCmd.Apply<VulnerablePower>(c, enemy, DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
+        }
+    }
+    protected override void OnUpgrade() => DynamicVars["WeakPower"].UpgradeValueBy(1);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]

@@ -2,20 +2,21 @@ using System.Reflection;
 using GuZhenRen.Cards;
 using GuZhenRen.Tags;
 using GZR_KZB.Recipes;
+using GZR_KZB.Relics;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
 
 namespace GZR_KZB.Core;
 
 /// <summary>
 /// 主修道“道痕共鸣”系统（可在游戏内 Mod 设置页独立开关）：
-/// 根据玩家牌组中的本命蛊自动锁定主修流派。
-/// 1. 战斗掉牌保底：每次战斗奖励至少包含 1 张主修流派的牌（尽量保持原槽位稀有度）。
+/// 默认根据本命蛊锁定主修流派，单人可指定共鸣流派。
+/// 1. 战斗奖励尽量包含 1 张主修流派牌，不覆盖受保护的结果。
 /// 2. 商店刷牌共鸣：商店生成非主修流派的角色牌时，有 40% 概率共鸣替换为同类型/同稀有度的主修流派牌。
 /// 3. 杀招遗物优先：掉落杀招蛊方遗物时，优先出现主修流派对应的杀招遗物。
 /// </summary>
@@ -35,6 +36,14 @@ public static class MainDaoResonanceSystem
 
         _initialized = true;
         var harmony = new Harmony($"{Entry.ModId}.MainDaoResonance");
+
+        foreach (var method in new[] { nameof(RelicFactory.PullNextRelicFromFront), nameof(RelicFactory.PullNextRelicFromBack) })
+        {
+            var pull = typeof(RelicFactory).GetMethod(method, [typeof(Player), typeof(RelicRarity), typeof(Func<RelicModel, bool>)]);
+            if (pull != null)
+                harmony.Patch(pull, prefix: new HarmonyMethod(typeof(MainDaoResonanceSystem), nameof(FilterHeirlooms)));
+            else Entry.Logger.Warn($"Heirloom filter unavailable for {method}.");
+        }
 
         var createForReward = typeof(CardFactory).GetMethod(
             nameof(CardFactory.CreateForReward),
@@ -112,6 +121,22 @@ public static class MainDaoResonanceSystem
             Entry.Logger.Warn("MainDaoResonanceSystem: ShaZhaoRecipeDropSystem.GetUnownedRecipes not found.");
         }
     }
+
+    // Filtering a single draw leaves an off-path relic available if the player branches
+    // out later. IsAllowedInternal would permanently remove it from the game's grab bag.
+    private static void FilterHeirlooms(Player player, ref Func<RelicModel, bool> filter)
+    {
+        if (player.RunState.Players.Count != 1 || !ModSettingsPage.FilterHeirlooms) return;
+        var paths = GetPlayerMainDaoTags(player);
+        if (paths == null) return;
+        foreach (var card in player.Deck.Cards)
+            if (card is GuZhenRenCardTemplate && card.Rarity != CardRarity.Basic)
+                paths.UnionWith(card.Tags);
+        filter = WithHeirlooms(filter, paths);
+    }
+
+    internal static Func<RelicModel, bool> WithHeirlooms(Func<RelicModel, bool> prior, HashSet<CardTag> paths) =>
+        relic => prior(relic) && (relic is not PathHeirloom heirloom || paths.Contains(heirloom.PathTag));
 
     private static HashSet<CardTag>? GetPlayerMainDaoTags(Player? player)
     {
@@ -199,19 +224,15 @@ public static class MainDaoResonanceSystem
         }
     }
 
-    private static bool IsStandardDroppableCard(CardModel card)
+    internal static bool IsStandardDroppableCard(CardModel card)
     {
         if (card.Rarity is not (CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare))
         {
             return false;
         }
 
-        if (card is AbstractBenMingGuCard or AbstractShaZhaoCard)
-        {
-            return false;
-        }
-
-        return true;
+        // 工坊 0.8.2 ShaZhaoRewardPoolPatch.IsExcludedFromOrdinaryPools 另排除成功蛊、意乱。
+        return card is not (AbstractBenMingGuCard or AbstractShaZhaoCard or ChengGongGu or YiLuan);
     }
 
     private static bool IsUniqueImmortalGu(CardModel card)
@@ -222,30 +243,53 @@ public static class MainDaoResonanceSystem
             && (card is AbstractBenMingGuCard || card.Rarity != CardRarity.Token);
     }
 
-    private static bool IsOwnedUniqueImmortalGu(Player player, CardModel card)
-    {
-        if (!IsUniqueImmortalGu(card))
-        {
-            return false;
-        }
+    private static bool CanReplace(CardCreationResult result) =>
+        !result.HasBeenModified && result.Card.CurrentUpgradeLevel <= 1 && IsStandardDroppableCard(result.Card);
 
-        return player.Deck.Cards.Any(owned => owned.Id == card.Id && IsUniqueImmortalGu(owned));
+    private static HashSet<ModelId> OwnedImmortals(Player player) =>
+        player.Deck.Cards.Where(IsUniqueImmortalGu).Select(c => c.Id).ToHashSet();
+
+    private static List<CardModel> GetCandidates(Player player, IEnumerable<CardModel> options,
+        HashSet<CardTag> mainDaoTags, HashSet<ModelId> excluded,
+        CardType? requiredType = null, CardRarity? requiredRarity = null)
+    {
+        // 使用工坊和游戏已筛选的卡池，不能自行按空窍转数截断（空窍影响战斗费用）。
+        // 保留来源顺序与权重，不在筛选时消耗随机数。
+        var candidates = new List<CardModel>();
+        foreach (var card in options)
+        {
+            if (!card.IsCanonical || (requiredRarity.HasValue && card.Rarity != requiredRarity.Value) ||
+                (requiredType.HasValue && card.Type != requiredType.Value) ||
+                !IsStandardDroppableCard(card) || excluded.Contains(card.Id) ||
+                !card.IsAllowedInRun(player.RunState) || !MatchesMainDao(card, mainDaoTags)) continue;
+            candidates.Add(card);
+        }
+        return candidates;
     }
 
-    private static CardModel CreateReplacementCard(Player player, CardModel canonicalCard, bool shouldUpgrade)
+    internal static bool CanTakeSlot(CardModel card, bool upgraded, HashSet<ModelId> ownedImmortals)
+    {
+        if (upgraded && !card.IsUpgradable) return false;
+        if (!ownedImmortals.Contains(card.Id)) return true;
+        if (IsUniqueImmortalGu(card)) return false;
+        if (!upgraded) return true;
+
+        // 只在同名仙蛊已经存在时预览凡升仙；不要将预览卡添加到 RunState。
+        var preview = card.ToMutable();
+        preview.UpgradeInternal(silent: true);
+        preview.FinalizeUpgradeInternal();
+        return !IsUniqueImmortalGu(preview);
+    }
+
+    private static void ReplaceCard(Player player, CardCreationResult result, CardModel canonicalCard)
     {
         var newCard = player.RunState.CreateCard(canonicalCard, player);
-        if (shouldUpgrade && newCard.IsUpgradable)
+        if (result.Card.IsUpgraded)
         {
             newCard.UpgradeInternal();
             newCard.FinalizeUpgradeInternal();
-            if (IsOwnedUniqueImmortalGu(player, newCard))
-            {
-                return player.RunState.CreateCard(canonicalCard, player);
-            }
         }
-
-        return newCard;
+        result.ModifyCard(newCard);
     }
 
     private static void CreateForRewardPostfix(
@@ -259,7 +303,8 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        if (options.Source != CardCreationSource.Encounter || cardCount < 2)
+        if (options.Source != CardCreationSource.Encounter || cardCount < 2 ||
+            (options.Flags & (CardCreationFlags.NoModifyHooks | CardCreationFlags.NoCardModelModifications)) != 0)
         {
             return;
         }
@@ -271,88 +316,51 @@ public static class MainDaoResonanceSystem
         }
 
         var results = __result as List<CardCreationResult> ?? __result.ToList();
+        __result = results;
         if (results.Count < 2)
         {
             return;
         }
 
-        if (results.Any(r => MatchesMainDao(r.Card, mainDaoTags)))
+        if (results.Any(r => MatchesMainDao(r.Card, mainDaoTags)) || !results.Exists(CanReplace))
         {
             return;
         }
 
         var existingIds = results.Select(r => r.Card.Id).ToHashSet();
-        var candidates = options.GetPossibleCards(player)
-            .Where(c => c.IsAllowedInRun(player.RunState))
-            .Where(IsStandardDroppableCard)
-            .Where(c => !IsOwnedUniqueImmortalGu(player, c))
-            .Where(c => !existingIds.Contains(c.Id))
-            .Where(c => MatchesMainDao(c, mainDaoTags))
-            .ToList();
+        var candidates = GetCandidates(player, options.GetPossibleCards(player), mainDaoTags, existingIds);
 
         if (candidates.Count == 0)
         {
             return;
         }
 
-        var replaceIndex = -1;
-        List<CardModel>? pool = null;
+        var ownedImmortals = OwnedImmortals(player);
+        var pool = new List<CardModel>(candidates.Count);
 
-        // 优先从最后一个槽位往前找，尽量替换同稀有度槽位，避免降级稀有卡
-        for (var i = results.Count - 1; i >= 0; i--)
+        // 先同稀有度；普通战斗的普通/罕见槽才允许按原规则回退。空池不掷骰。
+        for (var pass = 0; pass < 2; pass++)
         {
-            var slotRarity = results[i].Card.Rarity;
-            if (slotRarity is not (CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare))
-            {
-                continue;
-            }
-
-            var sameRarityCandidates = candidates.Where(c => c.Rarity == slotRarity).ToList();
-            if (sameRarityCandidates.Count > 0)
-            {
-                replaceIndex = i;
-                pool = sameRarityCandidates;
-                break;
-            }
-        }
-
-        if (pool == null)
-        {
-            // Boss 战或单一稀有度奖励池下，若主修流派没有对应稀有度牌，则保留原奖励不降级
-            if (options.RarityOdds == CardRarityOddsType.BossEncounter ||
-                options.TryGetSingleRarityInPool() != null)
-            {
-                return;
-            }
+            bool fallback = pass == 1;
+            if (fallback && (options.RarityOdds == CardRarityOddsType.BossEncounter ||
+                options.Flags.HasFlag(CardCreationFlags.NoRarityModification) ||
+                options.TryGetSingleRarityInPool() != null)) return;
 
             for (var i = results.Count - 1; i >= 0; i--)
             {
-                var slotRarity = results[i].Card.Rarity;
-                if (slotRarity is CardRarity.Common or CardRarity.Uncommon)
+                var slot = results[i];
+                if (!CanReplace(slot) || (fallback && slot.Card.Rarity == CardRarity.Rare)) continue;
+                foreach (var candidate in candidates)
                 {
-                    replaceIndex = i;
-                    pool = candidates;
-                    break;
+                    if (!fallback && candidate.Rarity != slot.Card.Rarity) continue;
+                    if (CanTakeSlot(candidate, slot.Card.IsUpgraded, ownedImmortals)) pool.Add(candidate);
                 }
-            }
-
-            if (pool == null)
-            {
+                if (pool.Count == 0) continue;
+                var rng = options.RngOverride ?? player.PlayerRng.Rewards;
+                if (rng.NextItem(pool) is { } chosen) ReplaceCard(player, slot, chosen);
                 return;
             }
         }
-
-        var originalCard = results[replaceIndex].Card;
-        var rng = options.RngOverride ?? player.PlayerRng.Rewards;
-        var chosenCanonical = rng.NextItem(pool);
-        if (chosenCanonical == null)
-        {
-            return;
-        }
-
-        var newCard = CreateReplacementCard(player, chosenCanonical, originalCard.IsUpgraded);
-        results[replaceIndex].ModifyCard(newCard);
-        __result = results;
     }
 
     private static void CreateForMerchantByTypePostfix(
@@ -362,17 +370,16 @@ public static class MainDaoResonanceSystem
         CardType type,
         ref CardCreationResult __result)
     {
-        TryResonateMerchantCard(player, options, blacklist, type, null, ref __result);
+        TryResonateMerchantCard(player, options, blacklist, type, __result);
     }
 
     private static void CreateForMerchantByRarityPostfix(
         Player player,
         IEnumerable<CardModel> options,
         IEnumerable<CardModel> blacklist,
-        CardRarity rarity,
         ref CardCreationResult __result)
     {
-        TryResonateMerchantCard(player, options, blacklist, null, rarity, ref __result);
+        TryResonateMerchantCard(player, options, blacklist, null, __result);
     }
 
     private static void TryResonateMerchantCard(
@@ -380,10 +387,9 @@ public static class MainDaoResonanceSystem
         IEnumerable<CardModel> options,
         IEnumerable<CardModel> blacklist,
         CardType? requiredType,
-        CardRarity? requiredRarity,
-        ref CardCreationResult __result)
+        CardCreationResult result)
     {
-        if (!ModSettingsPage.EnableMainDaoCardResonance)
+        if (!ModSettingsPage.EnableMainDaoCardResonance || !CanReplace(result))
         {
             return;
         }
@@ -394,47 +400,19 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        var originalCard = __result.Card;
+        var originalCard = result.Card;
         if (MatchesMainDao(originalCard, mainDaoTags))
         {
             return;
         }
 
-        var targetRarity = requiredRarity ?? originalCard.Rarity;
-        if (targetRarity is not (CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare))
-        {
-            return;
-        }
-
+        // 两个商店重载均经 Hook.ModifyMerchantCardRarity，入参可能并非最终稀有度。
         var blacklistIds = blacklist.Select(c => c.Id).ToHashSet();
-
-        var candidates = options
-            .Where(IsStandardDroppableCard)
-            .Where(c => c.IsAllowedInRun(player.RunState))
-            .Where(c => !IsOwnedUniqueImmortalGu(player, c))
-            .Where(c => !blacklistIds.Contains(c.Id))
-            .Where(c => !requiredType.HasValue || c.Type == requiredType.Value)
-            .Where(c => c.Rarity == targetRarity)
-            .Where(c => MatchesMainDao(c, mainDaoTags))
-            .ToList();
-
-        if (candidates.Count == 0)
-        {
-            return;
-        }
-
-        if (player.PlayerRng.Shops.NextFloat() >= ShopResonanceChance)
-        {
-            return;
-        }
-
-        var chosenCanonical = player.PlayerRng.Shops.NextItem(candidates);
-        if (chosenCanonical == null)
-        {
-            return;
-        }
-
-        var newCard = CreateReplacementCard(player, chosenCanonical, originalCard.IsUpgraded);
-        __result.ModifyCard(newCard);
+        var candidates = GetCandidates(player, options, mainDaoTags, blacklistIds, requiredType, originalCard.Rarity);
+        if (candidates.Count == 0) return;
+        var ownedImmortals = OwnedImmortals(player);
+        candidates.RemoveAll(card => !CanTakeSlot(card, originalCard.IsUpgraded, ownedImmortals));
+        if (candidates.Count == 0 || player.PlayerRng.Shops.NextFloat() >= ShopResonanceChance) return;
+        if (player.PlayerRng.Shops.NextItem(candidates) is { } chosen) ReplaceCard(player, result, chosen);
     }
 }

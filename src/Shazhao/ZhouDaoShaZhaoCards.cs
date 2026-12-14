@@ -105,10 +105,12 @@ public sealed class NianFuLiQiang : ExtensionShaZhaoCardBase
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         var hand = PileType.Hand.GetPile(Owner);
         var targets = hand.Cards.Where(c => c is SuiYingToken or NianGuXuToken).ToList();
-        var count = targets.Count;
+        var count = 0;
         foreach (var card in targets)
         {
+            if (card.Pile != hand) continue;
             await CardCmd.Exhaust(choiceContext, card);
+            if (card.Pile?.Type == PileType.Exhaust) count++;
         }
 
         if (count <= 0)
@@ -124,8 +126,8 @@ public sealed class NianFuLiQiang : ExtensionShaZhaoCardBase
             .Execute(choiceContext);
 
         var strGain = DynamicVars["TempStr"].BaseValue * count;
-        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature, strGain, Owner.Creature, this);
-        await PowerCmd.Apply<TemporaryStrengthPower>(choiceContext, Owner.Creature, -strGain, Owner.Creature, this);
+        // The concrete temporary power grants strength itself and takes it back at turn end.
+        await PowerCmd.Apply<FlexPotionPower>(choiceContext, Owner.Creature, strGain, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()

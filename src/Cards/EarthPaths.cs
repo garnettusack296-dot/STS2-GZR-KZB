@@ -1,6 +1,8 @@
 using GuZhenRen.CardPools;
 using GuZhenRen.Powers;
 using GuZhenRen.Tags;
+using MegaCrit.Sts2.Core.CardSelection;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -41,13 +43,16 @@ public sealed class DiZangHuaGu : ExtensionGuCardBase
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [PowerVarWithTip<MuDaoDaoHenPower>(1m), new HealVar(3m), new PowerVar<DrawCardsNextTurnPower>(1m)];
+        [PowerVarWithTip<MuDaoDaoHenPower>(1m), new PowerVar<DrawCardsNextTurnPower>(1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<MuDaoDaoHenPower>(choiceContext, Owner.Creature,
             DynamicVars["MuDaoDaoHenPower"].BaseValue, Owner.Creature, this);
-        await CreatureCmd.Heal(Owner.Creature, DynamicVars["Heal"].BaseValue);
+        var keep = await CardSelectCmd.FromHand(choiceContext, Owner,
+            new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SELECT_RETAIN_ONE"), 0, 1),
+            static card => !card.ShouldRetainThisTurn, this);
+        foreach (var card in keep) card.GiveSingleTurnRetain();
         await PowerCmd.Apply<DrawCardsNextTurnPower>(choiceContext, Owner.Creature,
             DynamicVars["DrawCardsNextTurnPower"].BaseValue, Owner.Creature, this);
     }
@@ -63,16 +68,16 @@ public sealed class JiaoLeiTuDouGu : ExtensionGuCardBase
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(4m, ValueProp.Move), new PowerVar<TemporaryThornsPower>(5m)];
+        [new BlockVar(4m, ValueProp.Move), new PowerVar<ChoBarbsPower>(5m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        await PowerCmd.Apply<TemporaryThornsPower>(choiceContext, Owner.Creature,
-            DynamicVars["TemporaryThornsPower"].BaseValue, Owner.Creature, this);
+        await PowerCmd.Apply<ChoBarbsPower>(choiceContext, Owner.Creature,
+            DynamicVars["ChoBarbsPower"].BaseValue, Owner.Creature, this);
     }
 
-    protected override void OnUpgrade() => DynamicVars["TemporaryThornsPower"].UpgradeValueBy(3m);
+    protected override void OnUpgrade() => DynamicVars["ChoBarbsPower"].UpgradeValueBy(3m);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -452,10 +457,10 @@ public sealed class ChiJi : ExtensionGuCardBase
 {
     public ChiJi() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy) { }
     public override int Rank => IsUpgraded ? 7 : 6;
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao, GuZhenRenTags.YunDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(11m, ValueProp.Move), new HealVar(4m), new PowerVar<DexterityPower>(2m)];
+        [new DamageVar(11m, ValueProp.Move), new HealVar(4m), PowerVarWithTip<YunDaoDaoHenPower>(3m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -466,8 +471,8 @@ public sealed class ChiJi : ExtensionGuCardBase
             !attack.Results.SelectMany(hits => hits).Any(r => r.Receiver == cardPlay.Target && r.WasTargetKilled)) return;
 
         await CreatureCmd.Heal(Owner.Creature, DynamicVars["Heal"].BaseValue);
-        await PowerCmd.Apply<DexterityPower>(choiceContext, Owner.Creature,
-            DynamicVars["DexterityPower"].BaseValue, Owner.Creature, this);
+        await PowerCmd.Apply<YunDaoDaoHenPower>(choiceContext, Owner.Creature,
+            DynamicVars["YunDaoDaoHenPower"].BaseValue, Owner.Creature, this);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);

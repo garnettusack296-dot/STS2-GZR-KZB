@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_POWER_LINKED_LUCK_POWER.title": "运连",
+  "GZR_KZB_POWER_LINKED_LUCK_POWER.description": "你打出其他概率牌时获得2点格挡（连运蛊、断运蛊除外）。断运蛊可解除运连，使易伤波及所有敌人。不可叠加。",
+  "GZR_KZB_POWER_LINKED_LUCK_POWER.smartDescription": "你打出其他概率牌时获得2点格挡（连运蛊、断运蛊除外）。断运蛊可解除运连，使易伤波及所有敌人。不可叠加。",
   "GZR_KZB_POWER_NIAN_SHOU_FORM_POWER.title": "年兽披鳞",
   "GZR_KZB_POWER_NIAN_SHOU_FORM_POWER.description": "你的回合开始时获得1张[gold]岁影[/gold]。每打出1张[gold]岁影[/gold]，获得[blue]{Amount}[/blue]点格挡。叠加只提高格挡。",
   "GZR_KZB_POWER_NIAN_SHOU_FORM_POWER.smartDescription": "你的回合开始时获得1张[gold]岁影[/gold]。每打出1张[gold]岁影[/gold]，获得[blue]{Amount}[/blue]点格挡。叠加只提高格挡。",

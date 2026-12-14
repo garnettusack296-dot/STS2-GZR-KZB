@@ -16,7 +16,11 @@ internal static class CardSmokeCheck
         Entry.Logger.Info("[CardCheck] Scheduled after initial load.");
         tree.CreateTimer(2).Timeout += () =>
         {
-            try { Check(names.Split(',')); }
+            try
+            {
+                Check(names.Split(','));
+                LineageSmokeCheck.Check();
+            }
             catch (Exception ex) { Entry.Logger.Warn($"[CardCheck] interrupted: {ex}"); }
         };
     }

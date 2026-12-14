@@ -124,8 +124,13 @@ public static class ExtensionRecipeCraftSystem
         }
 
         var selectedIngredients = new List<CardModel>();
-        foreach (var ingredient in recipe.Ingredients)
+        for (var index = 0; index < recipe.Ingredients.Count; index++)
         {
+            var ingredient = recipe.Ingredients[index];
+            // Do not offer a wildcard or an upgraded core needed by a later slot.
+            var remaining = player.Deck.Cards.Except(selectedIngredients).ToList();
+            var allowed = remaining.Where(card => CanSelect(recipe.Ingredients, remaining, index, card)).ToHashSet();
+            if (allowed.Count == 0) return false;
             var selection = await CardSelectCmd.FromDeckGeneric(
                 player,
                 new CardSelectorPrefs(ingredient.Prompt, 1)
@@ -133,10 +138,10 @@ public static class ExtensionRecipeCraftSystem
                     Cancelable = true,
                     RequireManualConfirmation = true
                 },
-                card => !selectedIngredients.Contains(card) && MatchesIngredient(ingredient, card));
+                allowed.Contains);
 
             var selected = selection.FirstOrDefault();
-            if (selected is null)
+            if (selected is null || !allowed.Contains(selected))
             {
                 return false;
             }
@@ -144,27 +149,15 @@ public static class ExtensionRecipeCraftSystem
             selectedIngredients.Add(selected);
         }
 
-        if (selectedIngredients.Count != recipe.Ingredients.Count)
+        if (recipe.IsCrafted || !player.Relics.Contains(recipe) ||
+            selectedIngredients.Where((card, i) => !player.Deck.Cards.Contains(card) ||
+                !MatchesIngredient(recipe.Ingredients[i], card)).Any())
         {
             return false;
         }
 
-        foreach (var ingredient in selectedIngredients)
-        {
-            await CardPileCmd.RemoveFromDeck(ingredient, showPreview: false);
-        }
-
         var reward = player.RunState.CreateCard(recipe.RewardCard, player);
         reward.FloorAddedToDeck = player.RunState.TotalFloor;
-        if (LocalContext.IsMe(player))
-        {
-            SaveManager.Instance.MarkCardAsSeen(reward);
-        }
-
-        if (!player.DiscoveredCards.Contains(reward.Id))
-        {
-            player.DiscoveredCards.Add(reward.Id);
-        }
 
         var result = await CardPileCmd.Add(
             reward,
@@ -179,6 +172,11 @@ public static class ExtensionRecipeCraftSystem
             return false;
         }
 
+        // A rejected reward must not consume either material or mark the card seen.
+        foreach (var ingredient in selectedIngredients)
+            await CardPileCmd.RemoveFromDeck(ingredient, showPreview: false);
+        if (LocalContext.IsMe(player)) SaveManager.Instance.MarkCardAsSeen(reward);
+        if (!player.DiscoveredCards.Contains(reward.Id)) player.DiscoveredCards.Add(reward.Id);
         result.cardAdded.Pile?.InvokeCardAddFinished();
         recipe.IsCrafted = true;
         recipe.Flash();
@@ -211,7 +209,15 @@ public static class ExtensionRecipeCraftSystem
     private static bool CanCraft(Player player, ExtensionRecipeRelicBase recipe) =>
         CanMatchIngredients(recipe.Ingredients, player.Deck.Cards.ToList(), 0);
 
-    private static bool CanMatchIngredients(
+    internal static bool CanSelect(IReadOnlyList<ExtensionRecipeIngredient> ingredients,
+        List<CardModel> remaining, int index, CardModel candidate)
+    {
+        if (!MatchesIngredient(ingredients[index], candidate)) return false;
+        if (index + 1 == ingredients.Count) return true;
+        return CanMatchIngredients(ingredients, remaining.Where(c => c != candidate).ToList(), index + 1);
+    }
+
+    internal static bool CanMatchIngredients(
         IReadOnlyList<ExtensionRecipeIngredient> ingredients,
         List<CardModel> remainingCards,
         int index)

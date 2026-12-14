@@ -1,7 +1,9 @@
 using System.Reflection;
 using GuZhenRen.Cards;
+using GuZhenRen.Tags;
 using GZR_KZB.Cards;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Extensions;
 using MegaCrit.Sts2.Core.Models;
@@ -10,8 +12,7 @@ using MegaCrit.Sts2.Core.Random;
 namespace GZR_KZB.Core;
 
 /// <summary>
-/// Harmony bridge that adds GZR_KZB's Vital Gu (e.g. GuangYinGu) into GuZhenRen's hardcoded
-/// opening BenMingGuSelectionCoordinator (GetChoices + IsInitialChoice).
+/// Extend both the opening draft and the workshop's managed-selection validation.
 /// </summary>
 public static class BenMingGuBridge
 {
@@ -53,6 +54,14 @@ public static class BenMingGuBridge
 
     private static void GetChoicesPostfix(Player player, ref List<CardModel> __result)
     {
+        var rng = new Rng(player.RunState.Rng.Seed, $"guzhenren_ben_ming_gu_ext_{player.NetId}");
+        // Never let machine-local preferences affect a multiplayer draft.
+        var preferred = player.RunState.Players.Count == 1 ? ModSettingsPage.PreferredTag() : null;
+        __result = Draft(rng, preferred);
+    }
+
+    internal static List<CardModel> Draft(Rng rng, CardTag? preferred)
+    {
         var all = new List<CardModel>
         {
             ModelDb.Card<BianXing>(),
@@ -62,17 +71,33 @@ public static class BenMingGuBridge
             ModelDb.Card<ShaGu>(),
             ModelDb.Card<XinXue>(),
             ModelDb.Card<ZhiHuiGu>(),
-            ModelDb.Card<GuangYinGu>()
+            ModelDb.Card<GuangYinGu>(),
+            ModelDb.Card<FengRenGu>(),
+            ModelDb.Card<GuangYuanGu>(),
+            ModelDb.Card<GuRouTuanYuanGu>(),
+            ModelDb.Card<DianJinGu>(),
+            ModelDb.Card<GongPingGu>(),
+            ModelDb.Card<TianYuanBaoHuangLian>(),
+            ModelDb.Card<QiXiangJiuChong>(),
+            ModelDb.Card<DiLiGu>(),
+            ModelDb.Card<QieXiGu>(),
+            ModelDb.Card<HongYunGu>(),
+            ModelDb.Card<XiWangGu>()
         };
 
-        var rng = new Rng(player.RunState.Rng.Seed, $"guzhenren_ben_ming_gu_ext_{player.NetId}");
         all.StableShuffle(rng);
-        __result = all.Take(3).ToList();
+        if (preferred is { } tag)
+        {
+            int index = all.FindIndex(card => GuZhenRenTagRules.HasEffectiveTag(card, tag));
+            // Preserve an already valid roll, otherwise keep the first two random picks.
+            if (index >= 3) all[2] = all[index];
+        }
+        return all.Take(3).ToList();
     }
 
     private static void IsInitialChoicePostfix(CardModel? card, ref bool __result)
     {
-        if (card is GuangYinGu)
+        if (card is GuangYinGu or PathVitalGu)
         {
             __result = true;
         }
