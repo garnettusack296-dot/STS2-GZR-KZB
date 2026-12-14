@@ -97,7 +97,8 @@ public sealed class TianGuangLunZhuan() : ExtensionShaZhaoCardBase(1, CardType.S
     protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> AdditionalHoverTips =>
         GZR_KZB.Cards.CanonTips.Group(base.AdditionalHoverTips, "REFINEMENT");
 
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao];
+    // The first tag remains the recipe affinity, not the move's lore path.
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao, GZR_KZB.Cards.ExpansionDaoTags.LianDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)

@@ -5,6 +5,8 @@ Push-Location "$PSScriptRoot\.."
 try {
     $log = Join-Path (Get-Location) ("obj\check-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.log')
     $dest = Join-Path $Game 'mods\GZR_KZB'
+    & $Python -X utf8 -B tools/verify_canon.py
+    if ($LASTEXITCODE) { throw 'Canon check failed' }
     dotnet build GZR_KZB.csproj -c Release --no-restore "-p:Sts2Dir=$Game"
     if ($LASTEXITCODE) { throw 'Build failed' }
     $names = & $Python -X utf8 -B tools/verify_paths.py --names --deployed $dest

@@ -63,7 +63,10 @@ for path in (root / 'src').rglob('*.cs'):
 assert set(zh) == {stem + suffix for stem in seen for suffix in ('.title', '.description')}
 assert len(review) == len(seen) == len({zh[s + '.title'] for s in seen})
 zh_tips, en_tips = (table(lang, 'card_keywords') for lang in ['zhs', 'eng'])
-assert {k for k in zh_tips if k.startswith('GZR_KZB_CANON_')} == set(en_tips)
+assert set(zh_tips) == set(en_tips)
+assert {k for k in zh_tips if k.startswith('GU_ZHEN_REN_')} == {
+    f'GU_ZHEN_REN_KEYWORD_{stem}_DAO.description'
+    for stem in 'GUANG GU GU_CHONG JIN LU MU SHI TU TOU YAN ZHI YUN ZHOU'.split()}
 for key in en_tips:
     assert tokens(zh_tips[key]) == tokens(en_tips[key]), key
 for name in ('cards', 'card_selection', 'relics'):

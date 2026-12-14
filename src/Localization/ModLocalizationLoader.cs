@@ -52,6 +52,20 @@ public static class ModLocalizationLoader
         foreach (var (tableName, locTable) in tables)
         {
             var entries = LoadTableEntries(normalizedLang, tableName);
+            if (tableName == "card_keywords")
+            {
+                // Preserve real flavor text from the workshop or another translation.
+                foreach (var key in entries.Keys.Where(k => k.StartsWith("GU_ZHEN_REN_KEYWORD_") && k.EndsWith("_DAO.description")).ToArray())
+                {
+                    if (!locTable.HasEntry(key)) continue;
+                    var current = locTable.GetRawText(key).Trim();
+                    var titleKey = key[..^"description".Length] + "title";
+                    var title = locTable.HasEntry(titleKey) ? locTable.GetRawText(titleKey) : "";
+                    if (current.Length != 0 && current != title + "流派。" && current != "The " + title + "." &&
+                        !(key == "GU_ZHEN_REN_KEYWORD_GU_DAO.description" && current == "蛊道流派。"))
+                        entries.Remove(key);
+                }
+            }
             if (entries.Count == 0)
             {
                 continue;

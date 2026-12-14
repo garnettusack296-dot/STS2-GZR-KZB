@@ -8,6 +8,8 @@ using GZR_KZB.Recipes;
 using GZR_KZB.Relics;
 using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Random;
 
@@ -64,7 +66,25 @@ internal static class LineageSmokeCheck
             .GetMethod("IsInitialChoice", BindingFlags.Static | BindingFlags.NonPublic)!;
         var tags = new[] { GuZhenRenTags.ShaDao, GuZhenRenTags.BianHuaDao, GuZhenRenTags.LiDao,
             GuZhenRenTags.YanDao, GuZhenRenTags.JianDao, GuZhenRenTags.XueDao, GuZhenRenTags.ZhiDao, GuZhenRenTags.ZhouDao }
-            .Concat(vitals.Select(v => v.Tags.Single())).ToArray();
+            .Concat(vitals.Select(v => v.Tags.First())).ToArray();
+        var human = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.RenDao)).ToArray();
+        var refinement = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.LianDao)).ToArray();
+        Require(human.Length == 6 && human.All(c => c is XiWangGu or QingTongSheLiGu or ChiTieSheLiGu or BaiYinSheLiGu or HuangJinSheLiGu or ZiJingSheLiGu), "human tags");
+        Require(refinement.Length == 1 && refinement[0] is TianGuangLunZhuan, "refinement tag");
+        foreach (var card in human.Concat(refinement))
+        {
+            var effective = GuZhenRenTagRules.GetEffectiveDaoTags(card).ToArray();
+            Require(effective.SequenceEqual(card.Tags) && effective.Length == 2 && effective[0] == GuZhenRenTags.GuChongDao, "effective tags " + card.Id);
+            var key = card is TianGuangLunZhuan ? "REFINEMENT" : "HUMAN";
+            var tips = (IEnumerable<IHoverTip>)card.GetType().GetProperty("AdditionalHoverTips", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(card)!;
+            Require(tips.OfType<HoverTip>().Count(t => t.Id.Contains("GZR_KZB_CANON_" + key + ".title")) == 1, "missing path tip " + card.Id);
+        }
+        foreach (var stem in "BIAN_HUA FENG GUANG GU GU_CHONG JIAN JIN LI LU MU SHA SHI TU TOU XUE YAN ZHI YUN ZHOU".Split(' '))
+        {
+            var text = new LocString("card_keywords", $"GU_ZHEN_REN_KEYWORD_{stem}_DAO.description").GetFormattedText();
+            Require(!string.IsNullOrWhiteSpace(text) && !text.EndsWith("流派。") && !text.EndsWith(" Path."), stem + ": " + text);
+        }
+        Entry.Logger.Info("[Lineage] 6 Human Path cards and 1 Refinement Path move passed.");
         Require(tags.Distinct().Count() == 19, "missing draft path");
         foreach (var tag in tags)
         {

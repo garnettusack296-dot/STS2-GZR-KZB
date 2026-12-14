@@ -13,7 +13,7 @@ def title(n,kind='CARD'):
     stem=re.sub(r'(?<!^)(?=[A-Z])','_',n).upper()
     return (cards if kind=='CARD' else relics)[f'GZR_KZB_{kind}_{stem}.title']
 
-paths='杀道 风道 偷道 食道 蛊虫道 金道 运道 律道 木道 土道 骨道 光道'.split()
+paths='杀道 风道 偷道 食道 炼道（蛊虫组） 金道 运道 律道 木道 土道 骨道 光道'.split()
 vitals='ShaGu FengRenGu QieXiGu QiXiangJiuChong XiWangGu DianJinGu HongYunGu GongPingGu TianYuanBaoHuangLian DiLiGu GuRouTuanYuanGu GuangYuanGu'.split()
 items='ShaYiNingZhu DaTongFengXu DaoTianMianJu HuaJiuHu LianGuDing JinYuDianWa ZhuYunGuoPian GuiJuTaYin BaoLianZi ShiRenXin BaiGuShanJian BaiTianSuiPian'.split()
 recipes=re.findall(r': PathRecipe<(\w+), (\w+), (\w+)>',(root/'src/Recipes/PathRecipes.cs').read_text('utf8'))
@@ -21,9 +21,10 @@ canvas=Image.new('RGB',(1800,1730),'#101920');d=ImageDraw.Draw(canvas)
 gold='#efc789';white='#f5eee1';muted='#a4c2c4'
 def text(x,y,t,size,color=white,font='msyh.ttc'):
     d.text((x,y),t,fill=color,font=ImageFont.truetype('C:/Windows/Fonts/'+font,size),anchor='lm')
-text(46,67,'十二真传',77,gold,'STKAITI.TTF');text(408,76,'蛊真人扩展包    /    v0.5.0',28)
+version=json.loads((root/'GZR_KZB.json').read_text('utf-8-sig'))['version']
+text(46,67,'十二真传',77,gold,'STKAITI.TTF');text(408,76,'蛊真人扩展包    /    v'+version,28)
 text(1082,50,'先得蛊方，再到篝火合炼',32,gold)
-text(1082,104,'任选一种主材  ＋  另一张已升级的同道常规牌',26)
+text(1082,104,'任选一种主材  ＋  另一张已升级的同组常规牌',26)
 d.line((46,148,1755,148),fill=gold,width=2)
 for i,(path,vital,item,(move,a,b)) in enumerate(zip(paths,vitals,items,recipes,strict=True)):
     x=44+(i%3)*577;y=178+(i//3)*363

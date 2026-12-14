@@ -298,7 +298,7 @@ public sealed class HongYunGu() : PathVitalGu(1, CardType.Power)
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class XiWangGu() : PathVitalGu(0)
 {
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao];
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao, ExpansionDaoTags.RenDao];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new BlockVar(2m, ValueProp.Move), new CardsVar(1), new DynamicVar("Refine", 1m)];

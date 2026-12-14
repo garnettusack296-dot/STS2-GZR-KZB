@@ -315,11 +315,14 @@ public sealed class GuiJuGu : RulePathCard
 public abstract class WormPathCard : ExtensionGuCardBase
 {
     protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> AdditionalHoverTips =>
-        CanonTips.Group(base.AdditionalHoverTips, this is QingTongSheLiGu or ChiTieSheLiGu or BaiYinSheLiGu or HuangJinSheLiGu or ZiJingSheLiGu ? "HUMAN" : "GROUP");
+        CanonTips.Group(base.AdditionalHoverTips, Tags.Contains(ExpansionDaoTags.RenDao) ? "HUMAN" : "GROUP");
 
     protected WormPathCard(int cost, CardType type, CardRarity rarity, TargetType target)
         : base(cost, type, rarity, target) { }
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao];
+    public override IEnumerable<CardTag> Tags =>
+        this is QingTongSheLiGu or ChiTieSheLiGu or BaiYinSheLiGu or HuangJinSheLiGu or ZiJingSheLiGu
+            ? [GuZhenRenTags.GuChongDao, ExpansionDaoTags.RenDao]
+            : [GuZhenRenTags.GuChongDao];
     protected int SpentWorms => PileType.Exhaust.GetPile(Owner).Cards.Count(card =>
         GuZhenRenTagRules.HasEffectiveTag(card, GuZhenRenTags.GuChongDao));
     protected async Task UpgradeOne(PlayerChoiceContext context)
