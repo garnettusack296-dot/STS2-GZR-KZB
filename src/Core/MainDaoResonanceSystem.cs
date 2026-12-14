@@ -135,7 +135,11 @@ public static class MainDaoResonanceSystem
             }
         }
 
-        return mainTags is { Count: > 0 } ? mainTags : null;
+        // Never apply a local preference to other characters or to multiplayer runs.
+        if (mainTags is not { Count: > 0 }) return null;
+        if (player.RunState.Players.Count == 1 && ModSettingsPage.PreferredTag() is { } preferred)
+            return [preferred];
+        return mainTags;
     }
 
     private static bool MatchesMainDao(CardModel card, HashSet<CardTag> mainDaoTags)

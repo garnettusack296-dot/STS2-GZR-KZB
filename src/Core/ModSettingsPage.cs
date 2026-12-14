@@ -1,3 +1,5 @@
+using GuZhenRen.Tags;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization;
 using STS2RitsuLib;
 using STS2RitsuLib.Data;
@@ -8,6 +10,7 @@ namespace GZR_KZB.Core;
 
 public sealed class GzrKzbSettings
 {
+    public string ResonancePath { get; set; } = "auto";
     public bool EnableMainDaoCardResonance { get; set; } = true;
     public bool EnableMainDaoRecipePriority { get; set; } = true;
 }
@@ -19,6 +22,51 @@ public static class ModSettingsPage
 {
     private const string DataKey = "settings";
     private static bool _registered;
+
+    // Delay reading the workshop's tag fields until the first reward, after registration.
+    private static readonly (string Id, string Zh, string En, Func<CardTag?> Tag)[] Paths =
+    [
+        ("auto", "跟随本命蛊", "Vital Gu", () => null),
+        ("kill", "杀道", "Killing", () => GuZhenRenTags.ShaDao),
+        ("wind", "风道", "Wind", () => GuZhenRenTags.FengDao),
+        ("theft", "偷道", "Theft", () => GuZhenRenTags.TouDao),
+        ("food", "食道", "Food", () => GuZhenRenTags.ShiDao),
+        ("gu", "蛊虫道", "Gu Worm", () => GuZhenRenTags.GuChongDao),
+        ("luck", "运道", "Luck", () => GuZhenRenTags.YunDao),
+        ("rule", "律道", "Rule", () => GuZhenRenTags.LuDao),
+        ("metal", "金道", "Metal", () => GuZhenRenTags.JinDao),
+        ("wood", "木道", "Wood", () => GuZhenRenTags.MuDao),
+        ("earth", "土道", "Earth", () => GuZhenRenTags.TuDao),
+        ("bone", "骨道", "Bone", () => GuZhenRenTags.GuDao),
+        ("light", "光道", "Light", () => GuZhenRenTags.GuangDao),
+        ("time", "宙道", "Time", () => GuZhenRenTags.ZhouDao),
+        ("change", "变化道", "Transformation", () => GuZhenRenTags.BianHuaDao),
+        ("wisdom", "智道", "Wisdom", () => GuZhenRenTags.ZhiDao),
+        ("strength", "力道", "Strength", () => GuZhenRenTags.LiDao),
+        ("blood", "血道", "Blood", () => GuZhenRenTags.XueDao),
+        ("fire", "炎道", "Fire", () => GuZhenRenTags.YanDao),
+        ("sword", "剑道", "Sword", () => GuZhenRenTags.JianDao)
+    ];
+
+    private static string SelectedPath()
+    {
+        try
+        {
+            var id = ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>(DataKey).ResonancePath;
+            return Paths.Any(p => p.Id == id) ? id : "auto";
+        }
+        catch (InvalidOperationException) { return "auto"; }
+    }
+
+    internal static CardTag? PreferredTag()
+    {
+        var id = SelectedPath();
+        return Paths.First(p => p.Id == id).Tag();
+    }
+
+    private static readonly ModSettingsCallbackValueBinding<string> PathBinding = new(
+        Entry.ModId, DataKey, SaveScope.Global, SelectedPath,
+        value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.ResonancePath = value; }), Save);
 
     private static readonly ModSettingsCallbackValueBinding<bool> CardResonanceBinding = new(
         Entry.ModId,
@@ -68,6 +116,14 @@ public static class ModSettingsPage
                 {
                     section
                         .WithTitle(ModSettingsText.Dynamic(GetSectionTitle))
+                        .AddChoice("resonance_path",
+                            ModSettingsText.Dynamic(() => IsChinese ? "共鸣流派（单人）" : "Resonance path (solo)"),
+                            PathBinding,
+                            Paths.Select(p => new ModSettingsChoiceOption<string>(p.Id,
+                                ModSettingsText.Dynamic(() => IsChinese ? p.Zh : p.En))),
+                            ModSettingsText.Dynamic(() => IsChinese
+                                ? "指定战斗奖励、商店和蛊方优先的流派，不改变本命蛊。下方开关分别生效。联机仍跟随本命蛊。"
+                                : "Choose a path for enabled card and recipe bonuses without changing your Vital Gu. Multiplayer follows your Vital Gu."))
                         .AddToggle(
                             "enable_main_dao_card_resonance",
                             ModSettingsText.Dynamic(GetCardResonanceLabel),
@@ -136,8 +192,8 @@ public static class ModSettingsPage
 
     private static string GetCardResonanceDescription() =>
         IsChinese
-            ? "以本命蛊流派为主修流派：战斗掉牌保底至少出现 1 张主修流派牌，商店刷牌有 40% 概率共鸣为主修流派牌。"
-            : "Locks your Vital Gu's path as your main path: guarantees at least 1 main-path card in combat rewards and adds a 40% resonance chance in shops.";
+            ? "战斗奖励尽量出现至少 1 张共鸣流派牌，商店刷牌有 40% 概率尝试替换为同稀有度的共鸣牌。"
+            : "Favors at least one card of your chosen path in combat rewards. Shops have a 40% chance to try a matching replacement.";
 
     private static string GetRecipePriorityLabel() =>
         IsChinese ? "主修道杀招遗物优先" : "Main Path Killer Move Recipe Priority";
