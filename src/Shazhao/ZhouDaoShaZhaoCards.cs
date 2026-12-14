@@ -122,7 +122,7 @@ public sealed class NianFuLiQiang : ExtensionShaZhaoCardBase
         await DamageCmd.Attack(totalDmg)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
-            .WithHitFx("vfx/vfx_attack_heavy")
+            .WithHitFx(VfxCmd.heavyBluntPath)
             .Execute(choiceContext);
 
         var strGain = DynamicVars["TempStr"].BaseValue * count;
@@ -180,12 +180,7 @@ public sealed class ChunJian : ExtensionShaZhaoCardBase
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         var hasDelay = cardPlay.Target.Powers.OfType<IZhouDaoDelayPower>().Any();
         var dmg = hasDelay ? Math.Floor(DynamicVars.Damage.BaseValue * 1.5m) : DynamicVars.Damage.BaseValue;
-        await DamageCmd.Attack(dmg)
-            .FromCard(this, cardPlay)
-            .Targeting(cardPlay.Target)
-            .Unpowered()
-            .WithHitFx("vfx/vfx_attack_heavy")
-            .Execute(choiceContext);
+        await PiercingHit(choiceContext, cardPlay, dmg);
     }
 
     protected override void OnUpgrade()
@@ -214,7 +209,7 @@ public sealed class XiaShan : ExtensionShaZhaoCardBase
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
             .FromCard(this, cardPlay)
             .TargetingAllOpponents(CombatState!)
-            .WithHitFx("vfx/vfx_attack_heavy")
+            .WithHitFx(VfxCmd.heavyBluntPath)
             .Execute(choiceContext);
 
         await ZhouDaoDelayHelper.AdvanceAllDelaysAsync(

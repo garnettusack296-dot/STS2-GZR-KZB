@@ -101,6 +101,11 @@ internal sealed class ShaZhaoRecipeDropSystemBridgePatch : IPatchMethod
 
 public static class ExtensionRecipeCraftSystem
 {
+    // The parent mod distinguishes synthesis from ordinary Vital Gu removal (an HP penalty).
+    private static readonly Func<IDisposable>? EnterSynthesis = typeof(AbstractBenMingGuCard)
+        .GetMethod("EnterSynthesisScope", BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public, Type.EmptyTypes)
+        ?.CreateDelegate<Func<IDisposable>>();
+
     public static IEnumerable<ExtensionRecipeRelicBase> GetAvailableRecipes(Player player) =>
         player.Relics
             .OfType<ExtensionRecipeRelicBase>()
@@ -173,8 +178,7 @@ public static class ExtensionRecipeCraftSystem
         }
 
         // A rejected reward must not consume either material or mark the card seen.
-        foreach (var ingredient in selectedIngredients)
-            await CardPileCmd.RemoveFromDeck(ingredient, showPreview: false);
+        await ConsumeIngredients(selectedIngredients);
         if (LocalContext.IsMe(player)) SaveManager.Instance.MarkCardAsSeen(reward);
         if (!player.DiscoveredCards.Contains(reward.Id)) player.DiscoveredCards.Add(reward.Id);
         result.cardAdded.Pile?.InvokeCardAddFinished();
@@ -182,6 +186,13 @@ public static class ExtensionRecipeCraftSystem
         recipe.Flash();
         CardCmd.PreviewCardPileAdd([result], 2f);
         return true;
+    }
+
+    internal static async Task ConsumeIngredients(IReadOnlyList<CardModel> ingredients)
+    {
+        using var scope = EnterSynthesis?.Invoke();
+        foreach (var ingredient in ingredients)
+            await CardPileCmd.RemoveFromDeck(ingredient, showPreview: false);
     }
 
     private static async Task<ExtensionRecipeRelicBase?> SelectRecipe(
@@ -249,7 +260,8 @@ public static class ExtensionRecipeCraftSystem
     }
 
     private static bool MatchesIngredient(ExtensionRecipeIngredient ingredient, CardModel card) =>
-        ingredient.Matches(card) || card is FangWeiGu { IsUpgraded: true };
+        (card is not AbstractBenMingGuCard || EnterSynthesis != null) &&
+        (ingredient.Matches(card) || card is FangWeiGu { IsUpgraded: true });
 }
 
 public sealed class AssembleExtensionShaZhaoRestSiteOption : ModRestSiteOptionTemplate

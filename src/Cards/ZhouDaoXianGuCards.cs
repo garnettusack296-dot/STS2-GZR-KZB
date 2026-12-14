@@ -245,6 +245,11 @@ public sealed class ZhouMaoXianGu : ExtensionGuCardBase
 
     public ZhouMaoXianGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
+    // OnPlayWrapper chooses the destination before calling OnPlay.
+    protected override CardLocation GetResultLocationForCardPlay() =>
+        _anchored && !IsDupe ? new CardLocation(Owner, PileType.Exhaust, CardPilePosition.Bottom)
+                            : base.GetResultLocationForCardPlay();
+
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         if (!_anchored)
@@ -262,7 +267,6 @@ public sealed class ZhouMaoXianGu : ExtensionGuCardBase
 
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await CardPileCmd.Draw(choiceContext, 2m, Owner);
-        ExhaustOnNextPlay = true;
     }
 
     protected override void OnUpgrade()

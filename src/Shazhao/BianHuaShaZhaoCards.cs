@@ -47,11 +47,7 @@ public sealed class BenLeiHuangNiaoBian : ExtensionShaZhaoCardBase
                 break;
             }
 
-            await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-                .FromCard(this, cardPlay)
-                .Targeting(cardPlay.Target)
-                .WithHitFx("vfx/vfx_attack_slash")
-                .Execute(choiceContext);
+            await PiercingHit(choiceContext, cardPlay, DynamicVars.Damage.BaseValue);
         }
 
         await PowerCmd.Apply<HuangNiaoFormPower>(
@@ -136,7 +132,8 @@ public sealed class HuLunLanBaoBian : ExtensionShaZhaoCardBase
         }
 
         await PowerCmd.Apply<LanBaoFormPower>(choiceContext, Owner.Creature, 1m, Owner.Creature, this);
-        Owner.Creature.GetPower<LanBaoFormPower>()?.MarkBloated();
+        if (Owner.Creature.GetPower<ZiYouCanQueFormPower>() is null && Owner.Creature.GetPower<LanBaoBloatPower>() is null)
+            await PowerCmd.Apply<LanBaoBloatPower>(choiceContext, Owner.Creature, 1m, Owner.Creature, this);
 
         await ThreeBeastsCoordinator.NotifyBeastPlayedAsync(Owner, ThreeBeastsMask.LanBao);
     }

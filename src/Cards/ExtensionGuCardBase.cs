@@ -64,7 +64,10 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
         where TPower : PowerModel
     {
         var power = ModelDb.Power<TPower>();
-        var description = power.Description;
+        // Theft's live description reads Owner.Player. A card preview has no power owner.
+        var theft = power is GuZhenRen.Powers.TouDaoDaoHenPower;
+        var description = theft ? new LocString("powers", power.Id.Entry + ".description") : power.Description;
+        if (theft) description.Add("Remaining", "[blue]X[/blue]");
         description.Add("Amount", "[blue]X[/blue]");
         description.Add("singleStarIcon", "[img]res://images/packed/sprite_fonts/star_icon.png[/img]");
         description.Add("energyPrefix", EnergyIconHelper.GetPrefix(power));

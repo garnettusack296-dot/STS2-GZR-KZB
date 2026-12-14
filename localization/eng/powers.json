@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_POWER_LAN_BAO_BLOAT_POWER.title": "Bloated",
+  "GZR_KZB_POWER_LAN_BAO_BLOAT_POWER.description": "Draw 1 fewer card next turn unless you have Incomplete Freedom Transformation.",
+  "GZR_KZB_POWER_LAN_BAO_BLOAT_POWER.smartDescription": "Draw 1 fewer card next turn unless you have Incomplete Freedom Transformation.",
   "GZR_KZB_POWER_LINKED_LUCK_POWER.title": "Linked Luck",
   "GZR_KZB_POWER_LINKED_LUCK_POWER.description": "Gain 2 Block after playing a probability card other than Connect Luck or Sever Luck. Sever Luck breaks this link to spread Vulnerable to all enemies. Does not stack.",
   "GZR_KZB_POWER_LINKED_LUCK_POWER.smartDescription": "Gain 2 Block after playing a probability card other than Connect Luck or Sever Luck. Sever Luck breaks this link to spread Vulnerable to all enemies. Does not stack.",

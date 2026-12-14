@@ -11,6 +11,9 @@ internal static class CardSmokeCheck
 {
     internal static void ScheduleIfRequested()
     {
+#if COMBAT_CHECK
+        if (CombatSmokeCheck.Schedule()) return;
+#endif
         var names = System.Environment.GetEnvironmentVariable("GZR_KZB_CHECK_CARDS");
         if (string.IsNullOrEmpty(names) || Engine.GetMainLoop() is not SceneTree tree) return;
         Entry.Logger.Info("[CardCheck] Scheduled after initial load.");

@@ -163,14 +163,11 @@ public sealed class LvYuFormPower : ModPowerTemplate
 }
 
 /// <summary>
-/// 蓝豹之势：本回合下次受到的攻击伤害减半（每层可抵挡 1 次）；
-/// 同时若带有“肚皮鼓胀”标记（无【自由残缺变】时），下回合抽牌 -1。
+/// 蓝豹之势：下次受到的敌方攻击伤害减半（每层可抵挡 1 次）。
 /// </summary>
 [RegisterPower]
 public sealed class LanBaoFormPower : ModPowerTemplate
 {
-    private bool _bloatedNextTurn;
-
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override bool AllowNegative => false;
@@ -178,14 +175,6 @@ public sealed class LanBaoFormPower : ModPowerTemplate
     public override PowerAssetProfile AssetProfile => new(
         ModAssetPaths.PowerIcon("LanBaoFormPower"),
         ModAssetPaths.PowerIcon("LanBaoFormPower_p"));
-
-    public void MarkBloated()
-    {
-        if (Owner.GetPower<ZiYouCanQueFormPower>() is null)
-        {
-            _bloatedNextTurn = true;
-        }
-    }
 
     public override decimal ModifyDamageMultiplicative(
         Creature? target,
@@ -195,7 +184,7 @@ public sealed class LanBaoFormPower : ModPowerTemplate
         CardModel? cardSource,
         CardPlay? cardPlay)
     {
-        if (target == Owner && props.HasFlag(ValueProp.Move) && Amount > 0)
+        if (target == Owner && dealer?.IsEnemy == true && props.HasFlag(ValueProp.Move) && Amount > 0)
         {
             return 0.5m;
         }
@@ -211,23 +200,30 @@ public sealed class LanBaoFormPower : ModPowerTemplate
         Creature? dealer,
         CardModel? cardSource)
     {
-        if (target == Owner && props.HasFlag(ValueProp.Move) && Amount > 0)
+        if (target == Owner && dealer?.IsEnemy == true && props.HasFlag(ValueProp.Move) && Amount > 0)
         {
             Flash();
             await PowerCmd.Decrement(this);
         }
     }
+}
 
-    public override decimal ModifyHandDraw(Player player, decimal count)
-    {
-        if (player.Creature == Owner && _bloatedNextTurn && Owner.GetPower<ZiYouCanQueFormPower>() is null)
-        {
-            _bloatedNextTurn = false;
-            return Math.Max(1m, count - 1m);
-        }
+// Spending the last damage reduction charge must not cancel next turn's draw penalty.
+[RegisterPower]
+public sealed class LanBaoBloatPower : ModPowerTemplate
+{
+    public override PowerType Type => PowerType.Debuff;
+    public override PowerStackType StackType => PowerStackType.Single;
+    public override bool AllowNegative => false;
+    public override PowerAssetProfile AssetProfile => new(
+        ModAssetPaths.PowerIcon("LanBaoFormPower"), ModAssetPaths.PowerIcon("LanBaoFormPower_p"));
 
-        return count;
-    }
+    public override decimal ModifyHandDraw(Player player, decimal count) =>
+        player.Creature == Owner && Owner.GetPower<ZiYouCanQueFormPower>() is null
+            ? Math.Max(0m, count - 1m) : count;
+
+    public override Task AfterPlayerTurnStart(PlayerChoiceContext choiceContext, Player player) =>
+        player.Creature == Owner ? PowerCmd.Remove(this) : Task.CompletedTask;
 }
 
 /// <summary>

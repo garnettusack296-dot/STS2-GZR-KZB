@@ -42,19 +42,9 @@ public sealed class KeGu : ExtensionGuCardBase
 
         if (cardPlay.Target.IsAlive)
         {
-            if (cardPlay.Target.GetPower<KeHenDelayPower>() is { } existing)
-            {
-                existing.StoredDamage += DynamicVars["DelayDamage"].BaseValue;
-            }
-            else
-            {
-                var turns = ZhouDaoDelayHelper.GetEffectiveDelayTurns(Owner.Creature, true, 2);
-                var delay = await PowerCmd.Apply<KeHenDelayPower>(choiceContext, cardPlay.Target, turns, Owner.Creature, this);
-                if (delay != null)
-                {
-                    delay.StoredDamage = DynamicVars["DelayDamage"].BaseValue;
-                }
-            }
+            var turns = ZhouDaoDelayHelper.GetEffectiveDelayTurns(Owner.Creature, true, 2);
+            var delay = await PowerCmd.Apply<KeHenDelayPower>(choiceContext, cardPlay.Target, turns, Owner.Creature, this);
+            if (delay != null) delay.StoredDamage = DynamicVars["DelayDamage"].BaseValue;
         }
     }
 
@@ -87,19 +77,9 @@ public sealed class YueGu : ExtensionGuCardBase
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
 
-        if (cardPlay.Target.GetPower<YueShiDelayPower>() is { } existing)
-        {
-            existing.StoredDamage += DynamicVars["DelayDamage"].BaseValue;
-        }
-        else
-        {
-            var turns = ZhouDaoDelayHelper.GetEffectiveDelayTurns(Owner.Creature, true, 2);
-            var delay = await PowerCmd.Apply<YueShiDelayPower>(choiceContext, cardPlay.Target, turns, Owner.Creature, this);
-            if (delay != null)
-            {
-                delay.StoredDamage = DynamicVars["DelayDamage"].BaseValue;
-            }
-        }
+        var turns = ZhouDaoDelayHelper.GetEffectiveDelayTurns(Owner.Creature, true, 2);
+        var delay = await PowerCmd.Apply<YueShiDelayPower>(choiceContext, cardPlay.Target, turns, Owner.Creature, this);
+        if (delay != null) delay.StoredDamage = DynamicVars["DelayDamage"].BaseValue;
     }
 
     protected override void OnUpgrade()
@@ -207,19 +187,9 @@ public sealed class JiangRuGu : ExtensionGuCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        if (Owner.Creature.GetPower<JiangLiuDelayPower>() is { } existing)
-        {
-            existing.StoredBlock += DynamicVars["DelayBlock"].BaseValue;
-        }
-        else
-        {
-            var turns = ZhouDaoDelayHelper.GetEffectiveDelayTurns(Owner.Creature, false, 1);
-            var delay = await PowerCmd.Apply<JiangLiuDelayPower>(choiceContext, Owner.Creature, turns, Owner.Creature, this);
-            if (delay != null)
-            {
-                delay.StoredBlock = DynamicVars["DelayBlock"].BaseValue;
-            }
-        }
+        var turns = ZhouDaoDelayHelper.GetEffectiveDelayTurns(Owner.Creature, false, 1);
+        var delay = await PowerCmd.Apply<JiangLiuDelayPower>(choiceContext, Owner.Creature, turns, Owner.Creature, this);
+        if (delay != null) delay.StoredBlock = DynamicVars["DelayBlock"].BaseValue;
     }
 
     protected override void OnUpgrade()

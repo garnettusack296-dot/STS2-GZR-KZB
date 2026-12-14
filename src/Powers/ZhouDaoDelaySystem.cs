@@ -139,19 +139,13 @@ public static class ZhouDaoDelayHelper
         return triggered;
     }
 
-    public static Creature? FindPlayerCreature(Creature owner)
-    {
-        if (owner.Player != null)
-        {
-            return owner;
-        }
-
-        return owner.CombatState?.Players.FirstOrDefault()?.Creature;
-    }
 }
 
 public abstract class ZhouDaoDelayPowerBase : ModPowerTemplate, IZhouDaoDelayPower
 {
+    // Amount is time, not stacks. A second cast must never postpone the first cast.
+    public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
+    protected Creature? Caster => IsEnemyDelay ? Applier : Owner;
     public override PowerStackType StackType => PowerStackType.Counter;
     public override bool AllowNegative => false;
     public abstract bool IsEnemyDelay { get; }
@@ -175,7 +169,7 @@ public abstract class ZhouDaoDelayPowerBase : ModPowerTemplate, IZhouDaoDelayPow
             Flash();
             await PowerCmd.Remove(this);
             await TriggerEffectAsync(choiceContext, extraMultiplier);
-            await ZhouDaoDelayHelper.NotifyDelayTriggeredAsync(choiceContext, ZhouDaoDelayHelper.FindPlayerCreature(Owner));
+            await ZhouDaoDelayHelper.NotifyDelayTriggeredAsync(choiceContext, Caster);
         }
         else
         {
@@ -203,7 +197,7 @@ public sealed class KeHenDelayPower : ZhouDaoDelayPowerBase
 
     protected override async Task TriggerEffectAsync(PlayerChoiceContext choiceContext, decimal extraMultiplier)
     {
-        var player = ZhouDaoDelayHelper.FindPlayerCreature(Owner);
+        var player = Caster;
         var mult = ZhouDaoDelayHelper.GetDelayMultiplier(player, extraMultiplier);
         var dmg = Math.Max(1m, Math.Floor(StoredDamage * mult));
         await CreatureCmd.Damage(choiceContext, Owner, dmg, ValueProp.Unpowered, player ?? Owner);
@@ -219,7 +213,7 @@ public sealed class YueShiDelayPower : ZhouDaoDelayPowerBase
 
     protected override async Task TriggerEffectAsync(PlayerChoiceContext choiceContext, decimal extraMultiplier)
     {
-        var player = ZhouDaoDelayHelper.FindPlayerCreature(Owner);
+        var player = Caster;
         var mult = ZhouDaoDelayHelper.GetDelayMultiplier(player, extraMultiplier);
         var dmg = Math.Max(1m, Math.Floor(StoredDamage * mult));
         await CreatureCmd.Damage(choiceContext, Owner, dmg, ValueProp.Unpowered, player ?? Owner);
@@ -276,7 +270,7 @@ public sealed class HouHuanEnemyDelayPower : ZhouDaoDelayPowerBase
 
     protected override async Task TriggerEffectAsync(PlayerChoiceContext choiceContext, decimal extraMultiplier)
     {
-        var player = ZhouDaoDelayHelper.FindPlayerCreature(Owner);
+        var player = Caster;
         var mult = ZhouDaoDelayHelper.GetDelayMultiplier(player, extraMultiplier);
         var dmg = Math.Max(1m, Math.Floor(StoredDamage * mult));
         await CreatureCmd.Damage(choiceContext, Owner, dmg, ValueProp.Unpowered, player ?? Owner);
@@ -299,6 +293,7 @@ public sealed class HouHuanSelfDelayPower : ZhouDaoDelayPowerBase
 [RegisterPower]
 public sealed class LiuNianBuLiDelayPower : ModPowerTemplate, IZhouDaoDelayPower
 {
+    public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
     public bool IsUpgradedEffect { get; set; }
     public override PowerType Type => PowerType.Debuff;
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -311,7 +306,7 @@ public sealed class LiuNianBuLiDelayPower : ModPowerTemplate, IZhouDaoDelayPower
 
     public async Task AdvanceCountdownAsync(PlayerChoiceContext choiceContext, int turns, decimal extraMultiplier = 0m)
     {
-        var player = ZhouDaoDelayHelper.FindPlayerCreature(Owner);
+        var player = Applier;
         var mult = ZhouDaoDelayHelper.GetDelayMultiplier(player, extraMultiplier);
         var steps = Math.Min(turns, Amount);
 

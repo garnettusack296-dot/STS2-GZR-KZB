@@ -1,10 +1,14 @@
 using GuZhenRen.Cards;
 using GZR_KZB.Assets;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Cards.DynamicVars;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -18,6 +22,22 @@ namespace GZR_KZB.Shazhao;
 public abstract class ExtensionShaZhaoCardBase : AbstractShaZhaoCard
 {
     protected virtual string ArtFileName => GetType().Name;
+
+    // AttackCommand does not inherit DamageVar's flags. Keep normal attack hooks and
+    // animation; Unpowered suppresses Strength, it does not bypass block.
+    private static readonly Action<AttackCommand, ValueProp>? SetDamageProps = typeof(AttackCommand)
+        .GetProperty(nameof(AttackCommand.DamageProps))?.SetMethod?.CreateDelegate<Action<AttackCommand, ValueProp>>();
+
+    protected Task PiercingHit(PlayerChoiceContext context, CardPlay play, decimal damage)
+    {
+        ArgumentNullException.ThrowIfNull(play.Target);
+        if (SetDamageProps == null)
+            return CreatureCmd.Damage(context, play.Target, damage, ValueProp.Move | ValueProp.Unblockable, this, play);
+
+        var attack = DamageCmd.Attack(damage).FromCard(this, play).Targeting(play.Target).WithHitFx(VfxCmd.slashPath);
+        SetDamageProps(attack, attack.DamageProps | ValueProp.Unblockable);
+        return attack.Execute(context);
+    }
 
     public override CardAssetProfile AssetProfile => new(
         PortraitPath: ModAssetPaths.CardArtOrPlaceholder(ArtFileName));

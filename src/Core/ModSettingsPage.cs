@@ -208,7 +208,7 @@ public static class ModSettingsPage
     private static string GetSectionTitle() => IsChinese ? "主修道共鸣" : "Main Path Resonance";
 
     private static string GetCardResonanceLabel() =>
-        IsChinese ? "主修道卡牌共鸣" : "Main Path Card Resonance";
+        IsChinese ? "主修道卡牌共鸣（单人）" : "Main Path Card Resonance (solo)";
 
     private static string GetCardResonanceDescription() =>
         IsChinese
@@ -216,7 +216,7 @@ public static class ModSettingsPage
             : "Favors at least one card of your chosen path in combat rewards. Shops have a 40% chance to try a matching replacement.";
 
     private static string GetRecipePriorityLabel() =>
-        IsChinese ? "主修道杀招遗物优先" : "Main Path Killer Move Recipe Priority";
+        IsChinese ? "主修道杀招遗物优先（单人）" : "Main Path Killer Move Recipe Priority (solo)";
 
     private static string GetRecipePriorityDescription() =>
         IsChinese

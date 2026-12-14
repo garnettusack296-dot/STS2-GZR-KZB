@@ -86,7 +86,13 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
 [RegisterPower]
 public sealed class YiHouRepeatPower : ModPowerTemplate
 {
-    private readonly List<CardModel> _queuedCards = [];
+    private List<CardModel> _queuedCards = [];
+
+    protected override void DeepCloneFields()
+    {
+        base.DeepCloneFields();
+        _queuedCards = [];
+    }
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -114,7 +120,7 @@ public sealed class YiHouRepeatPower : ModPowerTemplate
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player || Owner.Player == null || _queuedCards.Count == 0)
+        if (side != CombatSide.Player || Owner.Player == null || !participants.Contains(Owner))
         {
             return;
         }
@@ -262,6 +268,7 @@ public sealed class HouHuanShieldPower : ModPowerTemplate
 {
     public bool IsUpgradedEffect { get; set; }
     private decimal _absorbedDamage;
+    private decimal _pendingDamage;
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
@@ -279,19 +286,27 @@ public sealed class HouHuanShieldPower : ModPowerTemplate
         CardModel? cardSource,
         CardPlay? cardPlay)
     {
-        if (target == Owner && dealer != Owner && props.HasFlag(ValueProp.Move) && amount > 0m)
+        if (target == Owner && dealer?.IsEnemy == true && props.HasFlag(ValueProp.Move) && amount > 0m)
         {
-            _absorbedDamage += amount;
-            Flash();
+            // Intent previews use the same query. Only the real damage command commits it.
+            _pendingDamage = amount;
             return 0m;
         }
 
         return 1m;
     }
 
+    public override Task AfterModifyingDamageAmount(CardModel? cardSource)
+    {
+        _absorbedDamage += _pendingDamage;
+        _pendingDamage = 0;
+        Flash();
+        return Task.CompletedTask;
+    }
+
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player)
+        if (side != CombatSide.Player || !participants.Contains(Owner))
         {
             return;
         }

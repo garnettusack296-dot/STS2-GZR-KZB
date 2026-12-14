@@ -56,6 +56,19 @@ internal static class LineageSmokeCheck
     internal static void Check()
     {
         var cards = ModelDb.AllCards.ToArray();
+        var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
+        Require(expansion.Length == 162, "extension cards: " + expansion.Length);
+        foreach (var model in expansion)
+        {
+            var copy = model.ToMutable();
+            var description = copy.GetDescriptionForPile(PileType.None);
+            Require(!string.IsNullOrWhiteSpace(copy.Title) && !string.IsNullOrWhiteSpace(description) &&
+                !description.Contains('{') && model.Portrait is { } image && image.GetWidth() > 0, "base " + model.Id);
+            if (!copy.IsUpgradable) continue;
+            var upgraded = Upgrade(model).GetDescriptionForPile(PileType.None);
+            Require(!string.IsNullOrWhiteSpace(upgraded) && !upgraded.Contains('{'), "upgrade " + model.Id);
+        }
+        Entry.Logger.Info("[Lineage] 162 extension cards loaded with portraits and formatted text.");
         var vitals = cards.OfType<PathVitalGu>().ToArray();
         var heirlooms = ModelDb.AllRelics.OfType<PathHeirloom>().ToArray();
         Require(vitals.Length == 11 && heirlooms.Select(r => r.PathTag).Distinct().Count() == 12, "missing lineages");
@@ -100,6 +113,11 @@ internal static class LineageSmokeCheck
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();
         Require(recipes.Length == 28 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 28, "drop bridge count " + recipes.Length);
+        foreach (var recipe in recipes)
+        {
+            Require(cards.Contains(recipe.RewardCard) && recipe.Ingredients.Count > 0 &&
+                recipe.Ingredients.All(i => !string.IsNullOrWhiteSpace(i.Prompt.GetFormattedText())), "recipe " + recipe.Id);
+        }
         var added = recipes.Where(r => r.GetType().BaseType?.IsGenericType == true &&
             r.GetType().BaseType!.GetGenericTypeDefinition() == typeof(PathRecipe<,,>)).ToArray();
         Require(added.Length == 12, "new recipe count");

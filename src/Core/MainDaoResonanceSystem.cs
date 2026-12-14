@@ -197,7 +197,8 @@ public static class MainDaoResonanceSystem
 
     private static void GetUnownedRecipesPostfix(Player player, ref List<RelicModel> __result)
     {
-        if (!ModSettingsPage.EnableMainDaoRecipePriority || __result.Count <= 1)
+        // Multiplayer peers must consume the same RNG regardless of local preferences.
+        if (__result.Count <= 1 || (player.RunState.Players.Count == 1 && !ModSettingsPage.EnableMainDaoRecipePriority))
         {
             return;
         }
@@ -298,7 +299,7 @@ public static class MainDaoResonanceSystem
         CardCreationOptions options,
         ref IEnumerable<CardCreationResult> __result)
     {
-        if (!ModSettingsPage.EnableMainDaoCardResonance)
+        if (player.RunState.Players.Count == 1 && !ModSettingsPage.EnableMainDaoCardResonance)
         {
             return;
         }
@@ -389,7 +390,7 @@ public static class MainDaoResonanceSystem
         CardType? requiredType,
         CardCreationResult result)
     {
-        if (!ModSettingsPage.EnableMainDaoCardResonance || !CanReplace(result))
+        if (!CanReplace(result) || (player.RunState.Players.Count == 1 && !ModSettingsPage.EnableMainDaoCardResonance))
         {
             return;
         }

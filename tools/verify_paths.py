@@ -61,8 +61,10 @@ for file in sorted((root / 'src/Cards').glob('*Paths.cs')):
 assert counts == expected, counts
 if args.log:
     assert '[CardCheck] 91/91 loaded, formatted, upgraded and illustrated.' in log
-    assert "Processed assembly 'GZR_KZB': 232 operation(s), 232 succeeded, 0 failed" in log
-    for check in ('6 Human Path cards and 1 Refinement Path move passed.',
+    assert "Processed assembly 'GZR_KZB': 233 operation(s), 233 succeeded, 0 failed" in log
+    assert "Tooltip factory failed for 'TouDaoDaoHenPower'" not in log
+    for check in ('162 extension cards loaded with portraits and formatted text.',
+                  '6 Human Path cards and 1 Refinement Path move passed.',
                   '11 vital cards x 9 ranks and 304 drafts passed.',
                   '12 recipes and moves passed; 28 extension recipes in workshop pool.',
                   '24 relics and linked luck passed.',
