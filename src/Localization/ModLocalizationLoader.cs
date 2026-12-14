@@ -90,7 +90,7 @@ public static class ModLocalizationLoader
             yield return DefaultFallbackLanguage;
         }
 
-        if (seen.Add("eng"))
+        if (language != DefaultFallbackLanguage && seen.Add("eng"))
         {
             yield return "eng";
         }

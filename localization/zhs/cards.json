@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_CARD_NIAN_SHOU_LIN_GU.title": "年兽鳞蛊",
+  "GZR_KZB_CARD_NIAN_SHOU_LIN_GU.description": "获得{Block:diff()}点格挡。\n将1张[gold]岁影[/gold]加入手牌。",
+  "GZR_KZB_CARD_NIAN_SHOU_TONG_GU.title": "年兽瞳蛊",
+  "GZR_KZB_CARD_NIAN_SHOU_TONG_GU.description": "造成{Damage:diff()}点伤害。抽1张牌。\n若出牌时手中有[gold]岁影[/gold]，额外抽1张牌。",
+  "GZR_KZB_CARD_SHANG_GU_NIAN_SHOU_BIAN.title": "上古年兽变",
+  "GZR_KZB_CARD_SHANG_GU_NIAN_SHOU_BIAN.description": "立即及你的每个回合开始时，将1张[gold]岁影[/gold]加入手牌。\n每当你打出[gold]岁影[/gold]，获得{NianShouFormPower:diff()}点格挡。",
   "GZR_KZB_CARD_JIAO_ZHUA_GU.title": "蛟爪蛊",
   "GZR_KZB_CARD_JIAO_ZHUA_GU.description": "造成{Damage:diff()}点伤害。\n获得{BianHuaDaoDaoHenPower:diff()}层[gold]变化道道痕[/gold]。",
   "GZR_KZB_CARD_JIAO_JING_GU.title": "蛟睛蛊",

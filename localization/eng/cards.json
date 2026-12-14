@@ -1,0 +1,10 @@
+{
+  "GZR_KZB_CARD_NIAN_SHOU_LIN_GU.title": "Year Beast Scale Gu",
+  "GZR_KZB_CARD_NIAN_SHOU_LIN_GU.description": "Gain {Block:diff()} Block.\nAdd a [gold]Year Shadow[/gold] to your Hand.",
+  "GZR_KZB_CARD_NIAN_SHOU_TONG_GU.title": "Year Beast Eye Gu",
+  "GZR_KZB_CARD_NIAN_SHOU_TONG_GU.description": "Deal {Damage:diff()} damage. Draw 1 card.\nIf you had a [gold]Year Shadow[/gold] in your Hand when you played this, draw 1 more.",
+  "GZR_KZB_CARD_SHANG_GU_NIAN_SHOU_BIAN.title": "Ancient Year Beast Transformation",
+  "GZR_KZB_CARD_SHANG_GU_NIAN_SHOU_BIAN.description": "Add a [gold]Year Shadow[/gold] to your Hand now and at the start of each of your turns.\nWhenever you play a [gold]Year Shadow[/gold], gain {NianShouFormPower:diff()} Block.",
+  "GZR_KZB_CARD_SUI_YING_TOKEN.title": "Year Shadow",
+  "GZR_KZB_CARD_SUI_YING_TOKEN.description": "Deal {Damage:diff()} damage."
+}
