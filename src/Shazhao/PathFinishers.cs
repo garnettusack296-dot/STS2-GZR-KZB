@@ -94,6 +94,9 @@ public sealed class TunShiTianDi() : ExtensionShaZhaoCardBase(1, CardType.Skill,
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class TianGuangLunZhuan() : ExtensionShaZhaoCardBase(1, CardType.Skill, TargetType.Self, true)
 {
+    protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> AdditionalHoverTips =>
+        GZR_KZB.Cards.CanonTips.Group(base.AdditionalHoverTips, "REFINEMENT");
+
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(1)];

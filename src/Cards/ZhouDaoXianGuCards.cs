@@ -25,7 +25,7 @@ public sealed class NianGu : ExtensionGuCardBase
 
     public override int Rank => 6;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<SuiYingToken>()];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<SuiYingToken>()];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
@@ -359,7 +359,7 @@ public sealed class SiShuiLiuNian : ExtensionGuCardBase
 {
     public override int Rank => 8;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [HoverTipFactory.FromCard<NianGuXuToken>(), HoverTipFactory.FromCard<SuiYingToken>()];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<NianGuXuToken>(), HoverTipFactory.FromCard<SuiYingToken>()];
 
     public SiShuiLiuNian() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
 

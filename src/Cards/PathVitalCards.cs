@@ -21,6 +21,9 @@ public abstract class PathVitalGu(int cost, CardType type = CardType.Skill)
     : AbstractBenMingGuCard(cost, type, CardRarity.Token,
         type == CardType.Attack ? TargetType.AnyEnemy : TargetType.Self)
 {
+    protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> AdditionalHoverTips =>
+        CanonTips.Vital(base.AdditionalHoverTips, Rank, this);
+
     public override CardAssetProfile AssetProfile => new(
         PortraitPath: ModAssetPaths.CardArtOrPlaceholder(GetType().Name));
 

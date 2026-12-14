@@ -32,7 +32,7 @@ public static class ModSettingsPage
         ("wind", "风道", "Wind", () => GuZhenRenTags.FengDao),
         ("theft", "偷道", "Theft", () => GuZhenRenTags.TouDao),
         ("food", "食道", "Food", () => GuZhenRenTags.ShiDao),
-        ("gu", "蛊虫道", "Gu Worm", () => GuZhenRenTags.GuChongDao),
+        ("gu", "蛊虫组", "Gu Worm Group", () => GuZhenRenTags.GuChongDao),
         ("luck", "运道", "Luck", () => GuZhenRenTags.YunDao),
         ("rule", "律道", "Rule", () => GuZhenRenTags.LuDao),
         ("metal", "金道", "Metal", () => GuZhenRenTags.JinDao),

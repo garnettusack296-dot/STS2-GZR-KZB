@@ -1,3 +1,20 @@
 {
+  "GZR_KZB_CANON_DESIGN.title": "游戏设定 · {Level}转",
+  "GZR_KZB_CANON_DESIGN.description": "此处转数用于游戏结算，未核实原著中这一形态的确切转数。",
+  "GZR_KZB_CANON_ORIGINAL.description": "扩展包原创卡牌，名称、转数和效果均按玩法设计。",
+  "GZR_KZB_CANON_REFINEMENT.title": "炼道 · 仙道杀招",
+  "GZR_KZB_CANON_REFINEMENT.description": "毛六用天光轮转炼制天机仙蛊。游戏中参与蛊虫组联动。",
+  "GZR_KZB_CANON_HUMAN.title": "人道",
+  "GZR_KZB_CANON_HUMAN.description": "游戏中参与蛊虫组联动。蛊虫组不是原著流派。",
+  "GZR_KZB_CANON_GROUP.title": "蛊虫组",
+  "GZR_KZB_CANON_GROUP.description": "用于合炼和消耗联动的游戏分组，不代表原著流派。",
+  "GZR_KZB_CANON_GROWTH.title": "本命成长 · 第{Level}阶",
+  "GZR_KZB_CANON_GROWTH.description": "随空窍成长，阶数不代表原著转数。",
+  "GZR_KZB_CANON_LOTUS.description": "天元宝皇莲是仙蛊，能产仙元。这里的阶数只表示本命成长。",
+  "GZR_KZB_CANON_LIQUOR.description": "七香酒虫是三转蛊，能提纯白银真元。阶数只表示本命成长。",
+  "GZR_KZB_CANON_GOLD.description": "点金蛊是五转金道蛊虫。阶数只表示本命成长。",
+  "GZR_KZB_CANON_KIN.description": "骨肉团圆蛊是三转双修蛊虫。阶数只表示本命成长。",
+  "GZR_KZB_CANON_TECHNIQUE.title": "杀招 · 改编",
+  "GZR_KZB_CANON_TECHNIQUE.description": "取材于杀招，并非一只独立的蛊虫。",
   "GU_ZHEN_REN_KEYWORD_ZHOU_DAO.description": "光阴长河滚滚向前，纵使仙尊亦难逆流。"
 }

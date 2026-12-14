@@ -19,7 +19,7 @@ namespace GZR_KZB.Cards;
 public sealed class CaoRenGu : ExtensionGuCardBase
 {
     public CaoRenGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 2 : 1;
+    public override int Rank => 1;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -39,7 +39,7 @@ public sealed class CaoRenGu : ExtensionGuCardBase
 public sealed class DiZangHuaGu : ExtensionGuCardBase
 {
     public DiZangHuaGu() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 3 : 2;
+    public override int Rank => 2;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -64,7 +64,7 @@ public sealed class DiZangHuaGu : ExtensionGuCardBase
 public sealed class JiaoLeiTuDouGu : ExtensionGuCardBase
 {
     public JiaoLeiTuDouGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 3 : 2;
+    public override int Rank => 2;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -84,7 +84,7 @@ public sealed class JiaoLeiTuDouGu : ExtensionGuCardBase
 public sealed class DouShuaiHua : ExtensionGuCardBase
 {
     public DouShuaiHua() : base(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 4 : 3;
+    public override int Rank => 3;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1), new EnergyVar(1)];
@@ -103,7 +103,7 @@ public sealed class DouShuaiHua : ExtensionGuCardBase
 public sealed class HuaBaoGu : ExtensionGuCardBase
 {
     public HuaBaoGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 4 : 3;
+    public override int Rank => 3;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(4m, ValueProp.Move), new EnergyVar(1)];
@@ -122,7 +122,7 @@ public sealed class HuaBaoGu : ExtensionGuCardBase
 public sealed class CaoMuJieBingGu : ExtensionGuCardBase
 {
     public CaoMuJieBingGu() : base(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
-    public override int Rank => IsUpgraded ? 5 : 4;
+    public override int Rank => 4;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5m, ValueProp.Move)];
 
@@ -166,7 +166,7 @@ public sealed class QingTengGu : ExtensionGuCardBase
 public sealed class ShaKengGu : ExtensionGuCardBase
 {
     public ShaKengGu() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 2 : 1;
+    public override int Rank => 1;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
@@ -187,7 +187,7 @@ public sealed class ShaKengGu : ExtensionGuCardBase
 public sealed class PanShiGu : ExtensionGuCardBase
 {
     public PanShiGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 3 : 2;
+    public override int Rank => 2;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7m, ValueProp.Move), new CardsVar(1)];
@@ -206,7 +206,7 @@ public sealed class PanShiGu : ExtensionGuCardBase
 public sealed class LingTuGu : ExtensionGuCardBase
 {
     public LingTuGu() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 5 : 4;
+    public override int Rank => IsUpgraded ? 8 : 7;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [PowerVarWithTip<TuDaoDaoHenPower>(1m), PowerVarWithTip<JiTuPower>(4m)];
@@ -293,7 +293,7 @@ public sealed class ShiQiaoGu : ExtensionGuCardBase
 public sealed class JiuChong : ExtensionGuCardBase
 {
     public JiuChong() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 2 : 1;
+    public override int Rank => 1;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1), new PowerVar<VigorPower>(4m)];
@@ -314,7 +314,7 @@ public sealed class JiuChong : ExtensionGuCardBase
 public sealed class SiWeiJiuChong : ExtensionGuCardBase
 {
     public SiWeiJiuChong() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 3 : 2;
+    public override int Rank => 2;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(1)];
 
@@ -334,7 +334,7 @@ public sealed class SiWeiJiuChong : ExtensionGuCardBase
 public sealed class JiuYanJiuChong : ExtensionGuCardBase
 {
     public JiuYanJiuChong() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
-    public override int Rank => IsUpgraded ? 5 : 4;
+    public override int Rank => 4;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<ShiDaoDaoHenPower>(2m), new EnergyVar(1)];
 
@@ -433,7 +433,7 @@ public sealed class FanDaiCaoGu : ExtensionGuCardBase
 public sealed class ChiKui : ExtensionGuCardBase
 {
     public ChiKui() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
-    public override int Rank => IsUpgraded ? 7 : 6;
+    public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new DamageVar(7m, ValueProp.Move), new PowerVar<VulnerablePower>(1m)];
@@ -456,7 +456,7 @@ public sealed class ChiKui : ExtensionGuCardBase
 public sealed class ChiJi : ExtensionGuCardBase
 {
     public ChiJi() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy) { }
-    public override int Rank => IsUpgraded ? 7 : 6;
+    public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao, GuZhenRenTags.YunDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>

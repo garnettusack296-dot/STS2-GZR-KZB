@@ -28,6 +28,7 @@ public sealed class GuangYinGu : AbstractBenMingGuCard
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
+        .. CanonTips.Vital(base.AdditionalHoverTips, Rank),
         HoverTipFactory.FromCard<ShunXiToken>()
     ];
 
