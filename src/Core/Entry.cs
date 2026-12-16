@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.5.2";
+    public const string Version = "0.5.3";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -43,6 +43,7 @@ public static class Entry
         ModImageResourceLoader.EnsureRegistered(ModDirectory, assembly);
 
         // Initialize shared DaoHen conversion tracker and relic callbacks.
+        DaoHenRestoration.Initialize();
         DaoHenConversionTracker.Initialize();
         DaoHenConversionTracker.RegisterListener(ShouPiGu.OnDaoHenConvertedAsync);
         DaoHenConversionTracker.RegisterListener(KuangManXuePi.OnDaoHenConvertedAsync);

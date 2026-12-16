@@ -1,6 +1,7 @@
 using GuZhenRen.CardPools;
 using GuZhenRen.Powers;
 using GuZhenRen.Tags;
+using GZR_KZB.Core;
 using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -212,14 +213,7 @@ public sealed class ShangGuJianJiaoBian : ExtensionShaZhaoCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<BianHuaDaoDaoHenPower>(choiceContext, Owner.Creature, 4m, Owner.Creature, this);
-        var bianHua = Owner.Creature.GetPower<BianHuaDaoDaoHenPower>();
-        if (bianHua is not null && bianHua.Amount > 0)
-        {
-            var amount = bianHua.Amount;
-            await PowerCmd.Remove(bianHua);
-            await PowerCmd.Apply<JianDaoDaoHenPower>(choiceContext, Owner.Creature, amount, Owner.Creature, this);
-            await ZhuanYiPower.TriggerConversion(Owner.Creature, Owner.Creature, this);
-        }
+        await DaoHenRestoration.ConvertAll<JianDaoDaoHenPower>(choiceContext, this);
 
         await PowerCmd.Apply<JianJiaoFormPower>(choiceContext, Owner.Creature, 1m, Owner.Creature, this);
     }
@@ -249,14 +243,7 @@ public sealed class BuGuaGuiBianHua : ExtensionShaZhaoCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<BianHuaDaoDaoHenPower>(choiceContext, Owner.Creature, 3m, Owner.Creature, this);
-        var bianHua = Owner.Creature.GetPower<BianHuaDaoDaoHenPower>();
-        if (bianHua is not null && bianHua.Amount > 0)
-        {
-            var amount = bianHua.Amount;
-            await PowerCmd.Remove(bianHua);
-            await PowerCmd.Apply<ZhiDaoDaoHenPower>(choiceContext, Owner.Creature, amount, Owner.Creature, this);
-            await ZhuanYiPower.TriggerConversion(Owner.Creature, Owner.Creature, this);
-        }
+        await DaoHenRestoration.ConvertAll<ZhiDaoDaoHenPower>(choiceContext, this);
 
         await PowerCmd.Apply<BuGuaGuiFormPower>(choiceContext, Owner.Creature, 1m, Owner.Creature, this);
     }

@@ -1,6 +1,7 @@
 using GuZhenRen.CardPools;
 using GuZhenRen.Powers;
 using GuZhenRen.Tags;
+using GZR_KZB.Core;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -47,19 +48,7 @@ public sealed class BuGuaGuiBei : ExtensionGuCardBase
             Owner.Creature,
             this);
 
-        var bianHuaPower = Owner.Creature.GetPower<BianHuaDaoDaoHenPower>();
-        if (bianHuaPower is not null && bianHuaPower.Amount > 0)
-        {
-            var amount = bianHuaPower.Amount;
-            await PowerCmd.Remove(bianHuaPower);
-            await PowerCmd.Apply<ZhiDaoDaoHenPower>(
-                choiceContext,
-                Owner.Creature,
-                amount,
-                Owner.Creature,
-                this);
-            await ZhuanYiPower.TriggerConversion(Owner.Creature, Owner.Creature, this);
-        }
+        await DaoHenRestoration.ConvertAll<ZhiDaoDaoHenPower>(choiceContext, this);
     }
 
     protected override void OnUpgrade()

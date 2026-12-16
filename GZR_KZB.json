@@ -3,7 +3,7 @@
   "name": "蛊真人扩展包",
   "author": "随缘",
   "description": "《蛊真人》Mod 附属扩展包（AI 辅助开发）。十二真传：新增 11 张本命蛊、12 门杀招与合炼蛊方、12 件流派遗物。独立炼道与人道标签，补全流派题词，校订转数。开源地址：https://github.com/garnettusack296-dot/STS2-GZR-KZB",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "min_game_version": "0.114.0",
   "has_pck": false,
   "has_dll": true,

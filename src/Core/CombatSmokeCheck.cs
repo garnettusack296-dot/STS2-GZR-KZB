@@ -1,6 +1,7 @@
 #if COMBAT_CHECK
 using Godot;
 using GuZhenRen.Characters;
+using GuZhenRen.Powers;
 using GZR_KZB.Cards;
 using GZR_KZB.Powers;
 using GZR_KZB.Recipes;
@@ -16,6 +17,7 @@ using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -64,6 +66,124 @@ internal static class CombatSmokeCheck
         return true;
     }
 
+    private static async Task CheckDaoHen(Player player, CombatState combat, string filter)
+    {
+        var context = new ThrowingPlayerChoiceContext();
+        var owner = player.Creature;
+        int Count<T>() where T : PowerModel => owner.GetPower<T>()?.Amount ?? 0;
+        int Conversions() => DaoHenConversionTracker.GetConversionsThisCombat(owner);
+        (int Wood, int Wind, int Food, int Change) Marks() => (Count<MuDaoDaoHenPower>(), Count<FengDaoDaoHenPower>(),
+            Count<ShiDaoDaoHenPower>(), Count<BianHuaDaoDaoHenPower>());
+        void Expect(bool ok, string description)
+        {
+            GD.Print($"[CombatCheck] {description}: wood/wind/food/change {Marks()}, conversions {Conversions()}");
+            if (!ok) throw new InvalidOperationException(description);
+        }
+        async Task Play(CardModel card)
+        {
+            foreach (var extra in PileType.Hand.GetPile(player).Cards.Skip(4).ToArray())
+                await CardPileCmd.Add(extra, PileType.Draw, skipVisuals: true);
+            await CardPileCmd.Add(card, PileType.Hand, skipVisuals: true);
+            await card.OnPlayWrapper(context, null, false, default, true).WaitAsync(TimeSpan.FromSeconds(3));
+        }
+        async Task NextTurn()
+        {
+            var manager = CombatManager.Instance;
+            var round = combat.RoundNumber;
+            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void OnTurn(CombatState state)
+            {
+                if (state == combat && state.CurrentSide == CombatSide.Player && state.RoundNumber == round + 1)
+                    started.TrySetResult();
+            }
+            manager.TurnStarted += OnTurn;
+            try
+            {
+                manager.SetReadyToEndTurn(player, false);
+                await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            finally { manager.TurnStarted -= OnTurn; }
+        }
+
+        if (filter == "wood")
+        {
+            await PowerCmd.Apply<MuDaoDaoHenPower>(context, owner, 1, owner, null);
+            await NextTurn();
+            Expect(Marks() == (1, 0, 0, 0) && Conversions() == 0, "single direct wood after draw");
+            return;
+        }
+
+        await Play(combat.CreateCard<TianYuanBaoHuangLian>(player));
+        await Play(combat.CreateCard<ShanFengGu>(player));
+        await Play(combat.CreateCard<JiuYanJiuChong>(player));
+        Expect(Marks() == (1, 2, 2, 0), "three direct grants");
+        var hp = combat.Enemies.First().CurrentHp;
+        await NextTurn();
+        Expect(Marks() == (1, 2, 2, 0) && Conversions() == 0 && combat.Enemies.First().CurrentHp < hp,
+            "wind triggered during draw, no conversion");
+
+        // The base game's lotus is a wood-tagged card, not a direct grant. Convert just one layer.
+        await Play(combat.CreateCard<GuZhenRen.Cards.BianXing>(player));
+        await Play(combat.CreateCard<GuZhenRen.Cards.TianYuanBaoLian>(player));
+        Expect(Marks() == (2, 2, 2, 0) && Conversions() == 1, "temporary wood stacked on direct wood");
+        await NextTurn();
+        Expect(Marks() == (1, 2, 2, 1) && Conversions() == 2, "only temporary wood returned");
+
+        await Play(combat.CreateCard<JingTieGuGu>(player));
+        Expect(Count<GuDaoDaoHenPower>() == 2 && Count<ThornsPower>() == 4 && Conversions() == 3, "mixed bone");
+        await NextTurn();
+        Expect(Count<GuDaoDaoHenPower>() == 1 && Count<ThornsPower>() == 2 && Marks() == (1, 2, 2, 1) &&
+            Conversions() == 4, "direct thorns retained");
+        await PowerCmd.Remove<GuDaoDaoHenPower>(owner);
+        Expect(Count<ThornsPower>() == 0, "bone cleanup");
+
+        await Play(combat.CreateCard<ShangGuJianJiaoBian>(player));
+        Expect(Count<JianDaoDaoHenPower>() == 5 && Count<BianHuaDaoDaoHenPower>() == 0, "explicit sword conversion");
+        await NextTurn();
+        Expect(Count<JianDaoDaoHenPower>() == 0 && Count<JianFengPower>() == 0 && Marks() == (1, 2, 2, 5) &&
+            Conversions() == 6, "pure conversion and sword cleanup");
+
+        await Play(combat.CreateCard<JinGangGu>(player));
+        Expect(Count<JinDaoDaoHenPower>() == 7 && Count<PlatingPower>() == 7, "mixed metal");
+        await NextTurn();
+        Expect(Count<JinDaoDaoHenPower>() == 2 && Count<PlatingPower>() == 1 && Marks() == (1, 2, 2, 5),
+            "plating decay not refunded");
+
+        // Exercise the wisdom-specific hook without opening its end-turn hand picker.
+        await Play(combat.CreateCard<BuGuaGuiBei>(player));
+        var wisdom = await PowerCmd.Apply<ZhiDaoDaoHenPower>(context, owner, 1, owner, null);
+        wisdom!.StoredEnergy = 2;
+        var energy = player.PlayerCombatState!.Energy;
+        await wisdom.AfterPlayerTurnStart(context, player);
+        Expect(Count<ZhiDaoDaoHenPower>() == 1 && wisdom.StoredEnergy == 0 && player.PlayerCombatState.Energy == energy + 2 &&
+            Count<BianHuaDaoDaoHenPower>() == 7, "wisdom retained energy and a later direct grant");
+
+        // Check every installed base path, not just the cards in this expansion.
+        var paths = ModelDb.AllPowers.OfType<AbstractDaoHenPower>()
+            .Where(p => p.GetType().Assembly == typeof(AbstractDaoHenPower).Assembly).ToArray();
+        var conversions = Conversions();
+        foreach (var path in paths)
+        {
+            await PowerCmd.Apply(context, path.ToMutable(), owner, 1, owner, null);
+            var mark = owner.GetPower(path.Id)!;
+            var amount = mark.Amount;
+            await mark.AfterPlayerTurnStart(context, player);
+            if (amount < 1 || owner.GetPower(path.Id)?.Amount != amount || Conversions() != conversions)
+                throw new InvalidOperationException($"Direct grant changed: {path.Id}");
+        }
+        Expect(paths.Length >= 17 && Count<BianHuaDaoDaoHenPower>() == 7, $"{paths.Length} direct paths");
+
+        foreach (var power in owner.Powers.ToArray()) await PowerCmd.Remove(power);
+        await PowerCmd.Apply<LiDaoDaoHenPower>(context, owner, 1, owner, null);
+        await PowerCmd.Apply<WanWuDaTongBianPower>(context, owner, 1, owner, null);
+        await PowerCmd.Apply<DexterityPower>(context, owner, 2, owner, null);
+        var strengthMark = owner.GetPower<LiDaoDaoHenPower>()!;
+        Expect(strengthMark.Amount == 3 && Count<StrengthPower>() == 3, "unity converted dexterity to strength marks");
+        await strengthMark.AfterPlayerTurnStart(context, player);
+        Expect(strengthMark.Amount == 1 && Count<StrengthPower>() == 1 && Count<BianHuaDaoDaoHenPower>() == 2,
+            "unity returned only converted layers");
+    }
+
     private static async Task Check(string filter)
     {
         GD.Print("[CombatCheck] player");
@@ -81,6 +201,11 @@ internal static class CombatSmokeCheck
             await Task.Delay(25);
         var target = combat.Enemies.First();
         if (!CombatManager.Instance.IsInProgress) throw new InvalidOperationException("No combat");
+        if (filter is "marks" or "wood")
+        {
+            await CheckDaoHen(player, combat, filter);
+            return;
+        }
         var cards = ModelDb.AllCards.OfType<ExtensionShaZhaoCardBase>()
             .Where(c => c.Type == CardType.Attack && (filter == "all" || c.GetType().Name == filter))
             .OrderByDescending(c => c is ChunJian).ToList();
