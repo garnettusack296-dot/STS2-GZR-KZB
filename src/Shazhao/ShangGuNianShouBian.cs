@@ -18,7 +18,7 @@ public sealed class ShangGuNianShouBian : ExtensionShaZhaoCardBase
     public ShangGuNianShouBian() : base(2, CardType.Power, TargetType.Self, upgrades: true) { }
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.BianHuaDao, GuZhenRenTags.ZhouDao];
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<SuiYingToken>()];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<NianShouFormPower>(3m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<NianShouFormPower>(5m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

@@ -24,7 +24,7 @@ public sealed class SuiYingToken : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(7m, ValueProp.Move)
+        new DamageVar(8m, ValueProp.Move)
     ];
 
     public SuiYingToken()
@@ -49,13 +49,15 @@ public sealed class SuiYingToken : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 瞬息（光阴本命蛊衍生 0 费技能牌，推进所有延迟倒计时 1 回合，消耗）。
+/// 瞬息（0 费，获得格挡并推进所有延迟倒计时 1 回合，消耗）。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ShunXiToken : ExtensionGuCardBase
 {
     public override int Rank => 0;
     public override bool CanBeGeneratedInCombat => false;
+    public override bool GainsBlock => true;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5m, ValueProp.Move)];
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust, CardKeyword.Ethereal];
 
@@ -66,11 +68,13 @@ public sealed class ShunXiToken : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await ZhouDaoDelayHelper.AdvanceAllDelaysAsync(choiceContext, Owner.Creature, 1);
     }
 
     protected override void OnUpgrade()
     {
+        DynamicVars.Block.UpgradeValueBy(2m);
         RemoveKeyword(CardKeyword.Ethereal);
     }
 }

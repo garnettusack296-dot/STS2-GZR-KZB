@@ -23,7 +23,7 @@ public sealed class CaoRenGu : ExtensionGuCardBase
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(5m, ValueProp.Move), new PowerVar<BlockNextTurnPower>(3m)];
+        [new BlockVar(8m, ValueProp.Move), new PowerVar<BlockNextTurnPower>(5m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -68,7 +68,7 @@ public sealed class JiaoLeiTuDouGu : ExtensionGuCardBase
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(4m, ValueProp.Move), new PowerVar<ChoBarbsPower>(5m)];
+        [new BlockVar(8m, ValueProp.Move), new PowerVar<ChoBarbsPower>(6m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -87,7 +87,7 @@ public sealed class DouShuaiHua : ExtensionGuCardBase
     public override int Rank => 3;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1), new EnergyVar(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -106,7 +106,7 @@ public sealed class HuaBaoGu : ExtensionGuCardBase
     public override int Rank => 3;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(4m, ValueProp.Move), new EnergyVar(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(8m, ValueProp.Move), new EnergyVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -124,7 +124,7 @@ public sealed class CaoMuJieBingGu : ExtensionGuCardBase
     public CaoMuJieBingGu() : base(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
     public override int Rank => 4;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -133,7 +133,7 @@ public sealed class CaoMuJieBingGu : ExtensionGuCardBase
             .TargetingAllOpponents(CombatState!).WithHitCount(2 + Math.Min(allies, 2)).Execute(choiceContext);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -142,7 +142,7 @@ public sealed class QingTengGu : ExtensionGuCardBase
     public QingTengGu() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
     public override int Rank => IsUpgraded ? 3 : 2;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6m, ValueProp.Move), new PowerVar<WeakPower>(1m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10m, ValueProp.Move), new PowerVar<WeakPower>(1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -156,7 +156,7 @@ public sealed class QingTengGu : ExtensionGuCardBase
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(2m);
+        DynamicVars.Damage.UpgradeValueBy(3m);
         DynamicVars["WeakPower"].UpgradeValueBy(1m);
     }
 }
@@ -171,7 +171,7 @@ public sealed class ShaKengGu : ExtensionGuCardBase
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(5m, ValueProp.Move), PowerVarWithTip<JiTuPower>(3m)];
+        [new BlockVar(7m, ValueProp.Move), PowerVarWithTip<JiTuPower>(4m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -190,7 +190,7 @@ public sealed class PanShiGu : ExtensionGuCardBase
     public override int Rank => 2;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7m, ValueProp.Move), new CardsVar(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10m, ValueProp.Move), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -209,7 +209,7 @@ public sealed class LingTuGu : ExtensionGuCardBase
     public override int Rank => IsUpgraded ? 8 : 7;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [PowerVarWithTip<TuDaoDaoHenPower>(1m), PowerVarWithTip<JiTuPower>(4m)];
+        [PowerVarWithTip<TuDaoDaoHenPower>(2m), PowerVarWithTip<JiTuPower>(6m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -229,7 +229,7 @@ public sealed class TuBaWangGu : ExtensionGuCardBase
     public override int Rank => 5;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<RitualPower>(1m), new PowerVar<StrengthPower>(1m)];
+        [new PowerVar<RitualPower>(2m), new PowerVar<StrengthPower>(2m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -252,7 +252,7 @@ public sealed class ShanQiuJuKuiGu : ExtensionGuCardBase
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(10m, ValueProp.Move), new BlockVar(7m, ValueProp.Move)];
+        [new DamageVar(14m, ValueProp.Move), new BlockVar(10m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -263,7 +263,11 @@ public sealed class ShanQiuJuKuiGu : ExtensionGuCardBase
             .Targeting(cardPlay.Target).WithHitCount(hits).Execute(choiceContext);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(3m);
+        DynamicVars.Block.UpgradeValueBy(3m);
+    }
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -296,7 +300,7 @@ public sealed class JiuChong : ExtensionGuCardBase
     public override int Rank => 1;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1), new PowerVar<VigorPower>(4m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new EnergyVar(1), new PowerVar<VigorPower>(5m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -316,7 +320,7 @@ public sealed class SiWeiJiuChong : ExtensionGuCardBase
     public SiWeiJiuChong() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => 2;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3), new EnergyVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -356,7 +360,7 @@ public sealed class ChaGu : ExtensionGuCardBase
     public override int Rank => IsUpgraded ? 2 : 1;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1), new PowerVar<VigorPower>(5m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1), new PowerVar<VigorPower>(7m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -376,7 +380,7 @@ public sealed class JiuNangHuaGu : ExtensionGuCardBase
     public JiuNangHuaGu() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
     public override int Rank => IsUpgraded ? 2 : 1;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6m, ValueProp.Move), new PowerVar<VigorPower>(3m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9m, ValueProp.Move), new PowerVar<VigorPower>(4m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -398,7 +402,7 @@ public sealed class JinXiuShiHeGu : ExtensionGuCardBase
     public override int Rank => 5;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3), new EnergyVar(2)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -417,7 +421,7 @@ public sealed class FanDaiCaoGu : ExtensionGuCardBase
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(6m, ValueProp.Move), new HealVar(4m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(9m, ValueProp.Move), new HealVar(4m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -436,7 +440,7 @@ public sealed class ChiKui : ExtensionGuCardBase
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(7m, ValueProp.Move), new PowerVar<VulnerablePower>(1m)];
+        [new DamageVar(9m, ValueProp.Move), new PowerVar<VulnerablePower>(1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -460,7 +464,7 @@ public sealed class ChiJi : ExtensionGuCardBase
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao, GuZhenRenTags.YunDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(11m, ValueProp.Move), new HealVar(4m), PowerVarWithTip<YunDaoDaoHenPower>(3m)];
+        [new DamageVar(16m, ValueProp.Move), new HealVar(4m), PowerVarWithTip<YunDaoDaoHenPower>(3m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {

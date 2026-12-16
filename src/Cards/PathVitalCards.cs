@@ -61,7 +61,7 @@ public sealed class FengRenGu() : PathVitalGu(1, CardType.Attack)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.FengDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(6m, ValueProp.Move), new PowerVar<FengDaoDaoHenPower>(1m), new CardsVar(1)];
+        [new DamageVar(11m, ValueProp.Move), new PowerVar<FengDaoDaoHenPower>(1m), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -72,7 +72,7 @@ public sealed class FengRenGu() : PathVitalGu(1, CardType.Attack)
 
     protected override void Grow(int rank)
     {
-        SetValue("Damage", rank + 5);
+        SetValue("Damage", rank + 10);
         SetPower<FengDaoDaoHenPower>(rank >= 9 ? 3 : rank >= 6 ? 2 : 1);
         SetValue("Cards", 1 + (rank - 1) / 3);
     }
@@ -83,7 +83,7 @@ public sealed class GuangYuanGu() : PathVitalGu(0)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuangDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new CardsVar(1), new PowerVar<ShanYaoPower>(1m), new DynamicVar("DiscountCount", 1m)];
+        [new CardsVar(2), new PowerVar<ShanYaoPower>(1m), new DynamicVar("DiscountCount", 1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -103,7 +103,7 @@ public sealed class GuangYuanGu() : PathVitalGu(0)
 
     protected override void Grow(int rank)
     {
-        SetValue("Cards", rank >= 7 ? 3 : rank >= 4 ? 2 : 1);
+        SetValue("Cards", rank >= 7 ? 4 : rank >= 4 ? 3 : 2);
         SetPower<ShanYaoPower>(1 + rank / 3);
         SetValue("DiscountCount", rank >= 8 ? 4 : rank >= 5 ? 3 : rank >= 2 ? 2 : 1);
     }
@@ -115,7 +115,7 @@ public sealed class GuRouTuanYuanGu() : PathVitalGu(1)
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuDao];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(6m, ValueProp.Move), new PowerVar<GuDaoDaoHenPower>(1m), new PowerVar<EnergyNextTurnPower>(1m)];
+        [new BlockVar(12m, ValueProp.Move), new PowerVar<GuDaoDaoHenPower>(1m), new PowerVar<EnergyNextTurnPower>(1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -128,7 +128,7 @@ public sealed class GuRouTuanYuanGu() : PathVitalGu(1)
 
     protected override void Grow(int rank)
     {
-        SetValue("Block", rank + 5);
+        SetValue("Block", rank + 11);
         SetPower<GuDaoDaoHenPower>(1 + rank / 3);
         SetPower<EnergyNextTurnPower>(rank >= 6 ? 2 : 1);
     }
@@ -139,7 +139,7 @@ public sealed class DianJinGu() : PathVitalGu(1, CardType.Attack)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.JinDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(7m, ValueProp.Move), new PowerVar<JinDaoDaoHenPower>(1m), new PowerVar<WeakPower>(1m)];
+        [new DamageVar(12m, ValueProp.Move), new PowerVar<JinDaoDaoHenPower>(1m), new PowerVar<WeakPower>(1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -151,7 +151,7 @@ public sealed class DianJinGu() : PathVitalGu(1, CardType.Attack)
 
     protected override void Grow(int rank)
     {
-        SetValue("Damage", rank + 6);
+        SetValue("Damage", rank + 11);
         SetPower<JinDaoDaoHenPower>(1 + rank / 2);
         SetPower<WeakPower>(rank >= 9 ? 3 : rank >= 5 ? 2 : 1);
     }
@@ -163,7 +163,7 @@ public sealed class GongPingGu() : PathVitalGu(1)
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.LuDao];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(5m, ValueProp.Move), new PowerVar<LuDaoDaoHenPower>(1m), new CardsVar(1)];
+        [new BlockVar(11m, ValueProp.Move), new PowerVar<LuDaoDaoHenPower>(1m), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -175,7 +175,7 @@ public sealed class GongPingGu() : PathVitalGu(1)
 
     protected override void Grow(int rank)
     {
-        SetValue("Block", rank + 4);
+        SetValue("Block", rank + 10);
         SetPower<LuDaoDaoHenPower>(rank >= 9 ? 3 : rank >= 6 ? 2 : 1);
         SetValue("Cards", rank >= 7 ? 3 : rank >= 4 ? 2 : 1);
     }
@@ -186,7 +186,7 @@ public sealed class TianYuanBaoHuangLian() : PathVitalGu(0)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<MuDaoDaoHenPower>(1m), new HealVar(1m), new EnergyVar(1)];
+        [new PowerVar<MuDaoDaoHenPower>(1m), new HealVar(3m), new EnergyVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -197,7 +197,7 @@ public sealed class TianYuanBaoHuangLian() : PathVitalGu(0)
 
     protected override void Grow(int rank)
     {
-        SetValue("Heal", 1 + rank / 2);
+        SetValue("Heal", 3 + rank / 2);
         SetPower<MuDaoDaoHenPower>(rank >= 7 ? 3 : rank >= 3 ? 2 : 1);
         SetValue("Energy", rank >= 9 ? 3 : rank >= 5 ? 2 : 1);
     }
@@ -208,7 +208,7 @@ public sealed class QiXiangJiuChong() : PathVitalGu(0)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new EnergyVar(1), new PowerVar<VigorPower>(2m), new PowerVar<ShiDaoDaoHenPower>(1m)];
+        [new EnergyVar(1), new PowerVar<VigorPower>(5m), new PowerVar<ShiDaoDaoHenPower>(1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -219,7 +219,7 @@ public sealed class QiXiangJiuChong() : PathVitalGu(0)
 
     protected override void Grow(int rank)
     {
-        SetPower<VigorPower>(rank + 1);
+        SetPower<VigorPower>(rank + 4);
         SetPower<ShiDaoDaoHenPower>(rank >= 9 ? 3 : rank >= 5 ? 2 : 1);
         SetValue("Energy", rank >= 7 ? 2 : 1);
     }
@@ -231,7 +231,7 @@ public sealed class DiLiGu() : PathVitalGu(1)
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<TuDaoDaoHenPower>(1m), new BlockVar(5m, ValueProp.Move), new PowerVar<JiTuPower>(3m)];
+        [new PowerVar<TuDaoDaoHenPower>(1m), new BlockVar(10m, ValueProp.Move), new PowerVar<JiTuPower>(5m)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -242,9 +242,9 @@ public sealed class DiLiGu() : PathVitalGu(1)
 
     protected override void Grow(int rank)
     {
-        SetValue("Block", rank + 4);
+        SetValue("Block", rank + 9);
         SetPower<TuDaoDaoHenPower>(rank >= 9 ? 3 : rank >= 5 ? 2 : 1);
-        SetPower<JiTuPower>(rank + 2);
+        SetPower<JiTuPower>(rank + 4);
     }
 }
 
@@ -254,7 +254,7 @@ public sealed class QieXiGu() : PathVitalGu(1, CardType.Attack)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TouDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<TouDaoDaoHenPower>(1m), new DamageVar(3m, ValueProp.Move), new EnergyVar(1)];
+        [new PowerVar<TouDaoDaoHenPower>(1m), new DamageVar(6m, ValueProp.Move), new EnergyVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -267,18 +267,18 @@ public sealed class QieXiGu() : PathVitalGu(1, CardType.Attack)
 
     protected override void Grow(int rank)
     {
-        SetValue("Damage", 3 + rank / 2);
+        SetValue("Damage", 6 + rank / 2);
         SetPower<TouDaoDaoHenPower>(1 + (rank - 1) / 2);
         SetValue("Energy", rank >= 7 ? 2 : 1);
     }
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class HongYunGu() : PathVitalGu(1, CardType.Power)
+public sealed class HongYunGu() : PathVitalGu(0, CardType.Power)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.YunDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<YunDaoDaoHenPower>(2m), new PowerVar<ZhuanYunPower>(2m), new CardsVar(1)];
+        [new PowerVar<YunDaoDaoHenPower>(3m), new PowerVar<ZhuanYunPower>(4m), new CardsVar(2)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -289,9 +289,9 @@ public sealed class HongYunGu() : PathVitalGu(1, CardType.Power)
 
     protected override void Grow(int rank)
     {
-        SetPower<YunDaoDaoHenPower>(rank + 1);
-        SetPower<ZhuanYunPower>(2 + rank / 2);
-        SetValue("Cards", rank >= 9 ? 3 : rank >= 5 ? 2 : 1);
+        SetPower<YunDaoDaoHenPower>(rank + 2);
+        SetPower<ZhuanYunPower>(4 + rank / 2);
+        SetValue("Cards", rank >= 9 ? 4 : rank >= 5 ? 3 : 2);
     }
 }
 
@@ -301,7 +301,7 @@ public sealed class XiWangGu() : PathVitalGu(0)
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao, ExpansionDaoTags.RenDao];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(2m, ValueProp.Move), new CardsVar(1), new DynamicVar("Refine", 1m)];
+        [new BlockVar(5m, ValueProp.Move), new CardsVar(1), new DynamicVar("Refine", 1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -315,7 +315,7 @@ public sealed class XiWangGu() : PathVitalGu(0)
 
     protected override void Grow(int rank)
     {
-        SetValue("Block", rank + 1);
+        SetValue("Block", rank + 4);
         SetValue("Cards", rank >= 9 ? 3 : rank >= 6 ? 2 : 1);
         SetValue("Refine", 1 + (rank - 1) / 3);
     }

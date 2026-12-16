@@ -13,7 +13,7 @@ public sealed class ChiTieSheLiGu() : WormPathCard(0, CardType.Skill, CardRarity
 {
     public override int Rank => 2;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<VigorPower>(3)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<VigorPower>(5)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await UpgradeOne(context);

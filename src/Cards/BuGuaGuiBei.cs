@@ -13,7 +13,7 @@ namespace GZR_KZB.Cards;
 
 /// <summary>
 /// 卜卦龟背（七转 · 变化道 · 罕见技能 · 2费）
-/// 获得 15(20) 点格挡，获得 2(3) 层变化道道痕。
+/// 获得 21(26) 点格挡，获得 2(3) 层变化道道痕。
 /// 立即将你当前的变化道道痕转化为智道道痕（触发智道留牌留能与转化联动）。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -27,7 +27,7 @@ public sealed class BuGuaGuiBei : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(15m, ValueProp.Move),
+        new BlockVar(21m, ValueProp.Move),
         PowerVarWithTip<BianHuaDaoDaoHenPower>(2m),
         PowerVarWithTip<ZhiDaoDaoHenPower>(0m)
     ];

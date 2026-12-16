@@ -11,8 +11,8 @@ using STS2RitsuLib.Interop.AutoRegistration;
 namespace GZR_KZB.Cards;
 
 /// <summary>
-/// 灵甲蛊（五转 · 变化道 · 罕见技能 · 1费）
-/// 获得 7(10) 点格挡，抽 1 张牌。每有 1 层智道或变化道道痕，额外获得 2(3) 点格挡。
+/// 龟甲蛊（五转 · 变化道 · 罕见技能 · 1费）
+/// 获得 9(12) 点格挡，抽 1 张牌。每有 1 层智道或变化道道痕，额外获得 2(3) 点格挡。
 /// （卜卦龟变化五转组件之一）
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -26,7 +26,7 @@ public sealed class LingJiaGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(7m, ValueProp.Move),
+        new BlockVar(9m, ValueProp.Move),
         new CardsVar(1),
         new DynamicVar("ExtraBlock", 2m)
     ];

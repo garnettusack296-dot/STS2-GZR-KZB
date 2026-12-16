@@ -16,7 +16,7 @@ using STS2RitsuLib.Interop.AutoRegistration;
 namespace GZR_KZB.Cards;
 
 /// <summary>
-/// 六转仙蛊（金卡）：年蛊。生成 1 张 0 费岁影；本场战斗每次打出年蛊，额外多生成 1 张岁影。
+/// 六转仙蛊（金卡）：年蛊。首次生成 2 张 0 费岁影，此后每次多生成 1 张。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class NianGu : ExtensionGuCardBase
@@ -29,21 +29,21 @@ public sealed class NianGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("Count", 1m)
+        new DynamicVar("Count", 2m)
     ];
 
     public NianGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        _timesPlayedInCombat++;
-        var count = _timesPlayedInCombat;
+        var count = DynamicVars["Count"].IntValue + _timesPlayedInCombat++;
         for (var i = 0; i < count; i++)
         {
             var token = CombatState!.CreateCard<SuiYingToken>(Owner);
             if (IsUpgraded)
             {
                 token.UpgradeInternal();
+                token.FinalizeUpgradeInternal();
             }
 
             await CardPileCmd.AddGeneratedCardToCombat(token, PileType.Hand, Owner);
@@ -52,12 +52,12 @@ public sealed class NianGu : ExtensionGuCardBase
 
     protected override void OnUpgrade()
     {
-        // 升级后生成的岁影自动为升级版（10伤）
+        // 升级后生成的岁影自动为升级版。
     }
 }
 
 /// <summary>
-/// 六转仙蛊（金卡）：日蛊。造成 12(16) 伤；使场上所有延迟倒计时提前 2 回合（升级额外抽 1 牌）。
+/// 六转仙蛊（金卡）：日蛊。造成 14(18) 伤；使场上所有延迟倒计时提前 2 回合（升级额外抽 1 牌）。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class RiGu : ExtensionGuCardBase
@@ -67,7 +67,7 @@ public sealed class RiGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(12m, ValueProp.Move)
+        new DamageVar(14m, ValueProp.Move)
     ];
 
     public RiGu() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy) { }
@@ -96,17 +96,18 @@ public sealed class RiGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 六转仙蛊（金卡）：江山如故。获 16(22) 格挡；从弃牌堆选最多 2(3) 张牌洗回抽牌堆，并获得 1 层保留格挡（Blur/稳固）。
+/// 六转仙蛊（金卡）：江山如故。获 22(28) 格挡；从弃牌堆选最多 2(3) 张牌洗回抽牌堆。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class JiangShanRuGu : ExtensionGuCardBase
 {
     public override int Rank => 6;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(16m, ValueProp.Move),
+        new BlockVar(22m, ValueProp.Move),
         new DynamicVar("ReturnCount", 2m)
     ];
 
@@ -227,7 +228,7 @@ public sealed class LiLiZaiMu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 七转仙蛊（金卡）：宙锚仙蛊。首次打出落锚记录当前血量；再次打出回溯血量（取较高值）、补 2 牌并获 10(16) 格挡，消耗。
+/// 七转仙蛊（金卡）：宙锚仙蛊。首次打出落锚记录当前血量；再次打出回溯血量（取较高值）、补 2 牌并获 14(20) 格挡，消耗。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ZhouMaoXianGu : ExtensionGuCardBase
@@ -236,11 +237,12 @@ public sealed class ZhouMaoXianGu : ExtensionGuCardBase
     private int _anchoredHp;
 
     public override int Rank => 7;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(10m, ValueProp.Move)
+        new BlockVar(14m, ValueProp.Move)
     ];
 
     public ZhouMaoXianGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
@@ -277,7 +279,7 @@ public sealed class ZhouMaoXianGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 七转仙蛊（金卡）：秋蛊。对全体敌人造成 10(14) 伤；立刻引爆场上所有延迟效果，每引爆 1 个抽 1 牌。
+/// 七转仙蛊（金卡）：秋蛊。对全体敌人造成 12(16) 伤；立刻引爆场上所有延迟效果，每引爆 1 个抽 1 牌。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class QiuGu : ExtensionGuCardBase
@@ -287,7 +289,7 @@ public sealed class QiuGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(10m, ValueProp.Move)
+        new DamageVar(12m, ValueProp.Move)
     ];
 
     public QiuGu() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
@@ -321,17 +323,18 @@ public sealed class QiuGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 七转仙蛊（金卡）：冬蛊。获 20(26) 格挡；下回合开始额外获得 1 点能量并多抽 2(3) 张牌。
+/// 七转仙蛊（金卡）：冬蛊。获 24(30) 格挡；下回合开始额外获得 1 点能量并多抽 2(3) 张牌。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class DongGu : ExtensionGuCardBase
 {
     public override int Rank => 7;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(20m, ValueProp.Move),
+        new BlockVar(24m, ValueProp.Move),
         new CardsVar(2)
     ];
 
@@ -385,6 +388,7 @@ public sealed class SiShuiLiuNian : ExtensionGuCardBase
 public sealed class ChunGu : ExtensionGuCardBase
 {
     public override int Rank => 8;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -411,7 +415,7 @@ public sealed class ChunGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 八转仙蛊（金卡）：夏蛊。对全体敌人造成 16(22) 伤；本回合所有延迟效果威力 +100%（翻倍）（升级额外推进敌方延迟 1 回合）。
+/// 八转仙蛊（金卡）：夏蛊。对全体敌人造成 20(26) 伤；本回合所有延迟效果威力 +100%（升级额外推进敌方延迟 1 回合）。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class XiaGu : ExtensionGuCardBase
@@ -421,7 +425,7 @@ public sealed class XiaGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(16m, ValueProp.Move)
+        new DamageVar(20m, ValueProp.Move)
     ];
 
     public XiaGu() : base(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }

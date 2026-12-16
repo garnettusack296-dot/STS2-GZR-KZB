@@ -12,7 +12,7 @@ namespace GZR_KZB.Cards;
 
 /// <summary>
 /// 蛟爪蛊（五转 · 变化道 · 普通攻击 · 1费）
-/// 造成 9(12) 点伤害。获得 2(3) 层变化道道痕。
+/// 造成 12(16) 点伤害。获得 2(3) 层变化道道痕。
 /// （上古剑蛟变高转组件之一）
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -24,7 +24,7 @@ public sealed class JiaoZhuaGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(9m, ValueProp.Move),
+        new DamageVar(12m, ValueProp.Move),
         PowerVarWithTip<BianHuaDaoDaoHenPower>(2m)
     ];
 
@@ -53,7 +53,7 @@ public sealed class JiaoZhuaGu : ExtensionGuCardBase
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(3m);
+        DynamicVars.Damage.UpgradeValueBy(4m);
         DynamicVars["BianHuaDaoDaoHenPower"].UpgradeValueBy(1m);
     }
 }

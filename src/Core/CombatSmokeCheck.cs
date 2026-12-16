@@ -201,6 +201,12 @@ internal static class CombatSmokeCheck
             await Task.Delay(25);
         var target = combat.Enemies.First();
         if (!CombatManager.Instance.IsInProgress) throw new InvalidOperationException("No combat");
+        if (filter == "balance")
+        {
+            await BalanceSmokeCheck.Run(player, combat);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter is "marks" or "wood")
         {
             await CheckDaoHen(player, combat, filter);
@@ -249,7 +255,7 @@ internal static class CombatSmokeCheck
                 throw new InvalidOperationException($"{card.Id} stalled or dealt no damage");
             if (card is ChunJian)
             {
-                if (hp - target.CurrentHp != 24) throw new InvalidOperationException("Expected 24 piercing damage");
+                if (hp - target.CurrentHp != 30) throw new InvalidOperationException("Expected 30 piercing damage");
                 var delay = await PowerCmd.Apply<KeHenDelayPower>(context, target, 2, player.Creature, null);
                 var upgraded = combat.CreateCard<ChunJian>(player);
                 upgraded.UpgradeInternal(silent: true);
@@ -258,7 +264,7 @@ internal static class CombatSmokeCheck
                 var prior = target.CurrentHp;
                 await upgraded.OnPlayWrapper(context, target, false, default, true).WaitAsync(TimeSpan.FromSeconds(3));
                 GD.Print($"[CombatCheck] upgraded scissors with delay: {prior - target.CurrentHp}");
-                if (prior - target.CurrentHp != 48) throw new InvalidOperationException("Expected 48 boosted damage");
+                if (prior - target.CurrentHp != 57) throw new InvalidOperationException("Expected 57 boosted damage");
                 await PowerCmd.Remove(delay!);
             }
         }

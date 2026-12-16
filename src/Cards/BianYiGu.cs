@@ -13,7 +13,7 @@ namespace GZR_KZB.Cards;
 
 /// <summary>
 /// 变异蛊（八转 · 变化道 · 稀有技能 · 1费）
-/// 给予目标 2(3) 种随机负面状态（从虚弱、易伤、中毒、焚烧、剑痕中随机抽取，各 2(3) 层），
+/// 给予目标 2(3) 种随机负面状态（从虚弱、易伤、中毒、焚烧、剑痕中随机抽取，各 3(4) 层），
 /// 并获得 2 层变化道道痕。
 /// （狂蛮三大真传核心之一，囫囵蓝豹变合炼核心）
 /// </summary>
@@ -27,7 +27,7 @@ public sealed class BianYiGu : ExtensionGuCardBase
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new DynamicVar("DebuffTypes", 2m),
-        new DynamicVar("DebuffStacks", 2m),
+        new DynamicVar("DebuffStacks", 3m),
         PowerVarWithTip<BianHuaDaoDaoHenPower>(2m)
     ];
 

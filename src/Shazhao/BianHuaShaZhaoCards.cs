@@ -96,8 +96,8 @@ public sealed class NeiXiLvYuBian : ExtensionShaZhaoCardBase
 }
 
 /// <summary>
-/// 囫囵蓝豹变（狂蛮三怪之一 · 2费技能）
-/// 偷取目标最多 3 点力量转化为你的变化道道痕；
+/// 囫囵蓝豹变（狂蛮三怪之一 · 1费技能）
+/// 偷取目标最多 4 点力量转化为你的变化道道痕；
 /// 激活【蓝豹之势】：下次受到攻击伤害减半；下回合抽牌 -1。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -109,13 +109,13 @@ public sealed class HuLunLanBaoBian : ExtensionShaZhaoCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("StealAmount", 3m),
+        new DynamicVar("StealAmount", 4m),
         PowerVarWithTip<LanBaoFormPower>(1m),
         PowerVarWithTip<BianHuaDaoDaoHenPower>(0m)
     ];
 
     public HuLunLanBaoBian()
-        : base(2, CardType.Skill, TargetType.AnyEnemy)
+        : base(1, CardType.Skill, TargetType.AnyEnemy)
     {
     }
 

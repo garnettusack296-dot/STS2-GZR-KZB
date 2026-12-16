@@ -15,8 +15,8 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace GZR_KZB.Powers;
 
 /// <summary>
-/// 光阴本命：回合开始给 1 张 0 费「瞬息」；每次延迟效果触发获格挡（随转数 2~10）；
-/// 5 转起每回合首次触发抽 1 牌；8/9 转延迟威力 +30%/+50%。
+/// 光阴本命：立即及每回合开始时给瞬息，延迟触发时追加伤害。
+/// 4 转起每回合首次触发抽 1 牌；7 转起延迟威力 +40%。
 /// Amount 存储本命蛊当前转数（1~9）。
 /// </summary>
 [RegisterPower]
@@ -32,6 +32,8 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
         ModAssetPaths.PowerIcon("ZhouDaoSpeedIcon"),
         ModAssetPaths.PowerIcon("ZhouDaoSpeedIcon_p"));
 
+    internal static int InstantCount(int rank) => rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
+    internal static int TriggerDamage(int rank) => Math.Clamp(rank, 1, 9) + 5;
     public decimal GetDelayDamageBonus() => Amount >= 7 ? 0.40m : 0m;
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
@@ -43,8 +45,13 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
 
         _drewThisTurn = false;
         Flash();
-        var rank = Math.Clamp(Amount, 1, 9);
-        var count = rank >= 9 ? 3 : rank >= 6 ? 2 : 1;
+        await GrantInstants(combatState, Amount);
+    }
+
+    internal async Task GrantInstants(ICombatState combatState, int rank)
+    {
+        if (Owner.Player == null) return;
+        var count = InstantCount(rank);
         for (var i = 0; i < count; i++)
         {
             var token = combatState.CreateCard<ShunXiToken>(Owner.Player);
@@ -60,7 +67,7 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
         }
 
         var rank = Math.Clamp(Amount, 1, 9);
-        var dmg = rank + 3m; // 1转=4伤 ... 9转=12伤
+        var dmg = TriggerDamage(rank);
         var enemies = Owner.CombatState?.HittableEnemies.Where(e => e.IsAlive).ToList();
         if (enemies is { Count: > 0 } && Owner.Player != null)
         {

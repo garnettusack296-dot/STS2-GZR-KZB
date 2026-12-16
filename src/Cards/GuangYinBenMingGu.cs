@@ -16,7 +16,7 @@ namespace GZR_KZB.Cards;
 
 /// <summary>
 /// 宙道本命蛊：光阴蛊（1~9转随空窍自动成长）。
-/// 紧扣宙道核心：每回合产「瞬息」加速时间轴；延迟触发时追加宙道伤害、4转起首触发抽牌、6/9转产更多瞬息、7转起延迟威力+40%。
+/// 打出时和每回合开始时获得瞬息。尚未拿到延迟牌时，瞬息也能护身。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class GuangYinGu : AbstractBenMingGuCard
@@ -45,8 +45,8 @@ public sealed class GuangYinGu : AbstractBenMingGuCard
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("ShunXiCount", 1m),
-        new DynamicVar("TriggerDamage", 4m),
+        new DynamicVar("ShunXiCount", GuangYinBenMingPower.InstantCount(1)),
+        new DynamicVar("TriggerDamage", GuangYinBenMingPower.TriggerDamage(1)),
         new DynamicVar("HasDraw", 0m),
         new DynamicVar("HasBoost", 0m)
     ];
@@ -59,14 +59,15 @@ public sealed class GuangYinGu : AbstractBenMingGuCard
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var rank = Math.Clamp(Rank, 1, 9);
-        await PowerCmd.Apply<GuangYinBenMingPower>(choiceContext, Owner.Creature, rank, Owner.Creature, this);
+        var power = await PowerCmd.Apply<GuangYinBenMingPower>(choiceContext, Owner.Creature, rank, Owner.Creature, this);
+        if (power != null) await power.GrantInstants(CombatState!, rank);
     }
 
     protected override void OnUpgrade()
     {
         var rank = Math.Clamp(Rank, 1, 9);
-        var shunXi = rank >= 9 ? 3m : rank >= 6 ? 2m : 1m;
-        var dmg = rank + 3m; // 1转=4伤 ... 9转=12伤
+        var shunXi = GuangYinBenMingPower.InstantCount(rank);
+        var dmg = GuangYinBenMingPower.TriggerDamage(rank);
         var hasDraw = rank >= 4 ? 1m : 0m;
         var hasBoost = rank >= 7 ? 1m : 0m;
 

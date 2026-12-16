@@ -19,7 +19,7 @@ namespace GZR_KZB.Shazhao;
 public sealed class QiShaHongGuang() : ExtensionShaZhaoCardBase(2, CardType.Attack, TargetType.AnyEnemy, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShaDao, GuZhenRenTags.GuangDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(3, ValueProp.Move), new PowerVar<WeakPower>(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move), new PowerVar<WeakPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var target = play.Target!;
@@ -33,7 +33,7 @@ public sealed class QiShaHongGuang() : ExtensionShaZhaoCardBase(2, CardType.Atta
 public sealed class GangRouFengKui() : ExtensionShaZhaoCardBase(2, CardType.Attack, TargetType.AnyEnemy, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.FengDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move), new CardsVar(3)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9, ValueProp.Move), new CardsVar(3)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         // Three supporting wind puppets draw; the other three strike.
@@ -50,7 +50,7 @@ public sealed class ImmortalGhostHand() : ExtensionShaZhaoCardBase(1, CardType.S
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TouDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Steal", 15), new PowerVar<StrengthPower>(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Steal", 20), new PowerVar<StrengthPower>(3)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var enemy = play.Target!;
@@ -76,7 +76,7 @@ public sealed class TunShiTianDi() : ExtensionShaZhaoCardBase(1, CardType.Skill,
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3), new EnergyVar(2), PowerVarWithTip<ShiDaoDaoHenPower>(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(4), new EnergyVar(2), PowerVarWithTip<ShiDaoDaoHenPower>(2)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var prefs = new CardSelectorPrefs(CardSelectorPrefs.ExhaustSelectionPrompt, 1);
@@ -100,7 +100,7 @@ public sealed class TianGuangLunZhuan() : ExtensionShaZhaoCardBase(1, CardType.S
     // The first tag remains the recipe affinity, not the move's lore path.
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao, GZR_KZB.Cards.ExpansionDaoTags.LianDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3), new EnergyVar(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue, Owner);
@@ -115,7 +115,7 @@ public sealed class TianGuangLunZhuan() : ExtensionShaZhaoCardBase(1, CardType.S
 public sealed class JinDingNiuMao() : ExtensionShaZhaoCardBase(2, CardType.Attack, TargetType.AllEnemies, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.JinDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(4, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var hits = Owner.Creature.Block >= 8 ? 5 : 4;
@@ -128,7 +128,7 @@ public sealed class JinDingNiuMao() : ExtensionShaZhaoCardBase(2, CardType.Attac
 public sealed class XueYunJinDao() : ExtensionShaZhaoCardBase(1, CardType.Attack, TargetType.AnyEnemy, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.YunDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(12, ValueProp.Move), new DynamicVar("ChanceGain", 15)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(17, ValueProp.Move), new DynamicVar("ChanceGain", 25)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         ProbabilitySystem.IncreaseHandProbabilities(Owner, DynamicVars["ChanceGain"].BaseValue);
@@ -142,7 +142,7 @@ public sealed class DaErHuaXiao() : ExtensionShaZhaoCardBase(1, CardType.Skill, 
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.LuDao];
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(6, ValueProp.Move), PowerVarWithTip<LuDaoStrengthDownPower>(4)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(12, ValueProp.Move), PowerVarWithTip<LuDaoStrengthDownPower>(4)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
@@ -157,7 +157,7 @@ public sealed class GuMuQiuLong() : ExtensionShaZhaoCardBase(2, CardType.Skill, 
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(16, ValueProp.Move), new PowerVar<WeakPower>(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(25, ValueProp.Move), new PowerVar<WeakPower>(2)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
@@ -171,7 +171,7 @@ public sealed class GuMuQiuLong() : ExtensionShaZhaoCardBase(2, CardType.Skill, 
 public sealed class TianJiangSanShan() : ExtensionShaZhaoCardBase(2, CardType.Attack, TargetType.AnyEnemy, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8, ValueProp.Move), PowerVarWithTip<JiTuPower>(5)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(11, ValueProp.Move), PowerVarWithTip<JiTuPower>(8)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await PowerCmd.Apply<JiTuPower>(context, Owner.Creature, DynamicVars["JiTuPower"].BaseValue, Owner.Creature, this);
@@ -184,7 +184,7 @@ public sealed class TianJiangSanShan() : ExtensionShaZhaoCardBase(2, CardType.At
 public sealed class HuiXuanLongYa() : ExtensionShaZhaoCardBase(1, CardType.Attack, TargetType.AnyEnemy, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var returning = PileType.Discard.GetPile(Owner).Cards.LastOrDefault(c => GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.GuDao) && c is not HuiXuanLongYa);
@@ -198,7 +198,7 @@ public sealed class HuiXuanLongYa() : ExtensionShaZhaoCardBase(1, CardType.Attac
 public sealed class JuLunGuang() : ExtensionShaZhaoCardBase(1, CardType.Attack, TargetType.AllEnemies, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuangDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move), PowerVarWithTip<ShanYaoPower>(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6, ValueProp.Move), PowerVarWithTip<ShanYaoPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var shining = Owner.Creature.GetPower<ShanYaoPower>() != null;

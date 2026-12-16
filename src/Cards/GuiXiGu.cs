@@ -15,7 +15,7 @@ namespace GZR_KZB.Cards;
 
 /// <summary>
 /// 龟息蛊（五转 · 变化道 · 普通技能 · 1费）
-/// 获得 8(11) 点格挡，选择手牌中最多 1 张牌本回合保留，获得 1(2) 层变化道道痕。
+/// 获得 10(14) 点格挡，选择手牌中最多 1 张牌本回合保留，获得 1(2) 层变化道道痕。
 /// （卜卦龟变化五转组件之一）
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -29,7 +29,7 @@ public sealed class GuiXiGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(8m, ValueProp.Move),
+        new BlockVar(10m, ValueProp.Move),
         PowerVarWithTip<BianHuaDaoDaoHenPower>(1m)
     ];
 
@@ -64,7 +64,7 @@ public sealed class GuiXiGu : ExtensionGuCardBase
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(3m);
+        DynamicVars.Block.UpgradeValueBy(4m);
         DynamicVars["BianHuaDaoDaoHenPower"].UpgradeValueBy(1m);
     }
 }

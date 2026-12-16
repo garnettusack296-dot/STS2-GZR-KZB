@@ -21,7 +21,7 @@ public sealed class DuRiRuNian : ExtensionShaZhaoCardBase
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
-    public DuRiRuNian() : base(2, CardType.Skill, TargetType.AllEnemies, upgrades: true) { }
+    public DuRiRuNian() : base(1, CardType.Skill, TargetType.AllEnemies, upgrades: true) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -85,7 +85,7 @@ public sealed class HouHuanWuQiong : ExtensionShaZhaoCardBase
 }
 
 /// <summary>
-/// 杀招：年富力强。消耗手牌中所有「岁影」与「年蛊·虚」，每张造成 12(16) 伤并获 2(3) 点临时力量。
+/// 杀招：年富力强。保底一击，每张实际消耗的岁影或年蛊·虚追加基础伤害与临时力量。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class NianFuLiQiang : ExtensionShaZhaoCardBase
@@ -94,7 +94,8 @@ public sealed class NianFuLiQiang : ExtensionShaZhaoCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(12m, ValueProp.Move),
+        new DamageVar(14m, ValueProp.Move),
+        new DynamicVar("BonusDamage", 12m),
         new DynamicVar("TempStr", 2m)
     ];
 
@@ -113,18 +114,15 @@ public sealed class NianFuLiQiang : ExtensionShaZhaoCardBase
             if (card.Pile?.Type == PileType.Exhaust) count++;
         }
 
-        if (count <= 0)
-        {
-            return;
-        }
-
-        var totalDmg = DynamicVars.Damage.BaseValue * count;
+        // Synthesis consumes Year Gu itself. The move must still work without another generator.
+        var totalDmg = DynamicVars.Damage.BaseValue + DynamicVars["BonusDamage"].BaseValue * count;
         await DamageCmd.Attack(totalDmg)
             .FromCard(this, cardPlay)
             .Targeting(cardPlay.Target)
             .WithHitFx(VfxCmd.heavyBluntPath)
             .Execute(choiceContext);
 
+        if (count == 0) return;
         var strGain = DynamicVars["TempStr"].BaseValue * count;
         // The concrete temporary power grants strength itself and takes it back at turn end.
         await PowerCmd.Apply<FlexPotionPower>(choiceContext, Owner.Creature, strGain, Owner.Creature, this);
@@ -133,6 +131,7 @@ public sealed class NianFuLiQiang : ExtensionShaZhaoCardBase
     protected override void OnUpgrade()
     {
         DynamicVars.Damage.UpgradeValueBy(4m);
+        DynamicVars["BonusDamage"].UpgradeValueBy(4m);
         DynamicVars["TempStr"].UpgradeValueBy(1m);
     }
 }
@@ -161,7 +160,7 @@ public sealed class LiuNianBuLi : ExtensionShaZhaoCardBase
 }
 
 /// <summary>
-/// 四季杀招：春剪（单体锐剪）。无视格挡造成 24(32) 点伤害；若目标带有延迟效果，伤害额外 +50%。
+/// 四季杀招：春剪（单体锐剪）。无视格挡造成 30(38) 点伤害；若目标带有延迟效果，伤害额外 +50%。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ChunJian : ExtensionShaZhaoCardBase
@@ -170,7 +169,7 @@ public sealed class ChunJian : ExtensionShaZhaoCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(24m, ValueProp.Move | ValueProp.Unblockable)
+        new DamageVar(30m, ValueProp.Move | ValueProp.Unblockable)
     ];
 
     public ChunJian() : base(2, CardType.Attack, TargetType.AnyEnemy, upgrades: true) { }
@@ -190,7 +189,7 @@ public sealed class ChunJian : ExtensionShaZhaoCardBase
 }
 
 /// <summary>
-/// 四季杀招：夏扇（群体狂澜）。对全体敌人造成 18(24) 伤，并立刻引爆敌方所有延迟效果（威力 +50%）。
+/// 四季杀招：夏扇（群体狂澜）。对全体敌人造成 25(31) 伤，并立刻引爆敌方所有延迟效果（威力 +50%）。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class XiaShan : ExtensionShaZhaoCardBase
@@ -199,7 +198,7 @@ public sealed class XiaShan : ExtensionShaZhaoCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(18m, ValueProp.Move)
+        new DamageVar(25m, ValueProp.Move)
     ];
 
     public XiaShan() : base(2, CardType.Attack, TargetType.AllEnemies, upgrades: true) { }

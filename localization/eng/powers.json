@@ -6,6 +6,9 @@
   "GZR_KZB_POWER_LINKED_LUCK_POWER.description": "Gain 2 Block after playing a probability card other than Connect Luck or Sever Luck. Sever Luck breaks this link to spread Vulnerable to all enemies. Does not stack.",
   "GZR_KZB_POWER_LINKED_LUCK_POWER.smartDescription": "Gain 2 Block after playing a probability card other than Connect Luck or Sever Luck. Sever Luck breaks this link to spread Vulnerable to all enemies. Does not stack.",
   "GZR_KZB_POWER_NIAN_SHOU_FORM_POWER.title": "Scales of Time",
+  "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.title": "Vital Gu of Time",
+  "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.description": "Gain free Instants each turn to Block and advance countdowns. Your delayed effects also damage a random enemy when triggered. Current rank: [blue]{Amount}[/blue].",
+  "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.smartDescription": "Gain free Instants each turn to Block and advance countdowns. Your delayed effects also damage a random enemy when triggered. Current rank: [blue]{Amount}[/blue].",
   "GZR_KZB_POWER_NIAN_SHOU_FORM_POWER.description": "Add a [gold]Year Shadow[/gold] to your Hand at the start of your turn. Each [gold]Year Shadow[/gold] you play grants [blue]{Amount}[/blue] Block. Only the Block stacks.",
   "GZR_KZB_POWER_NIAN_SHOU_FORM_POWER.smartDescription": "Add a [gold]Year Shadow[/gold] to your Hand at the start of your turn. Each [gold]Year Shadow[/gold] you play grants [blue]{Amount}[/blue] Block. Only the Block stacks."
 }

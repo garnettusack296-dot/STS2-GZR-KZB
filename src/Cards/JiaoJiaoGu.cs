@@ -13,7 +13,7 @@ namespace GZR_KZB.Cards;
 
 /// <summary>
 /// 蛟角蛊（五转 · 变化道 · 罕见攻击 · 1费）
-/// 造成 8(11) 点伤害，给予目标 3(4) 层剑痕；若目标已有剑痕或易伤，获得 1 点能量。
+/// 造成 10(14) 点伤害，给予目标 3(4) 层剑痕；若目标已有剑痕或易伤，获得 1 点能量。
 /// （上古剑蛟变高转组件之一）
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -25,7 +25,7 @@ public sealed class JiaoJiaoGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(8m, ValueProp.Move),
+        new DamageVar(10m, ValueProp.Move),
         PowerVarWithTip<JianHenPower>(3m),
         new EnergyVar(1)
     ];
@@ -66,7 +66,7 @@ public sealed class JiaoJiaoGu : ExtensionGuCardBase
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(3m);
+        DynamicVars.Damage.UpgradeValueBy(4m);
         DynamicVars["JianHenPower"].UpgradeValueBy(1m);
     }
 }

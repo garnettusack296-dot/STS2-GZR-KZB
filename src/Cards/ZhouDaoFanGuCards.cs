@@ -15,7 +15,7 @@ using STS2RitsuLib.Interop.AutoRegistration;
 namespace GZR_KZB.Cards;
 
 /// <summary>
-/// 三转凡蛊：刻蛊（普通，攻击）。造成 5(7) 伤；埋下刻痕：2 回合后造成 12(16) 伤。
+/// 三转凡蛊：刻蛊（普通，攻击）。造成 9(12) 伤；埋下刻痕：2 回合后造成 12(16) 伤。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class KeGu : ExtensionGuCardBase
@@ -25,7 +25,7 @@ public sealed class KeGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DamageVar(5m, ValueProp.Move),
+        new DamageVar(9m, ValueProp.Move),
         new DynamicVar("DelayDamage", 12m)
     ];
 
@@ -50,13 +50,13 @@ public sealed class KeGu : ExtensionGuCardBase
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(2m);
+        DynamicVars.Damage.UpgradeValueBy(3m);
         DynamicVars["DelayDamage"].UpgradeValueBy(4m);
     }
 }
 
 /// <summary>
-/// 四转凡蛊：月蛊（普通，技能）。给目标 1(2) 虚弱；埋下月蚀：2 回合后造成 10(14) 伤并挂 2 易伤。
+/// 四转凡蛊：月蛊（普通，技能）。给目标 2(3) 虚弱；埋下月蚀：2 回合后造成 10(14) 伤并挂 2 易伤。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class YueGu : ExtensionGuCardBase
@@ -66,7 +66,7 @@ public sealed class YueGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new PowerVar<WeakPower>(1m),
+        new PowerVar<WeakPower>(2m),
         new DynamicVar("DelayDamage", 10m)
     ];
 
@@ -90,17 +90,18 @@ public sealed class YueGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 五转凡蛊：回溯蛊（普通，技能）。获 7(10) 格挡；从弃牌堆选 1 张牌放回抽牌堆顶（升级后下次抽到费 -1）。
+/// 五转凡蛊：回溯蛊（普通，技能）。获 9(12) 格挡；从弃牌堆选至多 1 张牌放回抽牌堆顶（升级后下次打出少 1 费）。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class HuiSuGu : ExtensionGuCardBase
 {
     public override int Rank => 5;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(7m, ValueProp.Move)
+        new BlockVar(9m, ValueProp.Move)
     ];
 
     public HuiSuGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
@@ -119,9 +120,10 @@ public sealed class HuiSuGu : ExtensionGuCardBase
         var selected = (await CardSelectCmd.FromSimpleGrid(choiceContext, discard.Cards.ToList(), Owner, prefs)).FirstOrDefault();
         if (selected != null)
         {
-            if (IsUpgraded)
+            if (IsUpgraded && !selected.EnergyCost.CostsX && selected.EnergyCost.Canonical >= 0)
             {
-                selected.EnergyCost.SetThisTurnOrUntilPlayed(Math.Max(0, selected.EnergyCost.GetResolved() - 1));
+                // A card put on top of the draw pile is usually drawn next turn.
+                selected.EnergyCost.AddUntilPlayed(-1, reduceOnly: true);
             }
 
             await CardPileCmd.Add(selected, PileType.Draw, CardPilePosition.Top);
@@ -135,17 +137,18 @@ public sealed class HuiSuGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 五转凡蛊：山如故（普通，技能）。获 8(11) 格挡；若本场已掉过血，额外获 6(9) 格挡。
+/// 五转凡蛊：山如故（普通，技能）。获 10(13) 格挡；若生命未满，额外获 6(9) 格挡。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ShanRuGu : ExtensionGuCardBase
 {
     public override int Rank => 5;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(8m, ValueProp.Move),
+        new BlockVar(10m, ValueProp.Move),
         new DynamicVar("ExtraBlock", 6m)
     ];
 
@@ -168,17 +171,18 @@ public sealed class ShanRuGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 五转凡蛊：江如故（罕见，技能）。获 6(8) 格挡；给自己埋下江流：1 回合后获 10(14) 格挡并抽 1 牌。
+/// 五转凡蛊：江如故（罕见，技能）。获 8(10) 格挡；给自己埋下江流：1 回合后获 10(14) 格挡并抽 1 牌。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class JiangRuGu : ExtensionGuCardBase
 {
     public override int Rank => 5;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(6m, ValueProp.Move),
+        new BlockVar(8m, ValueProp.Move),
         new DynamicVar("DelayBlock", 10m)
     ];
 
