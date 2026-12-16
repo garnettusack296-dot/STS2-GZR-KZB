@@ -138,9 +138,7 @@ public sealed class YiHouRepeatPower : ModPowerTemplate
 
         foreach (var src in toPlay)
         {
-            var copy = src.CreateClone();
-            copy.EnergyCost.SetThisTurnOrUntilPlayed(0);
-            copy.AddKeyword(CardKeyword.Exhaust);
+            var copy = ExhaustingCopy.Create(src);
             await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, Owner.Player);
         }
     }

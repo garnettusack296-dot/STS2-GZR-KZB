@@ -9,6 +9,9 @@
   "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.title": "Vital Gu of Time",
   "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.description": "Gain free Instants each turn to Block and advance countdowns. Your delayed effects also damage a random enemy when triggered. Current rank: [blue]{Amount}[/blue].",
   "GZR_KZB_POWER_GUANG_YIN_BEN_MING_POWER.smartDescription": "Gain free Instants each turn to Block and advance countdowns. Your delayed effects also damage a random enemy when triggered. Current rank: [blue]{Amount}[/blue].",
+  "GZR_KZB_POWER_YI_HOU_REPEAT_POWER.title": "After",
+  "GZR_KZB_POWER_YI_HOU_REPEAT_POWER.description": "Record the next [blue]{Amount}[/blue] cards you play this turn other than After Immortal Gu. At the start of your next turn, add a free copy of each to your hand. Copies [gold]Exhaust[/gold] when played.",
+  "GZR_KZB_POWER_YI_HOU_REPEAT_POWER.smartDescription": "Record the next [blue]{Amount}[/blue] cards you play this turn other than After Immortal Gu. At the start of your next turn, add a free copy of each to your hand. Copies [gold]Exhaust[/gold] when played.",
   "GZR_KZB_POWER_NIAN_SHOU_FORM_POWER.description": "Add a [gold]Year Shadow[/gold] to your Hand at the start of your turn. Each [gold]Year Shadow[/gold] you play grants [blue]{Amount}[/blue] Block. Only the Block stacks.",
   "GZR_KZB_POWER_NIAN_SHOU_FORM_POWER.smartDescription": "Add a [gold]Year Shadow[/gold] to your Hand at the start of your turn. Each [gold]Year Shadow[/gold] you play grants [blue]{Amount}[/blue] Block. Only the Block stacks."
 }

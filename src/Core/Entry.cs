@@ -56,6 +56,7 @@ public static class Entry
         BenMingGuBridge.Initialize();
         MainDaoResonanceSystem.Initialize();
         LongLinGuPatch.Initialize();
+        Cards.ExhaustingCopy.Initialize();
         ExtensionRecipeRegistry.Initialize();
         ExtensionRecipeRegistry.Register<RecipeBenLeiHuangNiaoBian>();
         ExtensionRecipeRegistry.Register<RecipeNeiXiLvYuBian>();

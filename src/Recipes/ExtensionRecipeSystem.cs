@@ -39,6 +39,7 @@ public static class ExtensionRecipeRegistry
         var patcher = RitsuLibFramework.CreatePatcher(Entry.ModId, "extension-shazhao-recipes");
         patcher.RegisterPatch<ShaZhaoRecipeDropSystemBridgePatch>();
         patcher.PatchAll();
+        RecipeRowBridge.Initialize();
         Entry.Logger.Info("ExtensionRecipeRegistry initialized.");
     }
 

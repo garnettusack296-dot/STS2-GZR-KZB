@@ -214,9 +214,7 @@ public sealed class LiLiZaiMu : ExtensionGuCardBase
 
         for (var i = 0; i < 2; i++)
         {
-            var copy = picked.CreateClone();
-            copy.EnergyCost.SetThisTurnOrUntilPlayed(0);
-            copy.AddKeyword(CardKeyword.Exhaust);
+            var copy = ExhaustingCopy.Create(picked);
             await CardPileCmd.AddGeneratedCardToCombat(copy, PileType.Hand, Owner);
         }
     }

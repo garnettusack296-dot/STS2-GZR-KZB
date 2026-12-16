@@ -7,6 +7,7 @@ using GZR_KZB.Powers;
 using GZR_KZB.Recipes;
 using GZR_KZB.Shazhao;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
@@ -19,6 +20,7 @@ using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
@@ -47,11 +49,13 @@ internal static class CombatSmokeCheck
         if (string.IsNullOrEmpty(filter) || !OS.HasFeature("windows") ||
             DisplayServer.GetName() != "headless" || Engine.GetMainLoop() is not SceneTree tree) return false;
         GD.Print("[CombatCheck] scheduled");
-        tree.CreateTimer(2).Timeout += async () =>
+        tree.CreateTimer(filter == "exhaust" ? 0.25 : 2).Timeout += async () =>
         {
             try
             {
                 if (RunManager.Instance.IsInProgress) throw new InvalidOperationException("Active run");
+                // Real inventory holders can only be created before enabling TestMode.
+                if (filter == "exhaust") CheckRecipeRow(tree);
                 new Harmony("GZR_KZB.Test").Patch(AccessTools.Method(typeof(AttackCommand), nameof(AttackCommand.Execute)),
                     prefix: new HarmonyMethod(typeof(CombatSmokeCheck), nameof(ValidateHit)));
                 // The game's test backend forbids live menu/UI subscriptions in this disposable process.
@@ -64,6 +68,110 @@ internal static class CombatSmokeCheck
             finally { TestMode.IsOn = false; tree.Quit(); }
         };
         return true;
+    }
+
+    private static void CheckRecipeRow(SceneTree tree)
+    {
+        var inventory = new NRelicInventory();
+        tree.Root.AddChild(inventory);
+        var holders = (List<NRelicInventoryHolder>)inventory.RelicNodes;
+        NRelicInventoryHolder Add(RelicModel relic)
+        {
+            var holder = NRelicInventoryHolder.Create(relic.ToMutable())!;
+            holder.Inventory = inventory;
+            holders.Add(holder);
+            inventory.AddChild(holder);
+            return holder;
+        }
+        var normal = Add(ModelDb.Relic<Relics.ShouPiGu>());
+        var extension = Add(ModelDb.Relic<RecipeDuRiRuNian>());
+        GuZhenRen.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
+        GD.Print($"[CombatCheck] extension alone: {extension.GetParent().Name}");
+        if (extension.GetParent().Name != "GuZhenRenKillerMoveRelicRow" || normal.GetParent() != inventory)
+            throw new InvalidOperationException("Missing standalone recipe row");
+        GuZhenRen.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
+        var original = Add(ModelDb.AllRelics.OfType<GuZhenRen.Relics.AbstractRecipeRelic>().First());
+        foreach (var relic in ExtensionRecipeRegistry.ResolveAll().Where(r => r is not RecipeDuRiRuNian)) Add(relic);
+        GuZhenRen.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
+        var row = original.GetParent();
+        GD.Print($"[CombatCheck] mixed: {row.GetChildCount()} recipes in {row.Name}, normal={normal.GetParent().Name}");
+        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 29 ||
+            !row.GetChildren().SequenceEqual(holders.Skip(1)))
+            throw new InvalidOperationException("Incorrect recipe row");
+        GuZhenRen.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
+        if (!inventory.GetChildren().SequenceEqual(holders)) throw new InvalidOperationException("Layout not restored");
+        foreach (var holder in holders.Skip(1).ToArray())
+        {
+            holders.Remove(holder);
+            inventory.RemoveChild(holder);
+            holder.QueueFree();
+        }
+        GuZhenRen.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
+        if (inventory.GetChildCount() != 1 || normal.GetParent() != inventory) throw new InvalidOperationException("Empty recipe row");
+        inventory.QueueFree();
+    }
+
+    private static async Task CheckExhaust(Player player, CombatState combat)
+    {
+        var context = new ThrowingPlayerChoiceContext();
+        async Task Play(CardModel card)
+        {
+            if (card.Pile?.Type != PileType.Hand) await CardPileCmd.Add(card, PileType.Hand, skipVisuals: true);
+            await card.OnPlayWrapper(context, null, false, default, true).WaitAsync(TimeSpan.FromSeconds(3));
+        }
+        var count = 0;
+        var failed = 0;
+        foreach (var model in ModelDb.AllCards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly))
+        {
+            var card = combat.CreateCard(model, player);
+            for (var i = 0; i <= card.MaxUpgradeLevel; i++)
+            {
+                if (i > 0) { card.UpgradeInternal(silent: true); card.FinalizeUpgradeInternal(); }
+                if (!card.Keywords.Contains(CardKeyword.Exhaust)) continue;
+                count++;
+                var location = (CardLocation)AccessTools.Method(card.GetType(), "GetResultLocationForCardPlay").Invoke(card, null)!;
+                if (location.pileType == PileType.Exhaust) continue;
+                failed++;
+                GD.Print($"[CombatCheck] {card.Title} {card.Type}: {location.pileType} {card.GetDescriptionForPile(PileType.Hand)}");
+            }
+        }
+        GD.Print($"[CombatCheck] Exhaust destinations: {failed} wrong out of {count}");
+        if (failed > 0 || count == 0) throw new InvalidOperationException("Incorrect exhaust destination");
+
+        await Play(combat.CreateCard<YiHouXianGu>(player));
+        var original = combat.CreateCard<LingTuGu>(player);
+        await Play(original);
+        var repeat = player.Creature.GetPower<YiHouRepeatPower>()!;
+        await repeat.AfterSideTurnStart(CombatSide.Player, [player.Creature], combat);
+        var copy = PileType.Hand.GetPile(player).Cards.OfType<LingTuGu>().Single();
+        if (copy.EnergyCost.GetResolved() != 0) throw new InvalidOperationException("Repeat copy not free");
+        await Play(copy);
+        GD.Print($"[CombatCheck] original={original.Pile?.Type ?? PileType.None}, copy={copy.Pile?.Type ?? PileType.None}");
+        if (original.Pile != null || !copy.Keywords.Contains(CardKeyword.Exhaust) || copy.Pile?.Type != PileType.Exhaust)
+            throw new InvalidOperationException("Power copy did not exhaust");
+
+        var discard = PileType.Discard.GetPile(player);
+        foreach (var extra in discard.Cards.ToArray()) await CardPileCmd.Add(extra, PileType.Draw, skipVisuals: true);
+        // Stage a discarded mortal Power directly; adding a second copy of the
+        // Immortal Gu used above would also test the parent mod's uniqueness rule.
+        var source = combat.CreateCard<TuBaWangGu>(player);
+        discard.AddInternal(source);
+        var selector = new TestCardSelector();
+        selector.PrepareToSelect(new int[] { 0 });
+        using (CardSelectorStack.SetTestSelector(selector))
+            await Play(combat.CreateCard<LiLiZaiMu>(player));
+        var hand = PileType.Hand.GetPile(player);
+        var copies = hand.Cards.Where(c => c.CloneOf == source).ToArray();
+        if (copies.Length != 2 || source.Pile != discard || source.Keywords.Contains(CardKeyword.Exhaust))
+            throw new InvalidOperationException($"Vivid Memories: source={source.Pile?.Type}, copies={copies.Length}");
+        foreach (var generated in copies)
+        {
+            if (generated.EnergyCost.GetResolved() != 0 || !generated.Keywords.Contains(CardKeyword.Exhaust))
+                throw new InvalidOperationException("Incorrect copy cost or keyword");
+            await Play(generated);
+            if (generated.Pile?.Type != PileType.Exhaust) throw new InvalidOperationException("Vivid Memories did not exhaust");
+        }
+        GD.Print("[CombatCheck] Vivid Memories: both free copies exhausted, original in discard");
     }
 
     private static async Task CheckDaoHen(Player player, CombatState combat, string filter)
@@ -201,6 +309,11 @@ internal static class CombatSmokeCheck
             await Task.Delay(25);
         var target = combat.Enemies.First();
         if (!CombatManager.Instance.IsInProgress) throw new InvalidOperationException("No combat");
+        if (filter == "exhaust")
+        {
+            await CheckExhaust(player, combat);
+            return;
+        }
         if (filter == "balance")
         {
             await BalanceSmokeCheck.Run(player, combat);
