@@ -2,7 +2,7 @@
   "id": "GZR_KZB",
   "name": "蛊真人扩展包",
   "author": "随缘",
-  "description": "《蛊真人》附属扩展包（AI 辅助开发）。请启用 RitsuLib，并在原版 GuZhenRen 与 Kai 改版 MyGuZhenRen 中只启用一个。扩充本命蛊、流派卡牌与合炼杀招。开源地址：https://github.com/garnettusack296-dot/STS2-GZR-KZB",
+  "description": "《蛊真人》附属扩展包（AI 辅助开发）。启用 RitsuLib，原版 GuZhenRen 与 Kai 改版 MyGuZhenRen 本体二选一。扩展包自带的两个“适配（自动）”组件请保持勾选。开源地址：https://github.com/garnettusack296-dot/STS2-GZR-KZB",
   "version": "0.6.1",
   "min_game_version": "0.114.0",
   "has_pck": false,

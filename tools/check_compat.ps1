@@ -27,8 +27,9 @@ function Build-Expansion([switch]$WithTests) {
     if ($LASTEXITCODE) { throw 'Build failed' }
 }
 
-function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]$Cards, [string]$Language='zhs') {
+function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]$Cards, [string]$Language='zhs', [switch]$Only) {
     $ids=@('GuZhenRen','MyGuZhenRen')
+    if ($Only) { $ids=@($Parent) }
     if ($First) { $ids=@('GZR_KZB')+$ids } else { $ids+='GZR_KZB' }
     $list=foreach ($id in @('STS2-RitsuLib')+$ids) {
         $enabled=$id -in @('GZR_KZB','STS2-RitsuLib',$Parent) -or $Parent -eq 'both'
@@ -40,7 +41,7 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     $env:GZR_KZB_CHECK_CARDS=if ($Cards) { $names } else { $null }
     $env:GZR_KZB_CHECK_POWERS=if ($Cards) { $powers } else { $null }
     $frames=if ($Filter) { 1500 } elseif ($Cards) { 280 } else { 12 }
-    $case=if ($Filter) { $Filter } elseif ($First) { 'extension-first' } else { 'parent-first' }
+    $case=if ($Only) { 'only' } elseif ($Filter) { $Filter } elseif ($First) { 'extension-first' } else { 'parent-first' }
     $log="$stage-$Parent-$case.log"
     Write-Output $log
     $p=Start-Process -FilePath "$stage\SlayTheSpire2.exe" -WorkingDirectory $stage -PassThru -ArgumentList "--headless --audio-driver Dummy --force-steam off --clientId $client --max-fps 60 --quit-after $frames --log-file `"$log`""
@@ -48,7 +49,7 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     $lines=(Select-String -LiteralPath $log -Pattern 'Steam initialization skipped|Finished mod initialization|\[ERROR\]|\[CombatCheck\]|\[GZR_KZB\] (Selected |.*Enable exactly one|\[Content\])').Line
     if ($p.ExitCode -or !($lines -match 'Steam initialization skipped') -or ($lines -match '\[ERROR\].*GZR_KZB')) { throw "Startup failed: $log" }
     if ($Parent -in 'both','none') {
-        if (!($lines -match 'Enable exactly one') -or ($lines -match '\[GZR_KZB\] (Selected |\[Content\])')) { throw "Unsafe parent selection: $log" }
+        if (!($lines -match 'Enable exactly one') -or ($lines -match '\[GZR_KZB\] (Selected |\[Content\])|Finished mod initialization.*\(GZR_KZB\.')) { throw "Unsafe parent selection: $log" }
         Write-Output "PASS: $Parent -> expansion inactive"
         return
     }
@@ -74,9 +75,22 @@ try {
         Copy-Item -LiteralPath "$Game\$item" -Destination $stage -Recurse
     }
     New-Item -ItemType Directory -Path "$stage\mods" | Out-Null
-    foreach ($id in '3747602295','3781723792','3841944180') {
+    Copy-Item -LiteralPath "$Workshop\3747602295" -Destination "$stage\mods\3747602295" -Recurse
+    Build-Expansion
+    # Confirm the absent parent really is absent, not only disabled in settings.
+    foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
+        $id=if ($parent -eq 'MyGuZhenRen') { '3841944180' } else { '3781723792' }
         Copy-Item -LiteralPath "$Workshop\$id" -Destination "$stage\mods\$id" -Recurse
+        Test-Load $parent -First -Only
+        if ($parent -eq 'MyGuZhenRen') {
+            $copy=(Resolve-Path -LiteralPath "$stage\mods\3841944180").Path
+            if ($copy -ne "$stage\mods\3841944180") { throw 'Unexpected test path' }
+            Move-Item -LiteralPath $copy -Destination "$stage\3841944180"
+        }
     }
+    $copy=(Resolve-Path -LiteralPath "$stage\3841944180").Path
+    if ($copy -ne "$stage\3841944180") { throw 'Unexpected test path' }
+    Move-Item -LiteralPath $copy -Destination "$stage\mods\3841944180"
     if ($Combat) {
         try {
             Build-Expansion -WithTests
@@ -84,7 +98,7 @@ try {
                 foreach ($filter in 'exhaust','marks','all','balance') { Test-Load $parent -First -Filter $filter }
             }
         } finally { Build-Expansion }
-    } else { Build-Expansion }
+    }
     $names=& $Python -X utf8 -B tools/verify_paths.py --names --deployed $dest
     if ($LASTEXITCODE -or !$names) { throw 'Missing card assets' }
     $powers=& $Python -X utf8 -B tools/verify_lineages.py --powers --deployed $dest

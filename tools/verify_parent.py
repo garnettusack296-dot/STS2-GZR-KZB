@@ -11,6 +11,8 @@ def check(log, parent=None):
     assert len(selected) == 1 and (not parent or selected == [parent]), f'expected {parent or "one parent"}, got {selected}'
     parent = selected[0]
     assert f'({parent}).' in log, f'{parent} did not initialize'
+    loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
+    assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     assert f"Processed assembly 'GZR_KZB.{parent}': 233 operation(s), 233 succeeded, 0 failed" in log
     for kind, expected, suffix in [('card', 162, 'CardPool'), ('relic', 44, 'RelicPool'), ('power', 25, '')]:
         entries = re.findall(rf'\[GZR_KZB\] \[Content\] Registered {kind}: \w+ \(id=(\w+)\)([^\r\n]*)', log)

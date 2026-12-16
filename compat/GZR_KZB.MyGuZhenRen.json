@@ -1,0 +1,15 @@
+{
+  "id": "GZR_KZB.MyGuZhenRen",
+  "name": "蛊真人扩展包 · Kai 版适配（自动）",
+  "author": "随缘",
+  "description": "扩展包自带组件，保持勾选即可。仅在单独启用 Kai 改版 MyGuZhenRen 时生效。",
+  "version": "0.6.1",
+  "min_game_version": "0.114.0",
+  "has_pck": false,
+  "has_dll": true,
+  "affects_gameplay": true,
+  "dependencies": [
+    { "id": "GZR_KZB", "min_version": "0.6.1" },
+    { "id": "MyGuZhenRen", "min_version": "0.1.0" }
+  ]
+}

@@ -66,8 +66,18 @@ for model, (table, var) in models.items():
 
 check(ROOT / 'GZR_KZB.json')
 if args.deployed:
+    version = json.loads((ROOT / 'GZR_KZB.json').read_bytes())['version']
+    for parent in ('GuZhenRen', 'MyGuZhenRen'):
+        path = ROOT / 'compat' / f'GZR_KZB.{parent}.json'
+        check(path)
+        component = json.loads(path.read_bytes())
+        assert component['id'] == path.stem and component['version'] == version and component['has_dll']
+        assert {d['id'] for d in component['dependencies']} == {'GZR_KZB', parent}
     for path in ['GZR_KZB.dll', 'compat/GZR_KZB.GuZhenRen.dll', 'compat/GZR_KZB.MyGuZhenRen.dll']:
-        assert (ROOT / 'bin/Release' / path).read_bytes() == (args.deployed / path).read_bytes(), path
+        assembly = (args.deployed / path).read_bytes()
+        assert (ROOT / 'bin/Release' / path).read_bytes() == assembly, path
+        for symbol in (b'AssemblyLoadContext', b'NativeLibrary', b'godotsharp_game_main_init'):
+            assert symbol not in assembly, (path, symbol)
 if args.log:
     assert re.search(r"Processed assembly 'GZR_KZB\.(?:My)?GuZhenRen': \d+ operation\(s\), \d+ succeeded, 0 failed", log)
 print('PASS: 5 models, 5 PNGs, Chinese and English, recipe selections' + (', deployment' if args.deployed else '') + (', runtime registration' if args.log else ''))

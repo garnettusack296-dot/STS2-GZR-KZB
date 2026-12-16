@@ -5,11 +5,13 @@ using GZR_KZB.Recipes;
 using GZR_KZB.Relics;
 using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Logging;
+using MegaCrit.Sts2.Core.Modding;
 using STS2RitsuLib;
 using STS2RitsuLib.Interop;
 
 namespace GZR_KZB.Core;
 
+[ModInitializer(nameof(Init))]
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
@@ -21,7 +23,7 @@ public static class Entry
 
     public static string ModDirectory { get; private set; } = string.Empty;
 
-    public static void Init(string modDirectory)
+    public static void Init()
     {
         if (_initialized)
         {
@@ -30,7 +32,8 @@ public static class Entry
 
         _initialized = true;
         var assembly = Assembly.GetExecutingAssembly();
-        ModDirectory = modDirectory;
+        ModDirectory = Directory.GetParent(Path.GetDirectoryName(assembly.Location)!)!.FullName;
+        Logger.Info($"Selected {ParentMod.Id} via game manifest.");
 
         // Register Godot script bindings (e.g. ResourceFormatLoader) and RitsuLib auto-discovery.
         RitsuLibFramework.EnsureGodotScriptsRegistered(assembly, Logger);

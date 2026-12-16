@@ -11,6 +11,8 @@
 - [原版 GuZhenRen](https://steamcommunity.com/sharedfiles/filedetails/?id=3781723792)（v0.8.2 起，实测 v0.8.3-beta.6）。
 - [Kai 改版 MyGuZhenRen](https://steamcommunity.com/sharedfiles/filedetails/?id=3841944180)（实测 v0.1.0），不需要原版。智道转化按改版规则产念，龙鳞蛊升级不会重复加格挡。
 
+**本体二选一，扩展包的两个「适配（自动）」组件都保持勾选。** 组件随扩展包下载，游戏只加载匹配的一项，另一项显示灰色是正常的。要完全停用扩展包，请把扩展包和两个组件一起取消勾选。
+
 两个本体都开或都关时，扩展包不注入内容。切换本体请新开一局，不要用另一版续旧档。联机时所有人应启用同一个本体和相同版本的模组。快速验收：在扩展包设置中指定风道，新开单人局看三选一是否含风刃蛊；拿到扩展蛊方后检查杀招栏和篝火合炼。
 
 ## v0.6.0 · 流派加强
@@ -144,7 +146,7 @@ dotnet build GZR_KZB.csproj -c Release ^
   -p:WorkshopDir="你的Steam目录\steamapps\workshop\content\2868840"
 ```
 
-编译完成后会自动将产物部署到 `mods\GZR_KZB\` 目录。分发时保留 `GZR_KZB.dll`、`GZR_KZB.json` 和 `compat`、`localization`、`assets` 三个目录。`compat` 中只有本扩展自己的两份实现，入口按启用的本体加载其中一份，不要附带本体或 RitsuLib。工坊页面的必需物品只列共同前置 RitsuLib；两个本体的链接和二选一说明放在描述里。
+编译完成后会自动将产物部署到 `mods\GZR_KZB\` 目录。分发时保留 `GZR_KZB.dll`、`GZR_KZB.json` 和 `compat`、`localization`、`assets` 三个目录。`compat` 必须包含两套同名 DLL 与 JSON 清单；游戏原生加载器按清单加载匹配的组件，符合[工坊规则第 3 条](https://megacrit.com/sts2-mod-rules/)。不要附带本体或 RitsuLib。工坊页面的必需物品只列共同前置 RitsuLib；两个本体的链接和二选一说明放在描述里。
 
 关闭游戏后执行 `./tools/check_compat.ps1`，可在独立离线账号和临时游戏副本中检查两个加载顺序、卡池、文案、贴图及两个本体都开/都关的情况。加 `-Combat` 再跑两边的 `exhaust`、`marks`、`all`、`balance` 战斗用例。需约 4 GB 临时空间、Python 和 Pillow；不切换玩家账号的模组或存档。日志保留在 `obj/compat-*.log`。
 
