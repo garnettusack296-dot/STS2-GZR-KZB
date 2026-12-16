@@ -9,3 +9,6 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# Short-lived local session handoff, not part of the distributed mod.
+/AGENTS.local.md
