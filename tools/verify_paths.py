@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 from PIL import Image
+from verify_parent import check as check_parent
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -30,6 +31,8 @@ expected = dict(ShaDao=10, GuDao=5, JinDao=8, FengDao=9, GuangDao=3, TouDao=9,
 inherited = dict(KillingGu='ShaDao', MetalGu='JinDao', BoneGu='GuDao', LuckRollCard='YunDao',
                  RulePathCard='LuDao', WormPathCard='GuChongDao')
 log = args.log.read_text('utf8', errors='replace') if args.log else ''
+if args.log:
+    parent = check_parent(log)
 names, pictures, counts = [], set(), Counter()
 for file in sorted((root / 'src/Cards').glob('*Paths.cs')):
     src = file.read_text('utf-8-sig')
@@ -42,7 +45,7 @@ for file in sorted((root / 'src/Cards').glob('*Paths.cs')):
         tag = inherited.get(base) or re.search(r'Tags => \[GuZhenRenTags\.(\w+Dao)', body)[1]
         counts[tag] += 1
         key = 'GZR_KZB_CARD_' + re.sub(r'(?<!^)(?=[A-Z])', '_', name).upper()
-        if args.log: assert f'{name} (id={key}) -> GuZhenRenCardPool' in log, key
+        if args.log: assert f'{name} (id={key}) -> {parent}CardPool' in log, key
         variables = []
         for table in tables:
             assert table[key+'.title'].strip(), name
@@ -61,7 +64,6 @@ for file in sorted((root / 'src/Cards').glob('*Paths.cs')):
 assert counts == expected, counts
 if args.log:
     assert '[CardCheck] 91/91 loaded, formatted, upgraded and illustrated.' in log
-    assert "Processed assembly 'GZR_KZB': 233 operation(s), 233 succeeded, 0 failed" in log
     assert "Tooltip factory failed for 'TouDaoDaoHenPower'" not in log
     for check in ('162 extension cards loaded with portraits and formatted text.',
                   '6 Human Path cards and 1 Refinement Path move passed.',

@@ -1,6 +1,4 @@
 using System.Reflection;
-using GuZhenRen.Cards;
-using GuZhenRen.Tags;
 using GZR_KZB.Cards;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -26,7 +24,7 @@ public static class BenMingGuBridge
         }
 
         _initialized = true;
-        var coordinatorType = typeof(AbstractBenMingGuCard).Assembly.GetType("GuZhenRen.Systems.BenMingGuSelectionCoordinator");
+        var coordinatorType = ParentMod.FindType("Systems.BenMingGuSelectionCoordinator");
         if (coordinatorType == null)
         {
             Entry.Logger.Warn("BenMingGuBridge: BenMingGuSelectionCoordinator not found.");

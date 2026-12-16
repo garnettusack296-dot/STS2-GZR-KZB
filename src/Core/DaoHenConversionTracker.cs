@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using GuZhenRen.Powers;
 using GZR_KZB.Core;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;

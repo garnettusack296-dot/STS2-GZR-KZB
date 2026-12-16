@@ -1,6 +1,5 @@
 using System.Reflection;
 using Godot;
-using GuZhenRen.Cards;
 using GZR_KZB.Core;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
@@ -40,6 +39,9 @@ public static class ExtensionRecipeRegistry
         patcher.RegisterPatch<ShaZhaoRecipeDropSystemBridgePatch>();
         patcher.PatchAll();
         RecipeRowBridge.Initialize();
+#if MY_GUZHENREN
+        KaiCampfireBridge.Initialize();
+#endif
         Entry.Logger.Info("ExtensionRecipeRegistry initialized.");
     }
 
@@ -75,10 +77,10 @@ internal sealed class ShaZhaoRecipeDropSystemBridgePatch : IPatchMethod
 
     public static ModPatchTarget[] GetTargets()
     {
-        var dropSystemType = typeof(GuZhenRen.Entry).Assembly.GetType("GuZhenRen.Systems.ShaZhaoRecipeDropSystem");
+        var dropSystemType = ParentMod.FindType("Systems.ShaZhaoRecipeDropSystem");
         if (dropSystemType is null)
         {
-            Entry.Logger.Warn("Could not find GuZhenRen.Systems.ShaZhaoRecipeDropSystem for recipe drop bridge.");
+            Entry.Logger.Warn($"Could not find {ParentMod.Id}.Systems.ShaZhaoRecipeDropSystem for recipe drop bridge.");
             return [];
         }
 
@@ -282,7 +284,7 @@ public sealed class AssembleExtensionShaZhaoRestSiteOption : ModRestSiteOptionTe
             : "GZR_KZB_ASSEMBLE_SHA_ZHAO.descriptionDisabled");
 
     public override RestSiteOptionAssetProfile AssetProfile =>
-        new("res://GuZhenRen/images/ui/campfire_shazhao.png");
+        new(ParentMod.Images + "ui/campfire_shazhao.png");
 
     public AssembleExtensionShaZhaoRestSiteOption(Player owner)
         : base(owner)

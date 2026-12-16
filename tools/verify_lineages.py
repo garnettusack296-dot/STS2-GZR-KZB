@@ -61,7 +61,8 @@ for path,count in files.items():
         digest=hashlib.sha256(img.tobytes()).digest();assert digest not in hashes,name
         hashes.add(digest)
 
-sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs'))
+# Test fixtures also apply parent-specific powers that aren't shipped by both mods.
+sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') if not p.name.endswith('SmokeCheck.cs'))
 powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower'})
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))

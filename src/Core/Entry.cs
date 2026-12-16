@@ -5,17 +5,15 @@ using GZR_KZB.Recipes;
 using GZR_KZB.Relics;
 using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Logging;
-using MegaCrit.Sts2.Core.Modding;
 using STS2RitsuLib;
 using STS2RitsuLib.Interop;
 
 namespace GZR_KZB.Core;
 
-[ModInitializer(nameof(Init))]
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.6.0";
+    public const string Version = "0.6.1";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -23,7 +21,7 @@ public static class Entry
 
     public static string ModDirectory { get; private set; } = string.Empty;
 
-    public static void Init()
+    public static void Init(string modDirectory)
     {
         if (_initialized)
         {
@@ -32,7 +30,7 @@ public static class Entry
 
         _initialized = true;
         var assembly = Assembly.GetExecutingAssembly();
-        ModDirectory = Path.GetDirectoryName(assembly.Location) ?? AppContext.BaseDirectory;
+        ModDirectory = modDirectory;
 
         // Register Godot script bindings (e.g. ResourceFormatLoader) and RitsuLib auto-discovery.
         RitsuLibFramework.EnsureGodotScriptsRegistered(assembly, Logger);
@@ -55,7 +53,10 @@ public static class Entry
         ThreeBeastsCoordinator.Initialize();
         BenMingGuBridge.Initialize();
         MainDaoResonanceSystem.Initialize();
+#if !MY_GUZHENREN
+        // Kai's LongLinGu already upgrades Block by 1.
         LongLinGuPatch.Initialize();
+#endif
         Cards.ExhaustingCopy.Initialize();
         ExtensionRecipeRegistry.Initialize();
         ExtensionRecipeRegistry.Register<RecipeBenLeiHuangNiaoBian>();

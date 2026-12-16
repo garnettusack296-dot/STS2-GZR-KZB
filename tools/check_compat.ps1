@@ -1,0 +1,108 @@
+param(
+    [switch]$Combat,
+    [string]$Game='D:\steam\steamapps\common\Slay the Spire 2',
+    [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
+    [string]$Python='python'
+)
+# Run the real loader in a disposable game copy. Never switch Workshop mods or
+# player settings. Only the per-case logs under obj/ survive the test.
+$ErrorActionPreference='Stop'
+if (Get-Process SlayTheSpire2 -ErrorAction Ignore) { throw 'Close Slay the Spire 2 first.' }
+$root=(Resolve-Path "$PSScriptRoot\..").Path
+$run=[guid]::NewGuid().ToString('N').Substring(0,10)
+$stage="$root\obj\compat-$run"
+$client=Get-Random -Minimum 1000000000 -Maximum 2000000000
+$accountDir="$env:APPDATA\SlayTheSpire2\default\$client"
+if ((Test-Path -LiteralPath $accountDir) -or (Test-Path -LiteralPath $stage)) { throw 'Test path already in use' }
+$createdStage=$createdProfile=$null
+$dest="$stage\mods\GZR_KZB"
+$oldCards=$env:GZR_KZB_CHECK_CARDS
+$oldPowers=$env:GZR_KZB_CHECK_POWERS
+$oldCombat=$env:GZR_KZB_CHECK_COMBAT
+
+function Build-Expansion([switch]$WithTests) {
+    $flags=@()
+    if ($WithTests) { $flags += '-p:DefineConstants=COMBAT_CHECK' }
+    dotnet build GZR_KZB.csproj -c Release --no-restore "-p:Sts2Dir=$Game" "-p:WorkshopDir=$Workshop" "-p:ModDeployDir=$dest" -v:q @flags
+    if ($LASTEXITCODE) { throw 'Build failed' }
+}
+
+function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]$Cards, [string]$Language='zhs') {
+    $ids=@('GuZhenRen','MyGuZhenRen')
+    if ($First) { $ids=@('GZR_KZB')+$ids } else { $ids+='GZR_KZB' }
+    $list=foreach ($id in @('STS2-RitsuLib')+$ids) {
+        $enabled=$id -in @('GZR_KZB','STS2-RitsuLib',$Parent) -or $Parent -eq 'both'
+        @{id=$id; source='mods_directory'; is_enabled=$enabled}
+    }
+    $settings=@{schema_version=8; language=$Language; skip_intro_logo=$true; mod_settings=@{mods_enabled=$true; mod_list=$list}}
+    $settings | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$accountDir\settings.save" -Encoding Ascii
+    $env:GZR_KZB_CHECK_COMBAT=$Filter
+    $env:GZR_KZB_CHECK_CARDS=if ($Cards) { $names } else { $null }
+    $env:GZR_KZB_CHECK_POWERS=if ($Cards) { $powers } else { $null }
+    $frames=if ($Filter) { 1500 } elseif ($Cards) { 280 } else { 12 }
+    $case=if ($Filter) { $Filter } elseif ($First) { 'extension-first' } else { 'parent-first' }
+    $log="$stage-$Parent-$case.log"
+    Write-Output $log
+    $p=Start-Process -FilePath "$stage\SlayTheSpire2.exe" -WorkingDirectory $stage -PassThru -ArgumentList "--headless --audio-driver Dummy --force-steam off --clientId $client --max-fps 60 --quit-after $frames --log-file `"$log`""
+    if (!$p.WaitForExit(150000)) { $p.Kill(); $p.WaitForExit(); throw "Timeout: $log" }
+    $lines=(Select-String -LiteralPath $log -Pattern 'Steam initialization skipped|Finished mod initialization|\[ERROR\]|\[CombatCheck\]|\[GZR_KZB\] (Selected |.*Enable exactly one|\[Content\])').Line
+    if ($p.ExitCode -or !($lines -match 'Steam initialization skipped') -or ($lines -match '\[ERROR\].*GZR_KZB')) { throw "Startup failed: $log" }
+    if ($Parent -in 'both','none') {
+        if (!($lines -match 'Enable exactly one') -or ($lines -match '\[GZR_KZB\] (Selected |\[Content\])')) { throw "Unsafe parent selection: $log" }
+        Write-Output "PASS: $Parent -> expansion inactive"
+        return
+    }
+    $order=($lines -match 'Finished mod initialization.*\((GZR_KZB|(?:My)?GuZhenRen)\)')
+    if ($order.Count -ne 2 -or ($order[0] -match '\(GZR_KZB\)') -ne $First.IsPresent) { throw "Wrong load order: $log" }
+    & $Python -X utf8 -B tools/verify_parent.py $log $Parent
+    if ($LASTEXITCODE) { throw "Wrong content: $log" }
+    if ($Filter -and !($lines -match '\[CombatCheck\] PASS')) { throw "Combat failed: $log" }
+    if ($Cards) {
+        if (!(Select-String -LiteralPath $log -SimpleMatch "localization entries for language '$Language'")) { throw "Wrong language: $log" }
+        foreach ($test in 'verify_paths','verify_year_beast','verify_lineages') {
+            & $Python -X utf8 -B "tools/$test.py" --deployed $dest --log $log
+            if ($LASTEXITCODE) { throw "$test failed: $log" }
+        }
+    }
+}
+
+Push-Location $root
+try {
+    $createdStage=New-Item -ItemType Directory -Path $stage
+    $createdProfile=New-Item -ItemType Directory -Path $accountDir
+    foreach ($item in 'SlayTheSpire2.exe','SlayTheSpire2.pck','data_sts2_windows_x86_64','release_info.json','fmod.dll','fmodstudio.dll','libGodotFmod.windows.template_release.x86_64.dll','libspine_godot.windows.template_release.x86_64.dll','crashpad_handler.exe','crashpad_wer.dll') {
+        Copy-Item -LiteralPath "$Game\$item" -Destination $stage -Recurse
+    }
+    New-Item -ItemType Directory -Path "$stage\mods" | Out-Null
+    foreach ($id in '3747602295','3781723792','3841944180') {
+        Copy-Item -LiteralPath "$Workshop\$id" -Destination "$stage\mods\$id" -Recurse
+    }
+    if ($Combat) {
+        try {
+            Build-Expansion -WithTests
+            foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
+                foreach ($filter in 'exhaust','marks','all','balance') { Test-Load $parent -First -Filter $filter }
+            }
+        } finally { Build-Expansion }
+    } else { Build-Expansion }
+    $names=& $Python -X utf8 -B tools/verify_paths.py --names --deployed $dest
+    if ($LASTEXITCODE -or !$names) { throw 'Missing card assets' }
+    $powers=& $Python -X utf8 -B tools/verify_lineages.py --powers --deployed $dest
+    if ($LASTEXITCODE -or !$powers) { throw 'Missing lineage assets' }
+    foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
+        Test-Load $parent -First -Cards
+        Test-Load $parent -Cards -Language eng
+    }
+    Test-Load none -First
+    Test-Load both -First
+} finally {
+    $env:GZR_KZB_CHECK_CARDS=$oldCards
+    $env:GZR_KZB_CHECK_POWERS=$oldPowers
+    $env:GZR_KZB_CHECK_COMBAT=$oldCombat
+    Pop-Location
+    foreach ($dir in @($createdProfile,$createdStage)) {
+        if ($dir -and $dir.FullName -in @($accountDir,$stage) -and (Resolve-Path -LiteralPath $dir.FullName).Path -eq $dir.FullName) {
+            Remove-Item -LiteralPath $dir.FullName -Recurse -Force
+        }
+    }
+}

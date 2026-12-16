@@ -66,7 +66,8 @@ for model, (table, var) in models.items():
 
 check(ROOT / 'GZR_KZB.json')
 if args.deployed:
-    assert (ROOT / 'bin/Release/GZR_KZB.dll').read_bytes() == (args.deployed / 'GZR_KZB.dll').read_bytes()
+    for path in ['GZR_KZB.dll', 'compat/GZR_KZB.GuZhenRen.dll', 'compat/GZR_KZB.MyGuZhenRen.dll']:
+        assert (ROOT / 'bin/Release' / path).read_bytes() == (args.deployed / path).read_bytes(), path
 if args.log:
-    assert re.search(r"Processed assembly 'GZR_KZB': \d+ operation\(s\), \d+ succeeded, 0 failed", log)
+    assert re.search(r"Processed assembly 'GZR_KZB\.(?:My)?GuZhenRen': \d+ operation\(s\), \d+ succeeded, 0 failed", log)
 print('PASS: 5 models, 5 PNGs, Chinese and English, recipe selections' + (', deployment' if args.deployed else '') + (', runtime registration' if args.log else ''))

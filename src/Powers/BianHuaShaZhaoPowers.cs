@@ -1,5 +1,3 @@
-using GuZhenRen.Powers;
-using GuZhenRen.Tags;
 using GZR_KZB.Assets;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;

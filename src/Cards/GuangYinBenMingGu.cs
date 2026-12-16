@@ -1,6 +1,3 @@
-using GuZhenRen.CardPools;
-using GuZhenRen.Cards;
-using GuZhenRen.Tags;
 using GZR_KZB.Assets;
 using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.Commands;

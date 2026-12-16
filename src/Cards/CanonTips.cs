@@ -12,7 +12,7 @@ internal static class CanonTips
 
     internal static IEnumerable<IHoverTip> AdaptedRank(IEnumerable<IHoverTip> tips, int rank, bool original)
     {
-        var oldTitle = new LocString("card_keywords", $"GU_ZHEN_REN_KEYWORD_PIN_JIE_{rank}.title").GetFormattedText();
+        var oldTitle = new LocString("card_keywords", $"{ParentMod.Keyword}PIN_JIE_{rank}.title").GetFormattedText();
         foreach (var tip in tips)
         {
             if (tip is HoverTip h && h.Title == oldTitle)
@@ -27,7 +27,7 @@ internal static class CanonTips
 
     internal static IEnumerable<IHoverTip> Group(IEnumerable<IHoverTip> tips, string key)
     {
-        var oldTitle = new LocString("card_keywords", "GU_ZHEN_REN_KEYWORD_GU_CHONG_DAO.title").GetFormattedText();
+        var oldTitle = new LocString("card_keywords", ParentMod.Keyword + "GU_CHONG_DAO.title").GetFormattedText();
         foreach (var tip in tips)
             yield return tip is HoverTip h && h.Title == oldTitle ? Tip(key) : tip;
     }
@@ -46,7 +46,7 @@ internal static class CanonTips
             _ => "GROWTH"
         };
         yield return new HoverTip(title, Text(detail + ".description"));
-        var oldTitle = new LocString("card_keywords", $"GU_ZHEN_REN_KEYWORD_PIN_JIE_{rank}.title").GetFormattedText();
+        var oldTitle = new LocString("card_keywords", $"{ParentMod.Keyword}PIN_JIE_{rank}.title").GetFormattedText();
         foreach (var tip in card is XiWangGu ? Group(tips, "HUMAN") : tips)
             if (tip is not HoverTip h || h.Title != oldTitle) yield return tip;
     }

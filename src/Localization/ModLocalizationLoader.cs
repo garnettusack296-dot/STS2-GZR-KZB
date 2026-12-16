@@ -55,14 +55,20 @@ public static class ModLocalizationLoader
             if (tableName == "card_keywords")
             {
                 // Preserve real flavor text from the workshop or another translation.
-                foreach (var key in entries.Keys.Where(k => k.StartsWith("GU_ZHEN_REN_KEYWORD_") && k.EndsWith("_DAO.description")).ToArray())
+                foreach (var source in entries.Keys.Where(k => k.StartsWith(ParentMod.OriginalKeyword, StringComparison.Ordinal) && k.EndsWith("_DAO.description", StringComparison.Ordinal)).ToArray())
                 {
+                    var key = ParentMod.Keyword + source[ParentMod.OriginalKeyword.Length..];
+                    if (key != source)
+                    {
+                        entries[key] = entries[source];
+                        entries.Remove(source);
+                    }
                     if (!locTable.HasEntry(key)) continue;
                     var current = locTable.GetRawText(key).Trim();
                     var titleKey = key[..^"description".Length] + "title";
                     var title = locTable.HasEntry(titleKey) ? locTable.GetRawText(titleKey) : "";
                     if (current.Length != 0 && current != title + "流派。" && current != "The " + title + "." &&
-                        !(key == "GU_ZHEN_REN_KEYWORD_GU_DAO.description" && current == "蛊道流派。"))
+                        !(source == "GU_ZHEN_REN_KEYWORD_GU_DAO.description" && current == "蛊道流派。"))
                         entries.Remove(key);
                 }
             }

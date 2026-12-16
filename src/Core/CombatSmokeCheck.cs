@@ -1,7 +1,5 @@
 #if COMBAT_CHECK
 using Godot;
-using GuZhenRen.Characters;
-using GuZhenRen.Powers;
 using GZR_KZB.Cards;
 using GZR_KZB.Powers;
 using GZR_KZB.Recipes;
@@ -13,6 +11,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
@@ -21,8 +20,11 @@ using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Nodes.Relics;
+using MegaCrit.Sts2.Core.Nodes.RestSite;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.Unlocks;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -61,7 +63,13 @@ internal static class CombatSmokeCheck
                 // The game's test backend forbids live menu/UI subscriptions in this disposable process.
                 AccessTools.Field(typeof(CombatStateTracker), "CombatStateChanged").SetValue(CombatManager.Instance.StateTracker, null);
                 TestMode.IsOn = true;
-                await Check(filter);
+                // A fresh offline account has no UI to acknowledge the first shuffle.
+                // Change only the in-memory flag; SetFtuesEnabled writes progress to disk.
+                var progress = SaveManager.Instance.Progress;
+                var tutorials = progress.EnableFtues;
+                progress.EnableFtues = false;
+                try { await Check(filter); }
+                finally { progress.EnableFtues = tutorials; }
                 GD.Print("[CombatCheck] PASS");
             }
             catch (Exception ex) { GD.Print($"[CombatCheck] FAIL: {ex}"); }
@@ -85,20 +93,20 @@ internal static class CombatSmokeCheck
         }
         var normal = Add(ModelDb.Relic<Relics.ShouPiGu>());
         var extension = Add(ModelDb.Relic<RecipeDuRiRuNian>());
-        GuZhenRen.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
+        Parent.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
         GD.Print($"[CombatCheck] extension alone: {extension.GetParent().Name}");
-        if (extension.GetParent().Name != "GuZhenRenKillerMoveRelicRow" || normal.GetParent() != inventory)
+        if (extension.GetParent().Name != ParentMod.Id + "KillerMoveRelicRow" || normal.GetParent() != inventory)
             throw new InvalidOperationException("Missing standalone recipe row");
-        GuZhenRen.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
-        var original = Add(ModelDb.AllRelics.OfType<GuZhenRen.Relics.AbstractRecipeRelic>().First());
+        Parent.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
+        var original = Add(ModelDb.AllRelics.OfType<Parent.Relics.AbstractRecipeRelic>().First());
         foreach (var relic in ExtensionRecipeRegistry.ResolveAll().Where(r => r is not RecipeDuRiRuNian)) Add(relic);
-        GuZhenRen.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
+        Parent.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
         var row = original.GetParent();
         GD.Print($"[CombatCheck] mixed: {row.GetChildCount()} recipes in {row.Name}, normal={normal.GetParent().Name}");
         if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 29 ||
             !row.GetChildren().SequenceEqual(holders.Skip(1)))
             throw new InvalidOperationException("Incorrect recipe row");
-        GuZhenRen.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
+        Parent.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
         if (!inventory.GetChildren().SequenceEqual(holders)) throw new InvalidOperationException("Layout not restored");
         foreach (var holder in holders.Skip(1).ToArray())
         {
@@ -106,7 +114,7 @@ internal static class CombatSmokeCheck
             inventory.RemoveChild(holder);
             holder.QueueFree();
         }
-        GuZhenRen.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
+        Parent.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
         if (inventory.GetChildCount() != 1 || normal.GetParent() != inventory) throw new InvalidOperationException("Empty recipe row");
         inventory.QueueFree();
     }
@@ -174,6 +182,56 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] Vivid Memories: both free copies exhausted, original in discard");
     }
 
+    private static void CheckCampfire(Player player)
+    {
+        var recipe = ModelDb.Relic<RecipeDuRiRuNian>().ToMutable();
+        var other = ModelDb.AllRelics.OfType<Parent.Relics.AbstractRecipeRelic>().First().ToMutable();
+        player.AddRelicInternal(recipe, silent: true);
+        player.AddRelicInternal(other, silent: true);
+        var options = RestSiteOption.Generate(player);
+        var expansion = options.OfType<AssembleExtensionShaZhaoRestSiteOption>().Single();
+        var original = options.OfType<Parent.RestSite.AssembleShaZhaoRestSiteOption>().Single();
+        if (!ResourceLoader.Exists(ParentMod.Images + "ui/campfire_shazhao.png"))
+            throw new InvalidOperationException("Missing campfire icon");
+#if MY_GUZHENREN
+        // Exercise Kai's real after-rest button filter on a detached room, not a live run.
+        var prune = typeof(Parent.Patches.RestSiteOptionPrunePatch);
+        var room = new NRestSiteRoom();
+        try
+        {
+            var choices = new Control { Name = "ChoicesContainer" };
+            room.AddChild(choices);
+            choices.Owner = room;
+            choices.UniqueNameInOwner = true;
+            foreach (var option in new RestSiteOption[] { original, expansion, new HealRestSiteOption(player) })
+                choices.AddChild(new NRestSiteButton { Option = option });
+            AccessTools.Method(prune, "SetPruneActive").Invoke(null, [player]);
+            AccessTools.Method(prune, "Postfix").Invoke(null, [room]);
+            var kept = choices.GetChildren().OfType<NRestSiteButton>().Select(b => b.Option).ToArray();
+            GD.Print($"[CombatCheck] Kai: after rest: {string.Join(',', kept.Select(o => o.OptionId))}");
+            if (!kept.SequenceEqual([original, expansion])) throw new InvalidOperationException("Mixed campfire options");
+        }
+        finally
+        {
+            AccessTools.Method(prune, "ResetPrune").Invoke(null, null);
+            room.Free();
+        }
+#endif
+        player.RemoveRelicInternal(other, silent: true);
+        player.RemoveRelicInternal(recipe, silent: true);
+        GD.Print("[CombatCheck] Both campfire recipe options and icon passed");
+    }
+
+    private static void CheckOpeningChoices(Player player)
+    {
+        var coordinator = ParentMod.FindType("Systems.BenMingGuSelectionCoordinator")!;
+        var choices = (List<CardModel>)AccessTools.Method(coordinator, "GetChoices").Invoke(null, [player])!;
+        var rng = new MegaCrit.Sts2.Core.Random.Rng(player.RunState.Rng.Seed, $"guzhenren_ben_ming_gu_ext_{player.NetId}");
+        if (!choices.SequenceEqual(BenMingGuBridge.Draft(rng, ModSettingsPage.PreferredTag())))
+            throw new InvalidOperationException("Opening draft did not use the expansion pool");
+        GD.Print($"[CombatCheck] {ParentMod.Id} draft: {string.Join(',', choices.Select(c => c.Id.Entry))}");
+    }
+
     private static async Task CheckDaoHen(Player player, CombatState combat, string filter)
     {
         var context = new ThrowingPlayerChoiceContext();
@@ -231,8 +289,8 @@ internal static class CombatSmokeCheck
             "wind triggered during draw, no conversion");
 
         // The base game's lotus is a wood-tagged card, not a direct grant. Convert just one layer.
-        await Play(combat.CreateCard<GuZhenRen.Cards.BianXing>(player));
-        await Play(combat.CreateCard<GuZhenRen.Cards.TianYuanBaoLian>(player));
+        await Play(combat.CreateCard<Gu.BianXing>(player));
+        await Play(combat.CreateCard<Gu.TianYuanBaoLian>(player));
         Expect(Marks() == (2, 2, 2, 0) && Conversions() == 1, "temporary wood stacked on direct wood");
         await NextTurn();
         Expect(Marks() == (1, 2, 2, 1) && Conversions() == 2, "only temporary wood returned");
@@ -257,17 +315,36 @@ internal static class CombatSmokeCheck
         Expect(Count<JinDaoDaoHenPower>() == 2 && Count<PlatingPower>() == 1 && Marks() == (1, 2, 2, 5),
             "plating decay not refunded");
 
-        // Exercise the wisdom-specific hook without opening its end-turn hand picker.
+        // Releasing a converted mark must not take away a later, permanent grant.
         await Play(combat.CreateCard<BuGuaGuiBei>(player));
+#if MY_GUZHENREN
+        var temporary = owner.GetPower<LinShiZhiDaoDaoHenPower>();
+        Expect(temporary?.Amount == 7 && Count<BianHuaDaoDaoHenPower>() == 0, "Kai: temporary wisdom from turtle");
+        await PowerCmd.Apply<ZhiDaoDaoHenPower>(context, owner, 1, owner, null);
+        var block = owner.Block;
+        await Play(combat.CreateCard<LingJiaGu>(player));
+        Expect(owner.Block - block == 9 + 8 * 2, "Kai: shell counts both wisdom stacks");
+        int Thoughts() => Count<NianPower>() + 3 * Count<YiPower>();
+        var thoughts = Thoughts();
+        await temporary!.AfterPlayerTurnStart(context, player);
+        Expect(Count<LinShiZhiDaoDaoHenPower>() == 0 && Count<ZhiDaoDaoHenPower>() == 1 &&
+            Count<BianHuaDaoDaoHenPower>() == 7 && Thoughts() == thoughts + 7,
+            "Kai: converted wisdom generated thoughts and returned");
+        if (owner.GetPower<NianPower>() is { } remainder) await PowerCmd.Remove(remainder);
+#else
         var wisdom = await PowerCmd.Apply<ZhiDaoDaoHenPower>(context, owner, 1, owner, null);
         wisdom!.StoredEnergy = 2;
         var energy = player.PlayerCombatState!.Energy;
         await wisdom.AfterPlayerTurnStart(context, player);
         Expect(Count<ZhiDaoDaoHenPower>() == 1 && wisdom.StoredEnergy == 0 && player.PlayerCombatState.Energy == energy + 2 &&
             Count<BianHuaDaoDaoHenPower>() == 7, "wisdom retained energy and a later direct grant");
+#endif
 
         // Check every installed base path, not just the cards in this expansion.
         var paths = ModelDb.AllPowers.OfType<AbstractDaoHenPower>()
+#if MY_GUZHENREN
+            .Where(p => p is not (LinShiZhiDaoDaoHenPower or LinShiLiDaoDaoHenPower))
+#endif
             .Where(p => p.GetType().Assembly == typeof(AbstractDaoHenPower).Assembly).ToArray();
         var conversions = Conversions();
         foreach (var path in paths)
@@ -286,10 +363,21 @@ internal static class CombatSmokeCheck
         await PowerCmd.Apply<WanWuDaTongBianPower>(context, owner, 1, owner, null);
         await PowerCmd.Apply<DexterityPower>(context, owner, 2, owner, null);
         var strengthMark = owner.GetPower<LiDaoDaoHenPower>()!;
+#if MY_GUZHENREN
+        Expect(strengthMark.Amount == 1 && Count<StrengthPower>() == 1 && Count<BianHuaDaoDaoHenPower>() == 2,
+            "Kai: unity grants transformation directly");
+        await PowerCmd.Remove<WanWuDaTongBianPower>(owner);
+        var transient = await PowerCmd.Apply<LinShiLiDaoDaoHenPower>(context, owner, 1, owner, null);
+        await transient!.AfterPlayerTurnStart(context, player);
+        Expect(Count<LinShiLiDaoDaoHenPower>() == 0 && Count<LiDaoDaoHenPower>() == 1 &&
+            Count<StrengthPower>() == 1 && Count<BianHuaDaoDaoHenPower>() == 3,
+            "Kai: native temporary strength expires independently");
+#else
         Expect(strengthMark.Amount == 3 && Count<StrengthPower>() == 3, "unity converted dexterity to strength marks");
         await strengthMark.AfterPlayerTurnStart(context, player);
         Expect(strengthMark.Amount == 1 && Count<StrengthPower>() == 1 && Count<BianHuaDaoDaoHenPower>() == 2,
             "unity returned only converted layers");
+#endif
     }
 
     private static async Task Check(string filter)
@@ -311,6 +399,8 @@ internal static class CombatSmokeCheck
         if (!CombatManager.Instance.IsInProgress) throw new InvalidOperationException("No combat");
         if (filter == "exhaust")
         {
+            CheckOpeningChoices(player);
+            CheckCampfire(player);
             await CheckExhaust(player, combat);
             return;
         }

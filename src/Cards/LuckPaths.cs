@@ -1,8 +1,3 @@
-using GuZhenRen.CardPools;
-using GuZhenRen.Keywords;
-using GuZhenRen.Powers;
-using GuZhenRen.Systems;
-using GuZhenRen.Tags;
 using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
@@ -300,7 +295,7 @@ public sealed class GuiJuGu : RulePathCard
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var captured = PileType.Draw.GetPile(Owner).Cards.FirstOrDefault(c => c is GuZhenRen.Cards.GuZhenRenCardTemplate
+        var captured = PileType.Draw.GetPile(Owner).Cards.FirstOrDefault(c => c is GuZhenRenCardTemplate
             && c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare);
         if (captured != null) await CardPileCmd.Add(captured, PileType.Hand);
         await CardPileCmd.Draw(context, DynamicVars["Cards"].BaseValue, Owner);

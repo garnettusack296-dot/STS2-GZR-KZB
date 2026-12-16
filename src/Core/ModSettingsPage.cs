@@ -1,4 +1,3 @@
-using GuZhenRen.Tags;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization;
 using STS2RitsuLib;

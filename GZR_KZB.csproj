@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="DefineConstants">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -6,6 +6,7 @@
     <LangVersion>13.0</LangVersion>
     <Nullable>enable</Nullable>
     <EnableDynamicLoading>true</EnableDynamicLoading>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
     <Deterministic>true</Deterministic>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
@@ -13,7 +14,7 @@
     <AssemblyName>GZR_KZB</AssemblyName>
     <RootNamespace>GZR_KZB</RootNamespace>
     <ModId>GZR_KZB</ModId>
-    <Version>0.6.0</Version>
+    <Version>0.6.1</Version>
 
     <!-- Local STS2 & Steam Workshop paths (single source of truth) -->
     <Sts2Dir Condition="'$(Sts2Dir)' == ''">D:\steam\steamapps\common\Slay the Spire 2</Sts2Dir>
@@ -21,6 +22,7 @@
     <WorkshopDir Condition="'$(WorkshopDir)' == ''">D:\steam\steamapps\workshop\content\2868840</WorkshopDir>
     <RitsuLibWorkshopDir>$(WorkshopDir)\3747602295</RitsuLibWorkshopDir>
     <GuZhenRenWorkshopDir>$(WorkshopDir)\3781723792</GuZhenRenWorkshopDir>
+    <MyGuZhenRenWorkshopDir>$(WorkshopDir)\3841944180</MyGuZhenRenWorkshopDir>
     <RitsuLibReferenceTarget>0.114.0</RitsuLibReferenceTarget>
     <ModDeployDir>$(Sts2Dir)\mods\$(ModId)</ModDeployDir>
 
@@ -32,6 +34,24 @@
     <ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>None</ResolveAssemblyWarnOrErrorOnTargetArchitectureMismatch>
     <NoWarn>$(NoWarn);CS0436</NoWarn>
   </PropertyGroup>
+
+  <!-- The game enumerates every type in the entry DLL before calling Init. Keep
+       both parent references out of it, including card base types and attributes. -->
+  <ItemGroup Condition="'$(ParentMod)' == ''">
+    <Compile Include="loader\Bootstrap.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(ParentMod)' != ''">
+    <AssemblyName>$(ModId).$(ParentMod)</AssemblyName>
+    <IntermediateOutputPath>obj\$(Configuration)\$(ParentMod)\</IntermediateOutputPath>
+    <OutputPath>bin\$(Configuration)\compat\</OutputPath>
+    <ParentDirectory Condition="'$(ParentMod)' == 'GuZhenRen'">$(GuZhenRenWorkshopDir)</ParentDirectory>
+    <ParentDirectory Condition="'$(ParentMod)' == 'MyGuZhenRen'">$(MyGuZhenRenWorkshopDir)</ParentDirectory>
+    <DefineConstants Condition="'$(ParentMod)' == 'MyGuZhenRen'">$(DefineConstants);MY_GUZHENREN</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(ParentMod)' != ''">
+    <Compile Include="src\**\*.cs" />
+    <Reference Include="$(ParentMod)" HintPath="$(ParentDirectory)\$(ParentMod).dll" Private="false" />
+  </ItemGroup>
 
   <!-- Import Workshop RitsuLib references directly (never copies RitsuLib into mods/) -->
   <Import Project="$(RitsuLibWorkshopDir)\RitsuLib.References.props" />
@@ -54,26 +74,31 @@
       <HintPath>$(Sts2DataDir)\SmartFormat.dll</HintPath>
       <Private>false</Private>
     </Reference>
-
-    <!-- Use the installed Workshop GuZhenRen, never bundle the parent mod. -->
-    <Reference Include="GuZhenRen">
-      <HintPath>$(GuZhenRenWorkshopDir)\GuZhenRen.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
   </ItemGroup>
 
   <Target Name="ValidateLocalReferences" BeforeTargets="ResolveAssemblyReferences">
     <Error Condition="!Exists('$(Sts2DataDir)\sts2.dll')" Text="Missing sts2.dll at $(Sts2DataDir)\sts2.dll" />
-    <Error Condition="!Exists('$(GuZhenRenWorkshopDir)\GuZhenRen.dll')" Text="Missing Workshop GuZhenRen.dll at $(GuZhenRenWorkshopDir)\GuZhenRen.dll" />
+    <Error Condition="'$(ParentMod)' != '' and !Exists('$(ParentDirectory)\$(ParentMod).dll')" Text="Missing Workshop $(ParentMod).dll at $(ParentDirectory)\$(ParentMod).dll" />
     <Error Condition="!Exists('$(RitsuLibWorkshopDir)\RitsuLib.References.props')" Text="Missing Workshop RitsuLib at $(RitsuLibWorkshopDir)" />
   </Target>
 
+  <!-- Build both variants from the same sources, including for non-deploy/test builds. -->
+  <Target Name="BuildContent" AfterTargets="Build" Condition="'$(ParentMod)' == ''">
+    <ItemGroup>
+      <_Parent Include="GuZhenRen;MyGuZhenRen" />
+    </ItemGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="Build" Properties="ParentMod=%(_Parent.Identity)">
+      <Output TaskParameter="TargetOutputs" ItemName="_ContentDll" />
+    </MSBuild>
+  </Target>
+
   <!-- Auto-deploy only into mods\GZR_KZB\ without touching any other mods -->
-  <Target Name="DeployMod" AfterTargets="Build" Condition="'$(SkipModDeploy)' != 'true'">
+  <Target Name="DeployMod" AfterTargets="BuildContent" Condition="'$(ParentMod)' == '' and '$(SkipModDeploy)' != 'true'">
     <Message Text="Deploying $(ModId) to $(ModDeployDir)..." Importance="high" />
     <MakeDir Directories="$(ModDeployDir)" />
 
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModDeployDir)" />
+    <Copy SourceFiles="@(_ContentDll)" DestinationFolder="$(ModDeployDir)\compat" />
     <Copy SourceFiles="$(ProjectDir)$(ModId).json" DestinationFolder="$(ModDeployDir)" />
 
     <ItemGroup>

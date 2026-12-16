@@ -1,6 +1,3 @@
-using GuZhenRen.CardPools;
-using GuZhenRen.Powers;
-using GuZhenRen.Tags;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -39,8 +36,9 @@ public sealed class LingJiaGu : ExtensionGuCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var bianHua = Owner.Creature.GetPower<BianHuaDaoDaoHenPower>()?.Amount ?? 0;
-        var zhiDao = Owner.Creature.GetPower<ZhiDaoDaoHenPower>()?.Amount ?? 0;
-        var totalStacks = Math.Max(0, bianHua) + Math.Max(0, zhiDao);
+        // Kai keeps temporary wisdom in a separate subclass; GetPower<T> only returns the first.
+        var zhiDao = Owner.Creature.Powers.OfType<ZhiDaoDaoHenPower>().Sum(p => Math.Max(0, p.Amount));
+        var totalStacks = Math.Max(0, bianHua) + zhiDao;
 
         var totalBlock = DynamicVars.Block.BaseValue + totalStacks * DynamicVars["ExtraBlock"].BaseValue;
         await CreatureCmd.GainBlock(Owner.Creature, totalBlock, DynamicVars.Block.Props, cardPlay);

@@ -1,6 +1,3 @@
-using GuZhenRen.CardPools;
-using GuZhenRen.Powers;
-using GuZhenRen.Tags;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Commands;

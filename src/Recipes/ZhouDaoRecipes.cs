@@ -1,6 +1,3 @@
-using GuZhenRen.CardPools;
-using GuZhenRen.Cards;
-using GuZhenRen.Tags;
 using GZR_KZB.Cards;
 using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Models;
@@ -10,8 +7,8 @@ namespace GZR_KZB.Recipes;
 
 public abstract class ZhouDaoRecipeRelicBase : ExtensionRecipeRelicBase
 {
-    protected override string FallbackIconPath => "res://GuZhenRen/images/relics/Recipe_ZhouDao.png";
-    protected override string FallbackOutlinePath => "res://GuZhenRen/images/relics/outline/Recipe_ZhouDao.png";
+    protected override string FallbackIconPath => ParentMod.Images + "relics/Recipe_ZhouDao.png";
+    protected override string FallbackOutlinePath => ParentMod.Images + "relics/outline/Recipe_ZhouDao.png";
 
     protected static bool IsAnyZhouDaoGu(CardModel c) =>
         c is GuZhenRenCardTemplate { Rank: >= 1 and <= 9 }

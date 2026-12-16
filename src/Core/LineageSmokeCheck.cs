@@ -1,6 +1,4 @@
 using System.Reflection;
-using GuZhenRen.Cards;
-using GuZhenRen.Tags;
 using GZR_KZB.Assets;
 using GZR_KZB.Cards;
 using GZR_KZB.Powers;
@@ -74,8 +72,10 @@ internal static class LineageSmokeCheck
         Require(vitals.Length == 11 && heirlooms.Select(r => r.PathTag).Distinct().Count() == 12, "missing lineages");
         CheckCard(ModelDb.Card<ChiTieSheLiGu>(),500,380,1);
         foreach (var vital in vitals) CheckCard(vital,500,380,8);
-        var assembly = typeof(AbstractBenMingGuCard).Assembly;
-        var initial = assembly.GetType("GuZhenRen.Systems.BenMingGuSelectionCoordinator")!
+        var scales = ModelDb.Card<LongLinGu>();
+        Require(Upgrade(scales).DynamicVars.Block.BaseValue == scales.DynamicVars.Block.BaseValue + 1,
+            "LongLinGu must gain exactly one Block");
+        var initial = ParentMod.FindType("Systems.BenMingGuSelectionCoordinator")!
             .GetMethod("IsInitialChoice", BindingFlags.Static | BindingFlags.NonPublic)!;
         var tags = new[] { GuZhenRenTags.ShaDao, GuZhenRenTags.BianHuaDao, GuZhenRenTags.LiDao,
             GuZhenRenTags.YanDao, GuZhenRenTags.JianDao, GuZhenRenTags.XueDao, GuZhenRenTags.ZhiDao, GuZhenRenTags.ZhouDao }
@@ -94,7 +94,7 @@ internal static class LineageSmokeCheck
         }
         foreach (var stem in "BIAN_HUA FENG GUANG GU GU_CHONG JIAN JIN LI LU MU SHA SHI TU TOU XUE YAN ZHI YUN ZHOU".Split(' '))
         {
-            var text = new LocString("card_keywords", $"GU_ZHEN_REN_KEYWORD_{stem}_DAO.description").GetFormattedText();
+            var text = new LocString("card_keywords", $"{ParentMod.Keyword}{stem}_DAO.description").GetFormattedText();
             Require(!string.IsNullOrWhiteSpace(text) && !text.EndsWith("流派。") && !text.EndsWith(" Path."), stem + ": " + text);
         }
         Entry.Logger.Info("[Lineage] 6 Human Path cards and 1 Refinement Path move passed.");
@@ -109,7 +109,7 @@ internal static class LineageSmokeCheck
             }
         }
         Entry.Logger.Info("[Lineage] 11 vital cards x 9 ranks and 304 drafts passed.");
-        var registered = (IReadOnlyList<RelicModel>)assembly.GetType("GuZhenRen.Systems.ShaZhaoRecipeDropSystem")!
+        var registered = (IReadOnlyList<RelicModel>)ParentMod.FindType("Systems.ShaZhaoRecipeDropSystem")!
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();
         Require(recipes.Length == 28 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 28, "drop bridge count " + recipes.Length);

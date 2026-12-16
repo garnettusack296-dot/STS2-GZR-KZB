@@ -1,4 +1,3 @@
-using GuZhenRen.Cards;
 using GZR_KZB.Assets;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;

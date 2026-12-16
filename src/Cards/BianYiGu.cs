@@ -1,6 +1,3 @@
-using GuZhenRen.CardPools;
-using GuZhenRen.Powers;
-using GuZhenRen.Tags;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;

@@ -1,6 +1,3 @@
-using GuZhenRen.CardPools;
-using GuZhenRen.Powers;
-using GuZhenRen.Tags;
 using GZR_KZB.Core;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -14,7 +11,7 @@ namespace GZR_KZB.Cards;
 /// <summary>
 /// 卜卦龟背（七转 · 变化道 · 罕见技能 · 2费）
 /// 获得 21(26) 点格挡，获得 2(3) 层变化道道痕。
-/// 立即将你当前的变化道道痕转化为智道道痕（触发智道留牌留能与转化联动）。
+/// 立即将你当前的变化道道痕转化为临时智道道痕，结算遵循所选本体。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class BuGuaGuiBei : ExtensionGuCardBase
@@ -48,7 +45,7 @@ public sealed class BuGuaGuiBei : ExtensionGuCardBase
             Owner.Creature,
             this);
 
-        await DaoHenRestoration.ConvertAll<ZhiDaoDaoHenPower>(choiceContext, this);
+        await DaoHenRestoration.ConvertAll<ConvertedWisdom>(choiceContext, this);
     }
 
     protected override void OnUpgrade()

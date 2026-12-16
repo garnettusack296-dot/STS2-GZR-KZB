@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Reflection.Emit;
-using GuZhenRen.Relics;
 using GZR_KZB.Core;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Models;
@@ -15,7 +14,7 @@ internal static class RecipeRowBridge
 {
     internal static void Initialize()
     {
-        var layout = typeof(GuZhenRen.Entry).Assembly.GetType("GuZhenRen.Patches.KillerMoveRelicRowPatch");
+        var layout = ParentMod.FindType("Patches.KillerMoveRelicRowPatch");
         if (layout == null) return;
         var harmony = new Harmony(Entry.ModId + ".RecipeRow");
         try
@@ -42,7 +41,7 @@ internal static class RecipeRowBridge
     }
 
     private static bool IsRecipeCheck(CodeInstruction code) =>
-        code.opcode == OpCodes.Isinst && Equals(code.operand, typeof(AbstractRecipeRelic));
+        code.opcode == OpCodes.Isinst && Equals(code.operand, typeof(Parent.Relics.AbstractRecipeRelic));
 
     private static IEnumerable<CodeInstruction> IncludeExpansion(IEnumerable<CodeInstruction> instructions)
     {
@@ -58,5 +57,5 @@ internal static class RecipeRowBridge
     }
 
     private static RelicModel? AsRecipe(RelicModel model) =>
-        model is AbstractRecipeRelic or ExtensionRecipeRelicBase ? model : null;
+        model is Parent.Relics.AbstractRecipeRelic or ExtensionRecipeRelicBase ? model : null;
 }

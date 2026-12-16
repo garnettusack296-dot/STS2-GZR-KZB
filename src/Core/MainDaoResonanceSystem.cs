@@ -1,6 +1,4 @@
 using System.Reflection;
-using GuZhenRen.Cards;
-using GuZhenRen.Tags;
 using GZR_KZB.Recipes;
 using GZR_KZB.Relics;
 using HarmonyLib;
@@ -99,13 +97,12 @@ public static class MainDaoResonanceSystem
             Entry.Logger.Warn("MainDaoResonanceSystem: CardFactory.CreateForMerchant(CardRarity) not found.");
         }
 
-        var gzrAssembly = typeof(GuZhenRen.Entry).Assembly;
-        var abstractRecipeRelicType = gzrAssembly.GetType("GuZhenRen.Relics.AbstractRecipeRelic");
+        var abstractRecipeRelicType = ParentMod.FindType("Relics.AbstractRecipeRelic");
         _baseRecipeRewardCardProp = abstractRecipeRelicType?.GetProperty(
             "RewardCard",
             BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
 
-        var dropSystemType = gzrAssembly.GetType("GuZhenRen.Systems.ShaZhaoRecipeDropSystem");
+        var dropSystemType = ParentMod.FindType("Systems.ShaZhaoRecipeDropSystem");
         var getUnownedRecipes = dropSystemType?.GetMethod(
             "GetUnownedRecipes",
             BindingFlags.Static | BindingFlags.NonPublic);

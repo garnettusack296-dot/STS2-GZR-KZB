@@ -1,5 +1,4 @@
 using System.Runtime.CompilerServices;
-using GuZhenRen.Powers;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -83,9 +82,13 @@ internal static class DaoHenRestoration
         await ZhuanYiPower.TriggerConversion(owner, owner, source);
     }
 
-    // Patch the shared reset, not AfterPlayerTurnStart: wisdom still has to release saved energy.
+    // Patch the shared reset, not AfterPlayerTurnStart: keep each parent's wisdom effect.
     private static bool BeforeReset(AbstractDaoHenPower __instance, PlayerChoiceContext __0, Player __1, ref Task __result)
     {
+#if MY_GUZHENREN
+        // These powers are always temporary, including grants outside our conversion hooks.
+        if (__instance is LinShiZhiDaoDaoHenPower or LinShiLiDaoDaoHenPower) return true;
+#endif
         if (__instance.Owner != __1.Creature || __instance.Amount <= 0) return true;
         if (!Converted.TryGetValue(__instance, out var layers))
         {

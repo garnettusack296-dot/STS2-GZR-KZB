@@ -1,4 +1,3 @@
-using GuZhenRen.Cards;
 using GZR_KZB.Assets;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Helpers;
@@ -65,7 +64,7 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
     {
         var power = ModelDb.Power<TPower>();
         // Theft's live description reads Owner.Player. A card preview has no power owner.
-        var theft = power is GuZhenRen.Powers.TouDaoDaoHenPower;
+        var theft = power is TouDaoDaoHenPower;
         var description = theft ? new LocString("powers", power.Id.Entry + ".description") : power.Description;
         if (theft) description.Add("Remaining", "[blue]X[/blue]");
         description.Add("Amount", "[blue]X[/blue]");
