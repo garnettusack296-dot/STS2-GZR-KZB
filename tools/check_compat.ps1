@@ -1,6 +1,6 @@
 param(
     [switch]$Combat,
-    [ValidateSet('feast','renewal','exhaust','marks','all','balance')][string[]]$CombatOnly,
+    [ValidateSet('canon','feast','renewal','exhaust','marks','all','balance')][string[]]$CombatOnly,
     [string]$Game='D:\steam\steamapps\common\Slay the Spire 2',
     [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
     [string]$Python='python'
@@ -95,7 +95,7 @@ try {
     if ($Combat -or $CombatOnly) {
         try {
             Build-Expansion -WithTests
-            $filters=if ($CombatOnly) { $CombatOnly } else { 'feast','renewal','exhaust','marks','all','balance' }
+            $filters=if ($CombatOnly) { $CombatOnly } else { 'canon','feast','renewal','exhaust','marks','all','balance' }
             foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
                 foreach ($filter in $filters) { Test-Load $parent -First -Filter $filter }
             }

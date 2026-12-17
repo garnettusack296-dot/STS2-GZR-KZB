@@ -1,18 +1,15 @@
+using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
-using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
-using MegaCrit.Sts2.Core.Models.Powers;
 using STS2RitsuLib.Interop.AutoRegistration;
 
 namespace GZR_KZB.Cards;
 
 /// <summary>
 /// 变异蛊（八转 · 变化道 · 稀有技能 · 1费）
-/// 给予目标 2(3) 种随机负面状态（从虚弱、易伤、中毒、焚烧、剑痕中随机抽取，各 3(4) 层），
-/// 并获得 2 层变化道道痕。
-/// （狂蛮三大真传核心之一，囫囵蓝豹变合炼核心）
+/// 令目标肢体反叛，下次攻击后反咬本体。囫囵蓝豹变的游戏合炼材料。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class BianYiGu : ExtensionGuCardBase
@@ -23,8 +20,7 @@ public sealed class BianYiGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("DebuffTypes", 2m),
-        new DynamicVar("DebuffStacks", 3m),
+        PowerVarWithTip<MutationBitePower>(18m),
         PowerVarWithTip<BianHuaDaoDaoHenPower>(2m)
     ];
 
@@ -37,28 +33,8 @@ public sealed class BianYiGu : ExtensionGuCardBase
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
 
-        var count = (int)DynamicVars["DebuffTypes"].BaseValue;
-        var stacks = DynamicVars["DebuffStacks"].BaseValue;
-        var target = cardPlay.Target;
-
-        var debuffPool = new List<Func<Task>>
-        {
-            () => PowerCmd.Apply<WeakPower>(choiceContext, target, stacks, Owner.Creature, this),
-            () => PowerCmd.Apply<VulnerablePower>(choiceContext, target, stacks, Owner.Creature, this),
-            () => PowerCmd.Apply<PoisonPower>(choiceContext, target, stacks, Owner.Creature, this),
-            () => PowerCmd.Apply<FenShaoPower>(choiceContext, target, stacks, Owner.Creature, this),
-            () => PowerCmd.Apply<JianHenPower>(choiceContext, target, stacks, Owner.Creature, this)
-        };
-
-        var rng = Owner.PlayerRng.NonCombatGeneration;
-        var picks = Math.Min(count, debuffPool.Count);
-        for (var i = 0; i < picks; i++)
-        {
-            var idx = rng.NextInt(debuffPool.Count);
-            var applyDebuff = debuffPool[idx];
-            debuffPool.RemoveAt(idx);
-            await applyDebuff();
-        }
+        await PowerCmd.Apply<MutationBitePower>(choiceContext, cardPlay.Target,
+            DynamicVars["MutationBitePower"].BaseValue, Owner.Creature, this);
 
         await PowerCmd.Apply<BianHuaDaoDaoHenPower>(
             choiceContext,
@@ -70,7 +46,6 @@ public sealed class BianYiGu : ExtensionGuCardBase
 
     protected override void OnUpgrade()
     {
-        DynamicVars["DebuffTypes"].UpgradeValueBy(1m);
-        DynamicVars["DebuffStacks"].UpgradeValueBy(1m);
+        DynamicVars["MutationBitePower"].UpgradeValueBy(7m);
     }
 }

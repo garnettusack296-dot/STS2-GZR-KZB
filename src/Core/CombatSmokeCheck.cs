@@ -318,6 +318,7 @@ internal static class CombatSmokeCheck
             "plating decay not refunded");
 
         // Releasing a converted mark must not take away a later, permanent grant.
+        await CardPileCmd.Add(combat.CreateCard<GuiXiGu>(player), PileType.Hand, CardPilePosition.Top, skipVisuals: true);
         await Play(combat.CreateCard<BuGuaGuiBei>(player));
 #if MY_GUZHENREN
         var temporary = owner.GetPower<LinShiZhiDaoDaoHenPower>();
@@ -405,6 +406,12 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "canon")
+        {
+            await new CanonSmokeCheck(player, combat).Run();
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter is "feast" or "renewal")
         {
             var check = new FoodWoodSmokeCheck(player, combat);

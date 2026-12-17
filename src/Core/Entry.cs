@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.7.0";
+    public const string Version = "0.8.0";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 

@@ -1,4 +1,4 @@
-"""Player-facing v0.7 quick reference. Uses only shipped artwork and Windows fonts."""
+"""Player-facing Food / Wood quick reference. Uses shipped artwork and Windows fonts."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 
@@ -27,14 +27,14 @@ def diamond(x, y, r, color):
 
 
 text(62, 81, '食以养身，木以回春', 78, gold, style='STKAITI.TTF')
-text(1615, 65, '蛊真人扩展包    /    v0.7.0', 32, right=True)
+text(1615, 65, '蛊真人扩展包    /    v0.8.0', 32, right=True)
 text(1615, 112, '新牌与连招    ·    一阶本命，未升级牌面', 24, muted, right=True)
 d.line((62, 156, 1618, 156), '#91754e', 2)
 diamond(840, 156, 9, gold)
 
 cards = [
     ('ChiKu', '吃苦', '食道  /  普通攻击', gold, '保留，消耗。造成 11 点伤害。', '击杀进补：生命上限 +1。', '精英或首领战另加 1 力量。'),
-    ('SanBuFangCaoGu', '三步芳草蛊', '木道  /  普通技能', leaf, '消耗。回复 3 点生命，回 1 费。', '获得 1 层回春。', '这一费当场返还，下回合还有余力。'),
+    ('SanBuFangCaoGu', '三步芳草蛊', '木道  /  普通技能', leaf, '消耗。抽 1 张牌，回 1 费。', '获得 1 层回春。', '这一费当场返还，下回合还有余力。'),
     ('MuBenGu', '木本蛊', '木道  /  罕见能力', leaf, '获得 2 层木道道痕和 2 层回春。', '木道道痕能增强治疗。', '趁回春还在，用青藤蛊抽牌、挂虚弱。'),
 ]
 for i, (name, title, rarity, tint, line1, line2, tip) in enumerate(cards):

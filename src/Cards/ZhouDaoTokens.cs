@@ -78,7 +78,7 @@ public sealed class ShunXiToken : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 年蛊·虚（似水流年衍生 0 费技能牌，生成 1 张岁影，消耗）。
+/// 年蛊·虚：生成 1 张岁影，并借平炼之意补足本场手中或牌堆里的年蛊。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class NianGuXuToken : ExtensionGuCardBase
@@ -95,6 +95,7 @@ public sealed class NianGuXuToken : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        foreach (var year in Owner.PlayerCombatState!.AllCards.OfType<NianGu>()) year.Replenish();
         var card = CombatState!.CreateCard<SuiYingToken>(Owner);
         await CardPileCmd.AddGeneratedCardToCombat(card, PileType.Hand, Owner);
     }

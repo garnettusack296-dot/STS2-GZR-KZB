@@ -14,12 +14,12 @@ using STS2RitsuLib.Interop.AutoRegistration;
 namespace GZR_KZB.Cards;
 
 /// <summary>
-/// 六转仙蛊（金卡）：年蛊。首次生成 2 张 0 费岁影，此后每次多生成 1 张。
+/// 年蛊随催用而损耗。只改变这张战斗牌的当前储量，不改牌组原牌。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class NianGu : ExtensionGuCardBase
 {
-    private int _timesPlayedInCombat;
+    private const int FullYears = 2;
 
     public override int Rank => 6;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
@@ -27,14 +27,15 @@ public sealed class NianGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new DynamicVar("Count", 2m)
+        new DynamicVar("Count", FullYears)
     ];
 
     public NianGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var count = DynamicVars["Count"].IntValue + _timesPlayedInCombat++;
+        var count = DynamicVars["Count"].IntValue;
+        DynamicVars["Count"].BaseValue = Math.Max(1, count - 1);
         for (var i = 0; i < count; i++)
         {
             var token = CombatState!.CreateCard<SuiYingToken>(Owner);
@@ -48,10 +49,9 @@ public sealed class NianGu : ExtensionGuCardBase
         }
     }
 
-    protected override void OnUpgrade()
-    {
-        // 升级后生成的岁影自动为升级版。
-    }
+    internal void Replenish() => DynamicVars["Count"].BaseValue = FullYears;
+
+    protected override void OnUpgrade() { } // 升级后生成的岁影自动为升级版。
 }
 
 /// <summary>
@@ -136,7 +136,7 @@ public sealed class JiangShanRuGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 六转仙蛊（金卡）：瞬不转。消耗。给予目标 3 层虚弱与 2 层易伤，并使其本回合攻击伤害大幅削弱（模拟定身）。
+/// 短暂定身：只压制下一轮攻击，不改写首领的行动状态机或永久扣力量。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ShunBuZhuan : ExtensionGuCardBase
@@ -150,9 +150,9 @@ public sealed class ShunBuZhuan : ExtensionGuCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, 3m, Owner.Creature, this);
-        await PowerCmd.Apply<VulnerablePower>(choiceContext, cardPlay.Target, 2m, Owner.Creature, this);
-        await PowerCmd.Apply<StrengthPower>(choiceContext, cardPlay.Target, -4m, Owner.Creature, this);
+        await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, 1m, Owner.Creature, this);
+        await PowerCmd.Apply<VulnerablePower>(choiceContext, cardPlay.Target, 1m, Owner.Creature, this);
+        await PowerCmd.Apply<LuDaoStrengthDownPower>(choiceContext, cardPlay.Target, 6m, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
@@ -224,7 +224,7 @@ public sealed class LiLiZaiMu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 七转仙蛊（金卡）：宙锚仙蛊。首次打出落锚记录当前血量；再次打出回溯血量（取较高值）、补 2 牌并获 14(20) 格挡，消耗。
+/// 宙锚只负责标记。持有本体人如故才能回溯人物，不能凭单蛊无限治疗。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ZhouMaoXianGu : ExtensionGuCardBase
@@ -232,7 +232,7 @@ public sealed class ZhouMaoXianGu : ExtensionGuCardBase
     private bool _anchored;
     private int _anchoredHp;
 
-    public override int Rank => 7;
+    public override int Rank => 6;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
@@ -258,10 +258,10 @@ public sealed class ZhouMaoXianGu : ExtensionGuCardBase
             return;
         }
 
-        if (_anchoredHp > Owner.Creature.CurrentHp)
-        {
-            await CreatureCmd.Heal(Owner.Creature, _anchoredHp - Owner.Creature.CurrentHp);
-        }
+        // Match RenRuGu's restoration, not healing amplified by Wood marks. Check before drawing.
+        var hp = Math.Min(_anchoredHp, Owner.Creature.MaxHp);
+        if (hp > Owner.Creature.CurrentHp && PileType.Hand.GetPile(Owner).Cards.Any(c => c is Gu.RenRuGu))
+            await CreatureCmd.SetCurrentHp(Owner.Creature, hp);
 
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await CardPileCmd.Draw(choiceContext, 2m, Owner);
@@ -275,7 +275,7 @@ public sealed class ZhouMaoXianGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 七转仙蛊（金卡）：秋蛊。对全体敌人造成 12(16) 伤；立刻引爆场上所有延迟效果，每引爆 1 个抽 1 牌。
+/// 秋收：兑现之前埋下的延迟效果，按收获数补牌，不额外群攻。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class QiuGu : ExtensionGuCardBase
@@ -283,21 +283,12 @@ public sealed class QiuGu : ExtensionGuCardBase
     public override int Rank => 7;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(12m, ValueProp.Move)
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
 
-    public QiuGu() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
+    public QiuGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, cardPlay)
-            .TargetingAllOpponents(CombatState!)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(choiceContext);
-
         var triggered = await ZhouDaoDelayHelper.AdvanceAllDelaysAsync(
             choiceContext,
             Owner.Creature,
@@ -306,15 +297,12 @@ public sealed class QiuGu : ExtensionGuCardBase
             includeEnemies: true,
             extraMultiplier: IsUpgraded ? 0.25m : 0m);
 
-        if (triggered > 0)
-        {
-            await CardPileCmd.Draw(choiceContext, triggered, Owner);
-        }
+        if (Owner.Creature.IsAlive) await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue + triggered, Owner);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(4m);
+        DynamicVars.Cards.UpgradeValueBy(1m);
     }
 }
 
@@ -411,7 +399,7 @@ public sealed class ChunGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 八转仙蛊（金卡）：夏蛊。对全体敌人造成 20(26) 伤；本回合所有延迟效果威力 +100%（升级额外推进敌方延迟 1 回合）。
+/// 夏耘：先增强延迟效果，再催发己方生机。与夏扇的直接攻伐区分。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class XiaGu : ExtensionGuCardBase
@@ -419,31 +407,20 @@ public sealed class XiaGu : ExtensionGuCardBase
     public override int Rank => 8;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-    [
-        new DamageVar(20m, ValueProp.Move)
-    ];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
 
-    public XiaGu() : base(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
+    public XiaGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
-            .FromCard(this, cardPlay)
-            .TargetingAllOpponents(CombatState!)
-            .WithHitFx("vfx/vfx_attack_slash")
-            .Execute(choiceContext);
-
         await PowerCmd.Apply<ZhouDaoDelayBoostPower>(choiceContext, Owner.Creature, 100m, Owner.Creature, this);
-
-        if (IsUpgraded)
-        {
-            await ZhouDaoDelayHelper.AdvanceAllDelaysAsync(choiceContext, Owner.Creature, 1, includePlayer: false, includeEnemies: true);
-        }
+        foreach (var growth in Owner.Creature.Powers.OfType<ZhouDaoDelayPowerBase>().Where(p => p is ChunYiDelayPower or JiangLiuDelayPower).ToArray())
+            await growth.AdvanceCountdownAsync(choiceContext, 1);
+        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(6m);
+        DynamicVars.Cards.UpgradeValueBy(1m);
     }
 }

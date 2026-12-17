@@ -13,8 +13,8 @@ def check(log, parent=None):
     assert f'({parent}).' in log, f'{parent} did not initialize'
     loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
-    assert f"Processed assembly 'GZR_KZB.{parent}': 238 operation(s), 238 succeeded, 0 failed" in log
-    for kind, expected, suffix in [('card', 165, 'CardPool'), ('relic', 45, 'RelicPool'), ('power', 26, '')]:
+    assert f"Processed assembly 'GZR_KZB.{parent}': 240 operation(s), 240 succeeded, 0 failed" in log
+    for kind, expected, suffix in [('card', 165, 'CardPool'), ('relic', 45, 'RelicPool'), ('power', 28, '')]:
         entries = re.findall(rf'\[GZR_KZB\] \[Content\] Registered {kind}: \w+ \(id=(\w+)\)([^\r\n]*)', log)
         assert len(entries) == expected, f'{parent}: {len(entries)}/{expected} {kind}s registered'
         assert len({key for key, _ in entries}) == expected, f'duplicate {kind} ID'
@@ -22,7 +22,7 @@ def check(log, parent=None):
             assert key.startswith('GZR_KZB_' + kind.upper() + '_'), key
             if suffix:
                 assert pool.strip() == f'-> {parent}{suffix}', (key, pool)
-    print(f'PASS: {parent}: 165 cards, 45 relics, 26 powers, unique expansion IDs and matching pools')
+    print(f'PASS: {parent}: 165 cards, 45 relics, 28 powers, unique expansion IDs and matching pools')
     return parent
 
 

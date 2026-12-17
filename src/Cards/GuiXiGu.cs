@@ -11,14 +11,14 @@ using STS2RitsuLib.Interop.AutoRegistration;
 namespace GZR_KZB.Cards;
 
 /// <summary>
-/// 龟息蛊（五转 · 变化道 · 普通技能 · 1费）
+/// 龟息蛊（四转 · 变化道联动 · 普通技能 · 1费）
 /// 获得 10(14) 点格挡，选择手牌中最多 1 张牌本回合保留，获得 1(2) 层变化道道痕。
-/// （卜卦龟变化五转组件之一）
+/// （卜卦龟变化的游戏合炼材料）
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class GuiXiGu : ExtensionGuCardBase
 {
-    public override int Rank => 5;
+    public override int Rank => 4;
 
     public override bool GainsBlock => true;
 

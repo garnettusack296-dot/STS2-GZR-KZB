@@ -66,8 +66,9 @@ public sealed class TieShouGu() : MetalGu(1, R.Common, 3, true)
 public sealed class TongPiGu() : MetalGu(0, R.Common, 3)
 {
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(5)];
-    protected override Task OnPlay(C c, CardPlay p) => Protect(p);
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(5), PowerVarWithTip<DexterityPower>(1)];
+    protected override async Task OnPlay(C c, CardPlay p) { await Protect(p); await Grant<DexterityPower>(c); }
     protected override void OnUpgrade() => Boost("Block", 3);
 }
 
@@ -97,13 +98,17 @@ public sealed class JinLvYiGu() : MetalGu(2, R.Uncommon, 4)
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class JinLongGu() : MetalGu(2, R.Rare, 4, true)
 {
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(7)];
-    protected override Task OnPlay(C c, CardPlay p) => Strike(c, p, Owner.Creature.Block >= 8 ? 5 : 3);
-    protected override void OnUpgrade() => Boost("Damage", 2);
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(21), new DynamicVar("Bonus", 14)];
+    protected override Task OnPlay(C c, CardPlay p)
+    {
+        var bonus = Owner.Creature.Block >= 8 ? DynamicVars["Bonus"].BaseValue : 0;
+        return DamageCmd.Attack(DynamicVars.Damage.BaseValue + bonus).FromCard(this, p).Targeting(p.Target!).Execute(c);
+    }
+    protected override void OnUpgrade() { Boost("Damage", 6); Boost("Bonus", 4); }
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class JinZhongZhaoGu() : MetalGu(2, R.Uncommon, 5)
+public sealed class JinZhongZhaoGu() : MetalGu(2, R.Uncommon, 4)
 {
     public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain];
@@ -149,11 +154,12 @@ public sealed class JingTieGuGu() : BoneGu(1, R.Common, 4)
 public sealed class GuYiGu() : BoneGu(1, R.Uncommon, 4)
 {
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(10), new CardsVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(6), new CardsVar(2)];
     protected override async Task OnPlay(C c, CardPlay p)
     {
-        await Protect(p);
-        if (Has<GuDaoDaoHenPower>()) await CardPileCmd.Draw(c, DynamicVars.Cards.IntValue, Owner);
+        var bonus = Has<GuDaoDaoHenPower>() ? 4 : 0;
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue + bonus, DynamicVars.Block.Props, p);
+        await CardPileCmd.Draw(c, DynamicVars.Cards.IntValue, Owner);
     }
     protected override void OnUpgrade() => Boost("Block", 3);
 }

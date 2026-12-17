@@ -6,6 +6,7 @@ using GZR_KZB.Powers;
 using GZR_KZB.Relics;
 using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -103,7 +104,7 @@ internal sealed class FoodWoodSmokeCheck(Player player, CombatState combat)
         combat = await CombatSmokeCheck.EnterEncounter<MockEliteEncounter>(run);
         Require(Amount<StrengthPower>() == 1 && Amount<DexterityPower>() == 1 && Owner.MaxHp == start + 4, "Loaded stats or repeated HP");
         await Play<JiuYanJiuChong>();
-        Require(Amount<StrengthPower>() == 3, "Three-meal bonus");
+        Require(Amount<StrengthPower>() == 3 && Amount<EnergyNextTurnPower>() == 1, "Nine Eyes essence and three-meal bonus");
         var a = await ExtraTarget(1);
         var b = await ExtraTarget(1);
         await Play<TunShiTianDi>();
@@ -125,19 +126,23 @@ internal sealed class FoodWoodSmokeCheck(Player player, CombatState combat)
 
     internal async Task Renewal()
     {
+        // Flower Bud can be retained; Play may move surplus cards to Draw before staging a test card.
+        static int Draws() => CombatManager.Instance.History.Entries.OfType<CardDrawnEntry>().Count();
         var hp = Owner.MaxHp - 35;
         await CreatureCmd.SetCurrentHp(Owner, hp);
+        var beforeGrass = Draws();
         await Play<SanBuFangCaoGu>();
-        Require(Owner.CurrentHp == hp + 3 && Energy == 3 && Spring == 1, "Grass instant refund");
+        Require(Owner.CurrentHp == hp && Energy == 3 && Spring == 1 && Draws() == beforeGrass + 1,
+            "Grass must speed up play without directly healing");
         await Play<MuBenGu>();
         Require(Spring == 3 && Amount<MuDaoDaoHenPower>() == 2, "Wood marks or duration");
         await Play<JiaoLeiTuDouGu>();
-        Require(Energy == 2 && Spring == 3, "Thorns refund");
+        Require(Energy == 2 && Spring == 3 && Amount<ThunderMinePower>() == 10, "Mine refund");
         await Play<HuaBaoGu>();
         for (var turn = 1; turn <= 4; turn++)
         {
             await CombatSmokeCheck.NextPlayerTurn(player, combat);
-            var expectedHp = hp + 3 + 3 * Math.Min(turn, 3); // 2 + round(2 * 30%) from the parent.
+            var expectedHp = hp + 3 * Math.Min(turn, 3); // 2 + round(2 * 30%) from the parent.
             GD.Print($"[CombatCheck] renewal {turn}: E={Energy}, HP={Owner.CurrentHp}, expected={expectedHp}, remaining={Spring}");
             Require(Spring == Math.Max(3 - turn, 0) && Owner.CurrentHp == expectedHp &&
                 Energy == (turn == 1 ? 5 : turn <= 3 ? 4 : 3), "Renewal duration, marks, or reset timing");
@@ -154,10 +159,10 @@ internal sealed class FoodWoodSmokeCheck(Player player, CombatState combat)
         Require(Owner.CurrentHp == Owner.MaxHp && Energy == 4 && Spring == 3, "Full HP still grants energy");
         var target = combat.Enemies.Single();
         await CreatureCmd.SetCurrentHp(target, 28);
-        var hand = PileType.Hand.GetPile(player);
-        var held = hand.Cards.Count;
+        var beforeVine = Draws();
         await Play<QingTengGu>(target);
-        Require(hand.Cards.Count == held + 1 && target.CurrentHp == 18 && target.HasPower<WeakPower>(), "Spring vine draw/Weak");
+        Require(Draws() == beforeVine + 1 && target.CurrentHp == 18 && target.HasPower<WeakPower>(),
+            $"Spring vine: draws={Draws() - beforeVine}, target HP={target.CurrentHp}, Weak={target.HasPower<WeakPower>()}");
         var maximum = Owner.MaxHp;
         await Play<ChiKui>(target);
         Require(target.IsDead && Ledger.Meals == 1 && Owner.MaxHp == maximum + 1, "First meal on final enemy");

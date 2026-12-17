@@ -207,21 +207,11 @@ public sealed class KeHenDelayPower : ZhouDaoDelayPowerBase
 [RegisterPower]
 public sealed class YueShiDelayPower : ZhouDaoDelayPowerBase
 {
-    public decimal StoredDamage { get; set; } = 10m;
     public override PowerType Type => PowerType.Debuff;
     public override bool IsEnemyDelay => true;
 
-    protected override async Task TriggerEffectAsync(PlayerChoiceContext choiceContext, decimal extraMultiplier)
-    {
-        var player = Caster;
-        var mult = ZhouDaoDelayHelper.GetDelayMultiplier(player, extraMultiplier);
-        var dmg = Math.Max(1m, Math.Floor(StoredDamage * mult));
-        await CreatureCmd.Damage(choiceContext, Owner, dmg, ValueProp.Unpowered, player ?? Owner);
-        if (Owner.IsAlive)
-        {
-            await PowerCmd.Apply<VulnerablePower>(choiceContext, Owner, 2m, player, null);
-        }
-    }
+    protected override Task TriggerEffectAsync(PlayerChoiceContext choiceContext, decimal extraMultiplier) =>
+        PowerCmd.Apply<VulnerablePower>(choiceContext, Owner, 2m, Caster, null);
 }
 
 [RegisterPower]
@@ -236,10 +226,6 @@ public sealed class JiangLiuDelayPower : ZhouDaoDelayPowerBase
         var mult = ZhouDaoDelayHelper.GetDelayMultiplier(Owner, extraMultiplier);
         var block = Math.Max(1m, Math.Floor(StoredBlock * mult));
         await CreatureCmd.GainBlock(Owner, block, ValueProp.Unpowered, null);
-        if (Owner.Player != null)
-        {
-            await CardPileCmd.Draw(choiceContext, 1m, Owner.Player);
-        }
     }
 }
 

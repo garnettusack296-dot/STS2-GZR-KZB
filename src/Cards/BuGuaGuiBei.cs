@@ -11,7 +11,7 @@ namespace GZR_KZB.Cards;
 /// <summary>
 /// 卜卦龟背（七转 · 变化道 · 罕见技能 · 2费）
 /// 获得 21(26) 点格挡，获得 2(3) 层变化道道痕。
-/// 立即将你当前的变化道道痕转化为临时智道道痕，结算遵循所选本体。
+/// 单用护背，配合龟类组件才模拟整龟变化、转化临时智道道痕。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class BuGuaGuiBei : ExtensionGuCardBase
@@ -36,6 +36,7 @@ public sealed class BuGuaGuiBei : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        var paired = PileType.Hand.GetPile(Owner).Cards.Any(c => c is GuiXiGu or LingJiaGu);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue, DynamicVars.Block.Props, cardPlay);
 
         await PowerCmd.Apply<BianHuaDaoDaoHenPower>(
@@ -45,7 +46,7 @@ public sealed class BuGuaGuiBei : ExtensionGuCardBase
             Owner.Creature,
             this);
 
-        await DaoHenRestoration.ConvertAll<ConvertedWisdom>(choiceContext, this);
+        if (paired) await DaoHenRestoration.ConvertAll<ConvertedWisdom>(choiceContext, this);
     }
 
     protected override void OnUpgrade()

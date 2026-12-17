@@ -38,7 +38,7 @@ def check(table,key):
 
 files = {'Cards/PathVitalCards':11,'Cards/ChiTieSheLiGu':1,'Shazhao/PathFinishers':12,
          'Relics/PathHeirlooms':12,'Recipes/PathRecipes':12,'Powers/LinkedLuckPower':1,
-         'Relics/ShiDaoDiYun':1,'Powers/HuiChunPower':1}
+         'Relics/ShiDaoDiYun':1,'Powers/HuiChunPower':1,'Powers/SingleTriggerPowers':2}
 hashes=set()
 for path,count in files.items():
     text=(root/'src'/(path+'.cs')).read_text('utf-8-sig')
@@ -67,4 +67,4 @@ sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') i
 powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower'})
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
-else: print('PASS: 51 models, 78 images, bilingual text and 24 ingredient prompts')
+else: print('PASS: 53 models, 82 images, bilingual text and 24 ingredient prompts')

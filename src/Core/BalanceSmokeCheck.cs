@@ -169,7 +169,7 @@ internal static class BalanceSmokeCheck
             Compare(burst, mixed, "Mixed burst");
             var dragon = await Turn("Golden Dragon", plus, C<JinGangGu>(), C<JinLongGu>());
             var hill = await Turn("Giant Hill", plus, C<ShaKengGu>(), C<ShanQiuJuKuiGu>(), C<PanShiGu>());
-            Require(dragon.Damage == (plus ? 45 : 35) && dragon.Block >= 8, "Dragon: five hits");
+            Require(dragon.Damage == (plus ? 45 : 35) && dragon.Block >= 8, "Dragon: fortified charge");
             Require(hill.Damage == (plus ? 34 : 28) && hill.Draw == 1, "Hill: two hits and draw");
             var year = await Turn("Year", plus, C<NianGu>(), C<SuiYingToken>(), C<SuiYingToken>());
             Require(year.Damage == (plus ? 22 : 16) && state.Hand.Cards.All(c => c is not SuiYingToken), "First Year Gu");
@@ -199,11 +199,12 @@ internal static class BalanceSmokeCheck
         var bone = await Turn("Bone", false, C<GuRouTuanYuanGu>(), C<GuYiGu>(), C<SongGuGu>());
         Require(bone is { Block: 22, Draw: 2 }, "Bone defense");
         var light = await Turn("Light", false, C<GuangYuanGu>(), C<GuangHongGu>(), C<BaoYueGuangWangGu>(), C<Gu.YueGuangGu>());
-        Require(light is { Damage: 39, Block: 6, Draw: 3 }, "Light discount and Shine");
+        // Rainbow Light no longer spends Shine. Moon King hits for 28, Moonlight for 7.
+        Require(light is { Damage: 35, Block: 9, Draw: 4 }, "Light discount, mobility and Shine");
         var wood = await Turn("Wood", false, C<CaoMuJieBingGu>(), C<QingTengGu>());
         Require(wood.Damage == 34, "Wood extra hit");
         var food = await Turn("Food", false, C<QiXiangJiuChong>(), C<JiuNangHuaGu>(), C<ChiKui>(), C<FanDaiCaoGu>());
-        Require(food is { Damage: 27, Block: 9, EnergyLeft: 1 }, "Food vigor");
+        Require(food is { Damage: 22, Block: 9, Draw: 2, EnergyLeft: 1 }, "Food supplies and stacked vigor");
         var theft = await Turn("Theft", false, C<JianMianBuXiangShi>(), C<QieXiGu>(), C<WuXiangShou>());
         Require(theft is { Damage: 32, EnergyLeft: 1 }, "Theft refund");
         var luck = await Turn("Luck", false, C<HongYunGu>(), C<LianYunGu>(), C<DuanYunGu>());

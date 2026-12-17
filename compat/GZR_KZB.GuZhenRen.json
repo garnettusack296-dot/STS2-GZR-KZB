@@ -3,13 +3,13 @@
   "name": "蛊真人扩展包 · 原版适配（自动）",
   "author": "随缘",
   "description": "扩展包自带组件，保持勾选即可。仅在单独启用原版 GuZhenRen 时生效。",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "min_game_version": "0.114.0",
   "has_pck": false,
   "has_dll": true,
   "affects_gameplay": true,
   "dependencies": [
-    { "id": "GZR_KZB", "min_version": "0.7.0" },
+    { "id": "GZR_KZB", "min_version": "0.8.0" },
     { "id": "GuZhenRen", "min_version": "0.8.2" }
   ]
 }

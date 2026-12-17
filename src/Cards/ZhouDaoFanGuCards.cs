@@ -54,7 +54,7 @@ public sealed class KeGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 四转凡蛊：月蛊（普通，技能）。给目标 2(3) 虚弱；埋下月蚀：2 回合后造成 10(14) 伤并挂 2 易伤。
+/// 月蛊：减缓时流，配合年蛊可进一步推迟自身反噬。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class YueGu : ExtensionGuCardBase
@@ -64,8 +64,7 @@ public sealed class YueGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new PowerVar<WeakPower>(2m),
-        new DynamicVar("DelayDamage", 10m)
+        new PowerVar<WeakPower>(2m)
     ];
 
     public YueGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.AnyEnemy) { }
@@ -73,17 +72,18 @@ public sealed class YueGu : ExtensionGuCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
+        var turnsAdded = PileType.Hand.GetPile(Owner).Cards.Any(c => c is NianGu or NianGuXuToken) ? 2 : 1;
+        foreach (var backlash in Owner.Creature.Powers.OfType<HouHuanSelfDelayPower>().ToArray())
+            await PowerCmd.ModifyAmount(choiceContext, backlash, turnsAdded, Owner.Creature, this);
         await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
 
         var turns = ZhouDaoDelayHelper.GetEffectiveDelayTurns(Owner.Creature, true, 2);
-        var delay = await PowerCmd.Apply<YueShiDelayPower>(choiceContext, cardPlay.Target, turns, Owner.Creature, this);
-        if (delay != null) delay.StoredDamage = DynamicVars["DelayDamage"].BaseValue;
+        await PowerCmd.Apply<YueShiDelayPower>(choiceContext, cardPlay.Target, turns, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars["WeakPower"].UpgradeValueBy(1m);
-        DynamicVars["DelayDamage"].UpgradeValueBy(4m);
     }
 }
 
@@ -135,7 +135,7 @@ public sealed class HuiSuGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 五转凡蛊：山如故（普通，技能）。获 10(13) 格挡；若生命未满，额外获 6(9) 格挡。
+/// 山如故：抹去新筑的防线，恢复己方防御。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ShanRuGu : ExtensionGuCardBase
@@ -147,29 +147,28 @@ public sealed class ShanRuGu : ExtensionGuCardBase
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
         new BlockVar(10m, ValueProp.Move),
-        new DynamicVar("ExtraBlock", 6m)
+        new DynamicVar("RemoveBlock", 6m)
     ];
 
-    public ShanRuGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public ShanRuGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.AnyEnemy) { }
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        var enemy = cardPlay.Target!;
+        if (enemy.Block > 0)
+            await CreatureCmd.LoseBlock(choiceContext, enemy, Math.Min(enemy.Block, DynamicVars["RemoveBlock"].IntValue), Owner.Creature);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        if (Owner.Creature.CurrentHp < Owner.Creature.MaxHp)
-        {
-            await CreatureCmd.GainBlock(Owner.Creature, DynamicVars["ExtraBlock"].BaseValue, ValueProp.Move, cardPlay);
-        }
     }
 
     protected override void OnUpgrade()
     {
         DynamicVars.Block.UpgradeValueBy(3m);
-        DynamicVars["ExtraBlock"].UpgradeValueBy(3m);
+        DynamicVars["RemoveBlock"].UpgradeValueBy(3m);
     }
 }
 
 /// <summary>
-/// 五转凡蛊：江如故（罕见，技能）。获 8(10) 格挡；给自己埋下江流：1 回合后获 10(14) 格挡并抽 1 牌。
+/// 江如故：江流续防，元泉复流在下回合能量重置后结算。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class JiangRuGu : ExtensionGuCardBase
@@ -192,6 +191,7 @@ public sealed class JiangRuGu : ExtensionGuCardBase
         var turns = ZhouDaoDelayHelper.GetEffectiveDelayTurns(Owner.Creature, false, 1);
         var delay = await PowerCmd.Apply<JiangLiuDelayPower>(choiceContext, Owner.Creature, turns, Owner.Creature, this);
         if (delay != null) delay.StoredBlock = DynamicVars["DelayBlock"].BaseValue;
+        await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
@@ -202,12 +202,13 @@ public sealed class JiangRuGu : ExtensionGuCardBase
 }
 
 /// <summary>
-/// 五转凡蛊：三更蛊（罕见，0费技能）。失去 3 生命；获 2 能量、抽 1(2) 牌，所有延迟倒计时 -1 回合。
+/// 三更蛊一次性催快自身时光，付出寿元代价，不加速敌方倒计时。
 /// </summary>
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class SanGengGu : ExtensionGuCardBase
 {
     public override int Rank => 5;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhouDao];
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
@@ -221,9 +222,10 @@ public sealed class SanGengGu : ExtensionGuCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.Damage(choiceContext, Owner.Creature, 3m, ValueProp.Unblockable | ValueProp.Unpowered, this, cardPlay);
+        if (!Owner.Creature.IsAlive) return;
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        await ZhouDaoDelayHelper.AdvanceAllDelaysAsync(choiceContext, Owner.Creature, 1);
+        await ZhouDaoDelayHelper.AdvanceAllDelaysAsync(choiceContext, Owner.Creature, 2, includeEnemies: false);
     }
 
     protected override void OnUpgrade()

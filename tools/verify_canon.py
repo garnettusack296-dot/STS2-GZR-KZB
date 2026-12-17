@@ -37,6 +37,7 @@ def rank_of(base, body):
     return re.sub(r'IsUpgraded \? (\d+) : (\d+)', r'\2→\1', rank)
 
 seen = set()
+audited = set()
 source = read(root / 'src/Cards/ExtensionGuCardBase.cs')
 for path in (root / 'src').rglob('*.cs'):
     for body in read(path).split('[RegisterCard(')[1:]:
@@ -46,6 +47,8 @@ for path in (root / 'src').rglob('*.cs'):
         assert stem not in seen, stem
         seen.add(stem)
         title = zh[stem + '.title']
+        if base != 'ExtensionShaZhaoCardBase':
+            audited.add(title)
         desc = zh[stem + '.description']
         assert title and desc and title in review, title
         assert (stem + '.title' in en) == (stem + '.description' in en), title
@@ -62,6 +65,17 @@ for path in (root / 'src').rglob('*.cs'):
             assert 'base.AdditionalHoverTips' in body, title
 assert set(zh) == {stem + suffix for stem in seen for suffix in ('.title', '.description')}
 assert len(review) == len(seen) == len({zh[s + '.title'] for s in seen})
+entries = []
+for line in read(root / 'docs/蛊虫原著对照.md').splitlines():
+    if not line.startswith('|') or line.startswith(('|牌名|', '|---|')): continue
+    title, evidence, source, old, result = line.strip('|').split('|')
+    assert evidence in ('原文明示', '仅见用例', '未核实'), title
+    assert source and old and result and '建议' not in result, title
+    if evidence != '未核实':
+        assert re.search(r'\[[^\]]+\]\(https://[^\s)]+\)', source), title
+    entries.append((title, evidence))
+assert unique(entries).keys() == audited, 'Source audit mismatches registered cards'
+print(f'PASS: {len(entries)} non-recipe cards with source or explicit uncertainty')
 zh_tips, en_tips = (table(lang, 'card_keywords') for lang in ['zhs', 'eng'])
 assert set(zh_tips) == set(en_tips)
 assert {k for k in zh_tips if k.startswith('GU_ZHEN_REN_')} == {

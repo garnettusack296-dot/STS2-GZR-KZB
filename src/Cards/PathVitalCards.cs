@@ -137,21 +137,23 @@ public sealed class DianJinGu() : PathVitalGu(1, CardType.Attack)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.JinDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(12m, ValueProp.Move), new PowerVar<JinDaoDaoHenPower>(1m), new PowerVar<WeakPower>(1m)];
+        [new DamageVar(12m, ValueProp.Move), new PowerVar<JinDaoDaoHenPower>(1m), new DynamicVar("Gild", 5)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await Give<JinDaoDaoHenPower>(context);
         await Hit(context, play);
-        if (play.Target is { IsAlive: true } enemy)
-            await PowerCmd.Apply<WeakPower>(context, enemy, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
+        // 金化只作低血补刀，走正常伤害钩子，不强杀多阶段首领，也不凭空发钱。
+        var limit = DynamicVars["Gild"].IntValue;
+        if (play.Target is { IsAlive: true } enemy && enemy.CurrentHp <= limit)
+            await CreatureCmd.Damage(context, enemy, limit, ValueProp.Unblockable | ValueProp.Unpowered, this, play);
     }
 
     protected override void Grow(int rank)
     {
         SetValue("Damage", rank + 11);
         SetPower<JinDaoDaoHenPower>(1 + rank / 2);
-        SetPower<WeakPower>(rank >= 9 ? 3 : rank >= 5 ? 2 : 1);
+        SetValue("Gild", rank + 4);
     }
 }
 
@@ -233,19 +235,22 @@ public sealed class DiLiGu() : PathVitalGu(1)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     public override bool GainsBlock => true;
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromPower<HuiChunPower>()];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<TuDaoDaoHenPower>(1m), new BlockVar(10m, ValueProp.Move), new PowerVar<JiTuPower>(5m)];
+        [new PowerVar<TuDaoDaoHenPower>(1m), new BlockVar(8m, ValueProp.Move), new PowerVar<JiTuPower>(5m)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        var planted = PileType.Hand.GetPile(Owner).Cards.Any(c => GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.MuDao));
         await Give<TuDaoDaoHenPower>(context);
         await Guard(play);
         await Give<JiTuPower>(context);
+        if (planted) await PowerCmd.Apply<HuiChunPower>(context, Owner.Creature, 1, Owner.Creature, this);
     }
 
     protected override void Grow(int rank)
     {
-        SetValue("Block", rank + 9);
+        SetValue("Block", rank + 7);
         SetPower<TuDaoDaoHenPower>(rank >= 9 ? 3 : rank >= 5 ? 2 : 1);
         SetPower<JiTuPower>(rank + 4);
     }

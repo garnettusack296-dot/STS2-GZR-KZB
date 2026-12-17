@@ -1,10 +1,13 @@
 using GZR_KZB.Assets;
+using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Cards.DynamicVars;
 using STS2RitsuLib.Scaffolding.Content;
 
@@ -27,16 +30,14 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
                 yield return CanonTips.Tip("NOURISH");
             if (this is CaoRenGu or JiaoLeiTuDouGu or DouShuaiHua or CaoMuJieBingGu or QingTengGu)
                 yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
+            if (this is LianYunGu or DuanYunGu) yield return HoverTipFactory.FromPower<Powers.LinkedLuckPower>();
             if (this is FengDun or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.
             var original = this is KillingGu or NianShouLinGu or NianShouTongGu;
             var adapted = original || this is LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
-                or QingTengGu or SanBuFangCaoGu or MuBenGu or ChaGu or JiuNangHuaGu or JinXiuShiHeGu or FanDaiCaoGu
-                or JinZhongZhaoGu or YuGuGu or DuanYunGu or HengGu or XiaoGu
-                or JiaoZhuaGu or JiaoJingGu or JiaoJiaoGu or GuiXiGu or LingJiaGu
-                or KeGu or YueGu or HuiSuGu or ShanRuGu or JiangRuGu or SanGengGu
-                or LiLiZaiMu or ZhouMaoXianGu;
+                or QingTengGu or SanBuFangCaoGu or MuBenGu or ChaGu
+                or YuGuGu or DuanYunGu or HengGu or LingJiaGu or KeGu or YueGu or LiLiZaiMu;
             var tips = base.AdditionalHoverTips;
             foreach (var tip in adapted ? CanonTips.AdaptedRank(tips, Rank, original) : tips) yield return tip;
         }
@@ -53,6 +54,19 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
         bool upgrades = true)
         : base(energyCost, cardType, rarity, targetType, upgrades)
     {
+    }
+
+    // Match the real loss, including partial blocks; a failed theft cannot create Block.
+    protected async Task<int> StealBlock(PlayerChoiceContext context, CardPlay play)
+    {
+        var target = play.Target!;
+        var before = target.Block;
+        var cap = Math.Min(before, DynamicVars["Steal"].IntValue);
+        if (cap <= 0) return 0;
+        await CreatureCmd.LoseBlock(context, target, cap, Owner.Creature);
+        var stolen = Math.Clamp(before - target.Block, 0, cap);
+        if (stolen > 0) await CreatureCmd.GainBlock(Owner.Creature, stolen, ValueProp.Unpowered, play);
+        return stolen;
     }
 
     protected static PowerVar<TPower> PowerVarWithTip<TPower>(decimal amount)

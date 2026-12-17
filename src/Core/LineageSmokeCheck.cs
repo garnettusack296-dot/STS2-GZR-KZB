@@ -155,6 +155,8 @@ internal static class LineageSmokeCheck
         }
         Require(ModelDb.Power<LinkedLuckPower>().Icon != null, "Linked Luck icon");
         Require(ModelDb.Power<HuiChunPower>().Icon != null, "Renewal icon");
+        Require(ModelDb.Power<MutationBitePower>().Icon != null && ModelDb.Power<ThunderMinePower>().Icon != null,
+            "Mutation and Thunder Mine icons");
         var spring = new LocString("powers", ModelDb.Power<HuiChunPower>().Id.Entry + ".title").GetFormattedText();
         var feast = new LocString("card_keywords", "GZR_KZB_CANON_NOURISH.title").GetFormattedText();
         foreach (var card in expansion.Where(c => c is ChiKu or ChiKui or ChiJi or TunShiTianDi or MuBenGu
