@@ -151,9 +151,10 @@ def run(args):
     dest=OUT/version
     dest.mkdir(exist_ok=True)
     if args.all and not all((dest/(name+'.png')).is_file() for name in PILOT): sys.exit('Run --pilot and inspect results first.')
-    todo=[n for n in (PILOT if args.pilot else rows) if not (dest/(n+'.png')).exists()]
+    completed={n for n in rows if (dest/(n+'.png')).exists()}
+    todo=[n for n in (PILOT if args.pilot else rows) if n not in completed]
     count=sum(not (dest/(n+'.original')).exists() for n in todo)
-    print(f'当前已完成 {len(rows)-sum(not (dest/(n+".png")).exists() for n in rows)}/91，本次需请求 {count} 张。',flush=True)
+    print(f'本批已完成 {len(completed)}/{len(rows)} 张，本次待处理 {len(todo)} 张（复用原图 {len(todo)-count} 张，需付费请求 {count} 张）。',flush=True)
     key=os.getenv('ZHINIU_API_KEY')
     if count and not key and args.interactive and sys.stdin.isatty():
         print('仅发送到 '+endpoint+'，模型 '+model+'。会产生费用。')
