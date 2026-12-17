@@ -1,7 +1,9 @@
-using MegaCrit.Sts2.Core.CardSelection;
+using GZR_KZB.Cards;
+using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -68,23 +70,19 @@ public sealed class ImmortalGhostHand() : ExtensionShaZhaoCardBase(1, CardType.S
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class TunShiTianDi() : ExtensionShaZhaoCardBase(1, CardType.Skill, TargetType.Self, true)
+public sealed class TunShiTianDi() : ExtensionShaZhaoCardBase(2, CardType.Attack, TargetType.AllEnemies, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(4), new EnergyVar(2), PowerVarWithTip<ShiDaoDaoHenPower>(2)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, CanonTips.Tip("NOURISH")];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new DamageVar(24, ValueProp.Move), new MaxHpVar(3), PowerVarWithTip<ShiDaoDaoHenPower>(2)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var prefs = new CardSelectorPrefs(CardSelectorPrefs.ExhaustSelectionPrompt, 1);
-        var food = (await CardSelectCmd.FromHand(context, Owner, prefs, null, this)).FirstOrDefault();
-        if (food is null) return;
-        await CardCmd.Exhaust(context, food);
-        if (food.Pile?.Type != PileType.Exhaust) return;
         await PowerCmd.Apply<ShiDaoDaoHenPower>(context, Owner.Creature, DynamicVars["ShiDaoDaoHenPower"].BaseValue, Owner.Creature, this);
-        await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
-        await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue, Owner);
+        await Nourishment.Strike(context, play, Harvest.Both);
     }
-    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(8);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -153,10 +151,13 @@ public sealed class GuMuQiuLong() : ExtensionShaZhaoCardBase(2, CardType.Skill, 
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(25, ValueProp.Move), new PowerVar<WeakPower>(2)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new BlockVar(25, ValueProp.Move), new PowerVar<WeakPower>(2), PowerVarWithTip<HuiChunPower>(2)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
+        await PowerCmd.Apply<HuiChunPower>(context, Owner.Creature, DynamicVars["HuiChunPower"].BaseValue, Owner.Creature, this);
         foreach (var target in CombatState!.HittableEnemies.ToArray())
             await PowerCmd.Apply<WeakPower>(context, target, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
     }

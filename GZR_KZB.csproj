@@ -14,7 +14,7 @@
     <AssemblyName>GZR_KZB</AssemblyName>
     <RootNamespace>GZR_KZB</RootNamespace>
     <ModId>GZR_KZB</ModId>
-    <Version>0.6.1</Version>
+    <Version>0.7.0</Version>
 
     <!-- Local STS2 & Steam Workshop paths (single source of truth) -->
     <Sts2Dir Condition="'$(Sts2Dir)' == ''">D:\steam\steamapps\common\Slay the Spire 2</Sts2Dir>

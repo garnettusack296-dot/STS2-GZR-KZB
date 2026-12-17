@@ -1,5 +1,6 @@
 param(
     [switch]$Combat,
+    [ValidateSet('feast','renewal','exhaust','marks','all','balance')][string[]]$CombatOnly,
     [string]$Game='D:\steam\steamapps\common\Slay the Spire 2',
     [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
     [string]$Python='python'
@@ -81,7 +82,7 @@ try {
     foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
         $id=if ($parent -eq 'MyGuZhenRen') { '3841944180' } else { '3781723792' }
         Copy-Item -LiteralPath "$Workshop\$id" -Destination "$stage\mods\$id" -Recurse
-        Test-Load $parent -First -Only
+        if (!$CombatOnly) { Test-Load $parent -First -Only }
         if ($parent -eq 'MyGuZhenRen') {
             $copy=(Resolve-Path -LiteralPath "$stage\mods\3841944180").Path
             if ($copy -ne "$stage\mods\3841944180") { throw 'Unexpected test path' }
@@ -91,14 +92,16 @@ try {
     $copy=(Resolve-Path -LiteralPath "$stage\3841944180").Path
     if ($copy -ne "$stage\3841944180") { throw 'Unexpected test path' }
     Move-Item -LiteralPath $copy -Destination "$stage\mods\3841944180"
-    if ($Combat) {
+    if ($Combat -or $CombatOnly) {
         try {
             Build-Expansion -WithTests
+            $filters=if ($CombatOnly) { $CombatOnly } else { 'feast','renewal','exhaust','marks','all','balance' }
             foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
-                foreach ($filter in 'exhaust','marks','all','balance') { Test-Load $parent -First -Filter $filter }
+                foreach ($filter in $filters) { Test-Load $parent -First -Filter $filter }
             }
         } finally { Build-Expansion }
     }
+    if ($CombatOnly) { return }
     $names=& $Python -X utf8 -B tools/verify_paths.py --names --deployed $dest
     if ($LASTEXITCODE -or !$names) { throw 'Missing card assets' }
     $powers=& $Python -X utf8 -B tools/verify_lineages.py --powers --deployed $dest

@@ -27,6 +27,8 @@
   "GZR_KZB_CANON_GOLD.description": "点金蛊是五转金道蛊虫。阶数只表示本命成长。",
   "GZR_KZB_CANON_KIN.description": "骨肉团圆蛊是三转双修蛊虫。阶数只表示本命成长。",
   "GZR_KZB_CANON_TECHNIQUE.title": "杀招 · 改编",
+  "GZR_KZB_CANON_NOURISH.title": "进补 · 每战一次",
+  "GZR_KZB_CANON_NOURISH.description": "用标有击杀进补的牌直接击杀主要敌人，累积本局底蕴。随从不算，所有牌共享次数。\n生命上限立即增加。精英和首领战所得力量、敏捷从下场战斗起生效，各最多3点。",
   "GZR_KZB_CANON_TECHNIQUE.description": "取材于杀招，并非一只独立的蛊虫。",
   "GU_ZHEN_REN_KEYWORD_ZHOU_DAO.description": "光阴长河滚滚向前，纵使仙尊亦难逆流。"
 }

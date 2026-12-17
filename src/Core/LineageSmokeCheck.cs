@@ -55,7 +55,7 @@ internal static class LineageSmokeCheck
     {
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
-        Require(expansion.Length == 162, "extension cards: " + expansion.Length);
+        Require(expansion.Length == 165, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
         {
             var copy = model.ToMutable();
@@ -66,7 +66,7 @@ internal static class LineageSmokeCheck
             var upgraded = Upgrade(model).GetDescriptionForPile(PileType.None);
             Require(!string.IsNullOrWhiteSpace(upgraded) && !upgraded.Contains('{'), "upgrade " + model.Id);
         }
-        Entry.Logger.Info("[Lineage] 162 extension cards loaded with portraits and formatted text.");
+        Entry.Logger.Info($"[Lineage] {expansion.Length} extension cards loaded with portraits and formatted text.");
         var vitals = cards.OfType<PathVitalGu>().ToArray();
         var heirlooms = ModelDb.AllRelics.OfType<PathHeirloom>().ToArray();
         Require(vitals.Length == 11 && heirlooms.Select(r => r.PathTag).Distinct().Count() == 12, "missing lineages");
@@ -144,13 +144,33 @@ internal static class LineageSmokeCheck
                 "recipe constraints " + recipe.Id.Entry);
         }
         Entry.Logger.Info("[Lineage] 12 recipes and moves passed; 28 extension recipes in workshop pool.");
-        foreach (var relic in heirlooms.Cast<RelicModel>().Concat(added))
+        var foundation = ModelDb.Relic<ShiDaoDiYun>();
+        Require(foundation.Rarity == MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Event && !foundation.IsAllowedInShops,
+            "Food Path Foundation must not be a normal drop");
+        foreach (var relic in heirlooms.Cast<RelicModel>().Concat(added).Append(foundation))
         {
             var text = relic.DynamicDescription.GetFormattedText();
             Require(!string.IsNullOrEmpty(relic.Title.GetFormattedText()) && !string.IsNullOrEmpty(text) && !text.Contains('{') &&
                 relic.Icon.GetWidth()==128 && relic.IconOutline.GetWidth()==128, "relic " + relic.Id.Entry);
         }
         Require(ModelDb.Power<LinkedLuckPower>().Icon != null, "Linked Luck icon");
+        Require(ModelDb.Power<HuiChunPower>().Icon != null, "Renewal icon");
+        var spring = new LocString("powers", ModelDb.Power<HuiChunPower>().Id.Entry + ".title").GetFormattedText();
+        var feast = new LocString("card_keywords", "GZR_KZB_CANON_NOURISH.title").GetFormattedText();
+        foreach (var card in expansion.Where(c => c is ChiKu or ChiKui or ChiJi or TunShiTianDi or MuBenGu
+                     or SanBuFangCaoGu or QingTengGu or TianYuanBaoHuangLian or GuMuQiuLong))
+        {
+            var expected = card is ChiKu or ChiKui or ChiJi or TunShiTianDi ? feast : spring;
+            var tips = card.ToMutable().HoverTips.OfType<HoverTip>();
+            Require(tips.Any(t => t.Title == expected && !string.IsNullOrWhiteSpace(t.Description) && !t.Description.Contains('{')),
+                $"missing {expected} tooltip on {card.Id}");
+        }
+        foreach (var card in new CardModel[] { ModelDb.Card<ChiKu>(), ModelDb.Card<SanBuFangCaoGu>(), ModelDb.Card<MuBenGu>() })
+        {
+            var recipe = card is ChiKu ? ModelDb.Relic<RecipeTunShiTianDi>().Ingredients : ModelDb.Relic<RecipeGuMuQiuLong>().Ingredients;
+            Require(MainDaoResonanceSystem.IsStandardDroppableCard(card) && !recipe[1].Matches(card) &&
+                recipe[1].Matches(Upgrade(card)), "reward and refinement " + card.Id);
+        }
         var powers = System.Environment.GetEnvironmentVariable("GZR_KZB_CHECK_POWERS");
         if (!string.IsNullOrWhiteSpace(powers))
         {
@@ -159,7 +179,7 @@ internal static class LineageSmokeCheck
             Require(missing.Length == 0, "Unregistered power targets: " + string.Join(",", missing));
             Entry.Logger.Info($"[Lineage] {powers.Split(',').Length} concrete power targets passed.");
         }
-        Entry.Logger.Info("[Lineage] 24 relics and linked luck passed.");
+        Entry.Logger.Info("[Lineage] 25 relics, linked luck and renewal passed.");
         foreach (var tag in tags)
         {
             var eligible = MainDaoResonanceSystem.WithHeirlooms(_ => true, [tag]);

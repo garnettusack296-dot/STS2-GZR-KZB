@@ -232,6 +232,25 @@ internal static class CombatSmokeCheck
         GD.Print($"[CombatCheck] {ParentMod.Id} draft: {string.Join(',', choices.Select(c => c.Id.Entry))}");
     }
 
+    internal static async Task NextPlayerTurn(Player player, CombatState combat)
+    {
+        var manager = CombatManager.Instance;
+        var round = combat.RoundNumber;
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnTurn(CombatState state)
+        {
+            if (state == combat && state.CurrentSide == CombatSide.Player && state.RoundNumber == round + 1)
+                started.TrySetResult();
+        }
+        manager.TurnStarted += OnTurn;
+        try
+        {
+            manager.SetReadyToEndTurn(player, false);
+            await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+        finally { manager.TurnStarted -= OnTurn; }
+    }
+
     private static async Task CheckDaoHen(Player player, CombatState combat, string filter)
     {
         var context = new ThrowingPlayerChoiceContext();
@@ -252,24 +271,7 @@ internal static class CombatSmokeCheck
             await CardPileCmd.Add(card, PileType.Hand, skipVisuals: true);
             await card.OnPlayWrapper(context, null, false, default, true).WaitAsync(TimeSpan.FromSeconds(3));
         }
-        async Task NextTurn()
-        {
-            var manager = CombatManager.Instance;
-            var round = combat.RoundNumber;
-            var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            void OnTurn(CombatState state)
-            {
-                if (state == combat && state.CurrentSide == CombatSide.Player && state.RoundNumber == round + 1)
-                    started.TrySetResult();
-            }
-            manager.TurnStarted += OnTurn;
-            try
-            {
-                manager.SetReadyToEndTurn(player, false);
-                await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
-            }
-            finally { manager.TurnStarted -= OnTurn; }
-        }
+        Task NextTurn() => NextPlayerTurn(player, combat);
 
         if (filter == "wood")
         {
@@ -380,6 +382,17 @@ internal static class CombatSmokeCheck
 #endif
     }
 
+    internal static async Task<CombatState> EnterEncounter<T>(RunState run) where T : EncounterModel
+    {
+        var room = new CombatRoom(ModelDb.Encounter<T>().ToMutable(), run);
+        await RunManager.Instance.EnterRoom(room).WaitAsync(TimeSpan.FromSeconds(4));
+        for (var i = 0; i < 80 && (!CombatManager.Instance.IsInProgress || CombatManager.Instance.PlayerActionsDisabled); i++)
+            await Task.Delay(25);
+        if (!CombatManager.Instance.IsInProgress || CombatManager.Instance.PlayerActionsDisabled)
+            throw new InvalidOperationException("Combat did not start: " + typeof(T).Name);
+        return room.CombatState;
+    }
+
     private static async Task Check(string filter)
     {
         GD.Print("[CombatCheck] player");
@@ -390,13 +403,16 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] set up");
         manager.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
         GD.Print("[CombatCheck] room");
-        var room = new CombatRoom(ModelDb.Encounter<MockMonsterEncounter>().ToMutable(), run);
-        await manager.EnterRoom(room).WaitAsync(TimeSpan.FromSeconds(4));
-        var combat = room.CombatState;
-        for (var i = 0; i < 80 && (!CombatManager.Instance.IsInProgress || CombatManager.Instance.PlayerActionsDisabled); i++)
-            await Task.Delay(25);
+        var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
-        if (!CombatManager.Instance.IsInProgress) throw new InvalidOperationException("No combat");
+        if (filter is "feast" or "renewal")
+        {
+            var check = new FoodWoodSmokeCheck(player, combat);
+            if (filter == "feast") await check.Feast(run);
+            else await check.Renewal();
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "exhaust")
         {
             CheckOpeningChoices(player);
@@ -418,7 +434,7 @@ internal static class CombatSmokeCheck
         var cards = ModelDb.AllCards.OfType<ExtensionShaZhaoCardBase>()
             .Where(c => c.Type == CardType.Attack && (filter == "all" || c.GetType().Name == filter))
             .OrderByDescending(c => c is ChunJian).ToList();
-        if (cards.Count != (filter == "all" ? 11 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
+        if (cards.Count != (filter == "all" ? 12 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
         var blocked = false;
         var context = new ThrowingPlayerChoiceContext();
         if (filter == "all")

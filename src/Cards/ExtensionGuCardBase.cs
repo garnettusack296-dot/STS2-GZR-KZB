@@ -23,12 +23,16 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
     {
         get
         {
-            if (this is FengDun or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKui or ChiJi)
+            if (this is ChiKu or ChiKui or ChiJi or JiuChong or SiWeiJiuChong or JiuYanJiuChong or ChaGu or FanDaiCaoGu)
+                yield return CanonTips.Tip("NOURISH");
+            if (this is CaoRenGu or JiaoLeiTuDouGu or DouShuaiHua or CaoMuJieBingGu or QingTengGu)
+                yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
+            if (this is FengDun or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.
             var original = this is KillingGu or NianShouLinGu or NianShouTongGu;
             var adapted = original || this is LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
-                or QingTengGu or ChaGu or JiuNangHuaGu or JinXiuShiHeGu or FanDaiCaoGu
+                or QingTengGu or SanBuFangCaoGu or MuBenGu or ChaGu or JiuNangHuaGu or JinXiuShiHeGu or FanDaiCaoGu
                 or JinZhongZhaoGu or YuGuGu or DuanYunGu or HengGu or XiaoGu
                 or JiaoZhuaGu or JiaoJingGu or JiaoJiaoGu or GuiXiGu or LingJiaGu
                 or KeGu or YueGu or HuiSuGu or ShanRuGu or JiangRuGu or SanGengGu

@@ -1,7 +1,9 @@
 using GZR_KZB.Assets;
+using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -181,21 +183,24 @@ public sealed class GongPingGu() : PathVitalGu(1)
 public sealed class TianYuanBaoHuangLian() : PathVitalGu(0)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromPower<HuiChunPower>()];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<MuDaoDaoHenPower>(1m), new HealVar(3m), new EnergyVar(1)];
+        [new PowerVar<MuDaoDaoHenPower>(1m), new HealVar(2m), new EnergyVar(1), new PowerVar<HuiChunPower>(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await Give<MuDaoDaoHenPower>(context);
         await CreatureCmd.Heal(Owner.Creature, DynamicVars["Heal"].BaseValue);
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
+        await Give<HuiChunPower>(context);
     }
 
     protected override void Grow(int rank)
     {
-        SetValue("Heal", 3 + rank / 2);
+        SetValue("Heal", 2 + rank / 2);
         SetPower<MuDaoDaoHenPower>(rank >= 7 ? 3 : rank >= 3 ? 2 : 1);
-        SetValue("Energy", rank >= 9 ? 3 : rank >= 5 ? 2 : 1);
+        SetValue("Energy", rank >= 5 ? 2 : 1);
+        SetPower<HuiChunPower>(rank >= 9 ? 3 : rank >= 4 ? 2 : 1);
     }
 }
 
@@ -203,6 +208,7 @@ public sealed class TianYuanBaoHuangLian() : PathVitalGu(0)
 public sealed class QiXiangJiuChong() : PathVitalGu(0)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<ChiKu>()];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new EnergyVar(1), new PowerVar<VigorPower>(5m), new PowerVar<ShiDaoDaoHenPower>(1m)];
 
@@ -211,6 +217,7 @@ public sealed class QiXiangJiuChong() : PathVitalGu(0)
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
         await Give<VigorPower>(context);
         await Give<ShiDaoDaoHenPower>(context);
+        await CardPileCmd.AddGeneratedCardToCombat(CombatState!.CreateCard<ChiKu>(Owner), PileType.Hand, Owner);
     }
 
     protected override void Grow(int rank)

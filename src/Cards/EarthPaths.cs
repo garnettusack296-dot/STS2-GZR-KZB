@@ -1,8 +1,10 @@
+using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.CardSelection;
-using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -11,7 +13,50 @@ using STS2RitsuLib.Interop.AutoRegistration;
 
 namespace GZR_KZB.Cards;
 
-// 木道：草人复生、花中封存与林地伏击。手牌条件在结算前取样。
+// 回春来源只用消耗牌、能力牌和每战限次的遗物。可洗回的牌利用回春，不续层。
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class SanBuFangCaoGu : ExtensionGuCardBase
+{
+    public SanBuFangCaoGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public override int Rank => 2;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    public override bool CanBeGeneratedInCombat => false;
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new HealVar(3), new EnergyVar(1), PowerVarWithTip<HuiChunPower>(1)];
+
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        await CreatureCmd.Heal(Owner.Creature, DynamicVars["Heal"].BaseValue);
+        await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
+        await PowerCmd.Apply<HuiChunPower>(context, Owner.Creature,
+            DynamicVars["HuiChunPower"].BaseValue, Owner.Creature, this);
+    }
+
+    protected override void OnUpgrade() => DynamicVars["Heal"].UpgradeValueBy(2);
+}
+
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class MuBenGu : ExtensionGuCardBase
+{
+    public MuBenGu() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
+    public override int Rank => 3;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
+    public override bool CanBeGeneratedInCombat => false;
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [PowerVarWithTip<MuDaoDaoHenPower>(2), PowerVarWithTip<HuiChunPower>(2)];
+
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        await PowerCmd.Apply<MuDaoDaoHenPower>(context, Owner.Creature,
+            DynamicVars["MuDaoDaoHenPower"].BaseValue, Owner.Creature, this);
+        await PowerCmd.Apply<HuiChunPower>(context, Owner.Creature,
+            DynamicVars["HuiChunPower"].BaseValue, Owner.Creature, this);
+    }
+
+    protected override void OnUpgrade() => DynamicVars["HuiChunPower"].UpgradeValueBy(1);
+}
+
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class CaoRenGu : ExtensionGuCardBase
 {
@@ -24,9 +69,11 @@ public sealed class CaoRenGu : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        var spring = Owner.Creature.HasPower<HuiChunPower>();
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await PowerCmd.Apply<BlockNextTurnPower>(choiceContext, Owner.Creature,
             DynamicVars["BlockNextTurnPower"].BaseValue, Owner.Creature, this);
+        if (spring) await CardPileCmd.Draw(choiceContext, 1, Owner);
     }
 
     protected override void OnUpgrade() => DynamicVars["BlockNextTurnPower"].UpgradeValueBy(3m);
@@ -39,13 +86,14 @@ public sealed class DiZangHuaGu : ExtensionGuCardBase
     public override int Rank => 2;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    public override bool CanBeGeneratedInCombat => false;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [PowerVarWithTip<MuDaoDaoHenPower>(1m), new PowerVar<DrawCardsNextTurnPower>(1m)];
+        [PowerVarWithTip<HuiChunPower>(1), new PowerVar<DrawCardsNextTurnPower>(1m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await PowerCmd.Apply<MuDaoDaoHenPower>(choiceContext, Owner.Creature,
-            DynamicVars["MuDaoDaoHenPower"].BaseValue, Owner.Creature, this);
+        await PowerCmd.Apply<HuiChunPower>(choiceContext, Owner.Creature,
+            DynamicVars["HuiChunPower"].BaseValue, Owner.Creature, this);
         var keep = await CardSelectCmd.FromHand(choiceContext, Owner,
             new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SELECT_RETAIN_ONE"), 0, 1),
             static card => !card.ShouldRetainThisTurn, this);
@@ -65,13 +113,15 @@ public sealed class JiaoLeiTuDouGu : ExtensionGuCardBase
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(8m, ValueProp.Move), new PowerVar<ChoBarbsPower>(6m)];
+        [new BlockVar(8m, ValueProp.Move), new PowerVar<ChoBarbsPower>(6m), new EnergyVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        var spring = Owner.Creature.HasPower<HuiChunPower>();
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await PowerCmd.Apply<ChoBarbsPower>(choiceContext, Owner.Creature,
             DynamicVars["ChoBarbsPower"].BaseValue, Owner.Creature, this);
+        if (spring) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
 
     protected override void OnUpgrade() => DynamicVars["ChoBarbsPower"].UpgradeValueBy(3m);
@@ -88,9 +138,10 @@ public sealed class DouShuaiHua : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var hasFood = PileType.Hand.GetPile(Owner).Cards.Any(c => c.Tags.Contains(GuZhenRenTags.ShiDao));
+        var supplied = Owner.Creature.HasPower<HuiChunPower>() ||
+            PileType.Hand.GetPile(Owner).Cards.Any(c => c.Tags.Contains(GuZhenRenTags.ShiDao));
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        if (hasFood) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
+        if (supplied) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
@@ -126,6 +177,7 @@ public sealed class CaoMuJieBingGu : ExtensionGuCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var allies = PileType.Hand.GetPile(Owner).Cards.Count(c => c != this && c.Tags.Contains(GuZhenRenTags.MuDao));
+        if (Owner.Creature.HasPower<HuiChunPower>()) allies++;
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
             .TargetingAllOpponents(CombatState!).WithHitCount(2 + Math.Min(allies, 2)).Execute(choiceContext);
     }
@@ -144,11 +196,13 @@ public sealed class QingTengGu : ExtensionGuCardBase
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
+        var spring = Owner.Creature.HasPower<HuiChunPower>();
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
             .Targeting(cardPlay.Target).Execute(choiceContext);
         if (cardPlay.Target.IsAlive)
             await PowerCmd.Apply<WeakPower>(choiceContext, cardPlay.Target,
                 DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
+        if (spring) await CardPileCmd.Draw(choiceContext, 1, Owner);
     }
 
     protected override void OnUpgrade()
@@ -289,7 +343,7 @@ public sealed class ShiQiaoGu : ExtensionGuCardBase
     protected override void OnUpgrade() => DynamicVars.Energy.UpgradeValueBy(1m);
 }
 
-// 食道：酒虫提纯真元，茶饭备战，攻击收尾。可反复抽牌的四味酒虫只在下回合返还能量。
+// 食道：茶酒铺垫，进补牌收尾。进补次数属于本局的玩家，不属于某一张牌。
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class JiuChong : ExtensionGuCardBase
 {
@@ -301,7 +355,8 @@ public sealed class JiuChong : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var paired = PileType.Hand.GetPile(Owner).Cards.Any(c => c != this && c.Tags.Contains(GuZhenRenTags.ShiDao));
+        var paired = Nourishment.Meals(Owner) > 0 || PileType.Hand.GetPile(Owner).Cards
+            .Any(c => c != this && c.Tags.Contains(GuZhenRenTags.ShiDao));
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
         if (paired)
             await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature,
@@ -321,9 +376,9 @@ public sealed class SiWeiJiuChong : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var paired = PileType.Hand.GetPile(Owner).Cards.Any(c => c != this && c.Tags.Contains(GuZhenRenTags.ShiDao));
+        var nourished = Nourishment.Meals(Owner) > 0;
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        if (paired)
+        if (nourished)
             await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner.Creature,
                 DynamicVars.Energy.BaseValue, Owner.Creature, this);
     }
@@ -337,17 +392,18 @@ public sealed class JiuYanJiuChong : ExtensionGuCardBase
     public JiuYanJiuChong() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => 4;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<ShiDaoDaoHenPower>(2m), new EnergyVar(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [PowerVarWithTip<ShiDaoDaoHenPower>(2m), new PowerVar<StrengthPower>(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<ShiDaoDaoHenPower>(choiceContext, Owner.Creature,
             DynamicVars["ShiDaoDaoHenPower"].BaseValue, Owner.Creature, this);
-        await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner.Creature,
-            DynamicVars.Energy.BaseValue, Owner.Creature, this);
+        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature,
+            DynamicVars.Strength.BaseValue + (Nourishment.Meals(Owner) >= 3 ? 1 : 0), Owner.Creature, this);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Energy.UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars.Strength.UpgradeValueBy(1);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -363,7 +419,7 @@ public sealed class ChaGu : ExtensionGuCardBase
     {
         var wounded = Owner.Creature.CurrentHp * 2 <= Owner.Creature.MaxHp;
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        if (wounded)
+        if (wounded || Nourishment.Meals(Owner) > 0)
             await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature,
                 DynamicVars["VigorPower"].BaseValue, Owner.Creature, this);
     }
@@ -399,10 +455,12 @@ public sealed class JinXiuShiHeGu : ExtensionGuCardBase
     public override int Rank => 5;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3), new EnergyVar(2)];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<ChiKui>()];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(2)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        await CardPileCmd.AddGeneratedCardToCombat(CombatState!.CreateCard<ChiKui>(Owner), PileType.Hand, Owner);
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
@@ -417,13 +475,12 @@ public sealed class FanDaiCaoGu : ExtensionGuCardBase
     public override int Rank => IsUpgraded ? 2 : 1;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(9m, ValueProp.Move), new HealVar(4m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(9m, ValueProp.Move), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        await CreatureCmd.Heal(Owner.Creature, DynamicVars["Heal"].BaseValue);
+        if (Nourishment.Meals(Owner) >= 3) await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
@@ -431,26 +488,50 @@ public sealed class FanDaiCaoGu : ExtensionGuCardBase
 
 // 参考工坊「吃力」：食道手段作为常规奖励牌，不挂入合炼杀招池。
 [RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class ChiKu : ExtensionGuCardBase
+{
+    public ChiKu() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
+    public override int Rank => 0;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
+    public override bool CanBeGeneratedInCombat => false;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(11, ValueProp.Move), new MaxHpVar(1)];
+
+    protected override Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay) =>
+        Nourishment.Strike(choiceContext, cardPlay, Harvest.Strength);
+
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(4);
+        DynamicVars.MaxHp.UpgradeValueBy(1);
+    }
+}
+
+[RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ChiKui : ExtensionGuCardBase
 {
     public ChiKui() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
+    public override bool CanBeGeneratedInCombat => false;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(9m, ValueProp.Move), new PowerVar<VulnerablePower>(1m)];
+        [new DamageVar(9m, ValueProp.Move), new PowerVar<VulnerablePower>(1m), new MaxHpVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         var hits = cardPlay.Target.GetPower<WeakPower>() is { Amount: > 0 } ? 2 : 1;
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
-            .Targeting(cardPlay.Target).WithHitCount(hits).Execute(choiceContext);
+        await Nourishment.Strike(choiceContext, cardPlay, Harvest.Dexterity, hits);
         if (cardPlay.Target.IsAlive)
             await PowerCmd.Apply<VulnerablePower>(choiceContext, cardPlay.Target,
                 DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
     }
 
-    protected override void OnUpgrade() => DynamicVars["VulnerablePower"].UpgradeValueBy(1m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(2);
+        DynamicVars["VulnerablePower"].UpgradeValueBy(1);
+    }
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -460,20 +541,15 @@ public sealed class ChiJi : ExtensionGuCardBase
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao, GuZhenRenTags.YunDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    public override bool CanBeGeneratedInCombat => false;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(16m, ValueProp.Move), new HealVar(4m), PowerVarWithTip<YunDaoDaoHenPower>(3m)];
+        [new DamageVar(16m, ValueProp.Move), new MaxHpVar(2), PowerVarWithTip<YunDaoDaoHenPower>(3m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        ArgumentNullException.ThrowIfNull(cardPlay.Target);
-        var attack = DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target);
-        await attack.Execute(choiceContext);
-        if (!Owner.Creature.IsAlive || cardPlay.Target.IsSecondaryEnemy || cardPlay.Target.GetPower<MinionPower>() != null ||
-            !attack.Results.SelectMany(hits => hits).Any(r => r.Receiver == cardPlay.Target && r.WasTargetKilled)) return;
-
-        await CreatureCmd.Heal(Owner.Creature, DynamicVars["Heal"].BaseValue);
         await PowerCmd.Apply<YunDaoDaoHenPower>(choiceContext, Owner.Creature,
             DynamicVars["YunDaoDaoHenPower"].BaseValue, Owner.Creature, this);
+        await Nourishment.Strike(choiceContext, cardPlay, Harvest.Dexterity);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);

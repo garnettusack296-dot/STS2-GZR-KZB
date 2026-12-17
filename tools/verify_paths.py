@@ -1,4 +1,4 @@
-"""Check v0.4 cards. Use --names to populate GZR_KZB_CHECK_CARDS for a smoke run."""
+"""Check regular path cards. Use --names to populate GZR_KZB_CHECK_CARDS for a smoke run."""
 from collections import Counter
 import argparse
 import hashlib
@@ -27,7 +27,7 @@ def checked(path):
 tables = [json.loads(checked(root / 'localization' / lang / 'cards.json').read_text('utf-8-sig'),
                      object_pairs_hook=unique) for lang in ['zhs', 'eng']]
 expected = dict(ShaDao=10, GuDao=5, JinDao=8, FengDao=9, GuangDao=3, TouDao=9,
-                MuDao=7, TuDao=6, ShiDao=9, YunDao=8, LuDao=8, GuChongDao=9)
+                MuDao=9, TuDao=6, ShiDao=10, YunDao=8, LuDao=8, GuChongDao=9)
 inherited = dict(KillingGu='ShaDao', MetalGu='JinDao', BoneGu='GuDao', LuckRollCard='YunDao',
                  RulePathCard='LuDao', WormPathCard='GuChongDao')
 log = args.log.read_text('utf8', errors='replace') if args.log else ''
@@ -63,13 +63,13 @@ for file in sorted((root / 'src/Cards').glob('*Paths.cs')):
             pictures.add(digest)
 assert counts == expected, counts
 if args.log:
-    assert '[CardCheck] 91/91 loaded, formatted, upgraded and illustrated.' in log
+    assert f'[CardCheck] {len(names)}/{len(names)} loaded, formatted, upgraded and illustrated.' in log
     assert "Tooltip factory failed for 'TouDaoDaoHenPower'" not in log
-    for check in ('162 extension cards loaded with portraits and formatted text.',
+    for check in ('165 extension cards loaded with portraits and formatted text.',
                   '6 Human Path cards and 1 Refinement Path move passed.',
                   '11 vital cards x 9 ranks and 304 drafts passed.',
                   '12 recipes and moves passed; 28 extension recipes in workshop pool.',
-                  '24 relics and linked luck passed.',
+                  '25 relics, linked luck and renewal passed.',
                   '19 heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check
 if args.names: print(','.join(names))

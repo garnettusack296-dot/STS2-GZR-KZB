@@ -1,3 +1,5 @@
+using GZR_KZB.Cards;
+using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -115,7 +117,7 @@ public sealed class HuaJiuHu : PathHeirloom
     public override RelicRarity Rarity => RelicRarity.Common;
     protected override int CombatLimit => 3;
     protected override bool Qualifies(CardPlay play, int pathPlays) => play.Card.Type == CardType.Skill;
-    protected override Task Resolve(PlayerChoiceContext context) => Grant<VigorPower>(context, 2);
+    protected override Task Resolve(PlayerChoiceContext context) => Grant<VigorPower>(context, Nourishment.Meals(Owner) >= 3 ? 4 : 2);
 }
 
 // 金玉殿瓦：补足金龙蛊的八点格挡门槛，但无法通过格挡事件反复触发。
@@ -160,13 +162,13 @@ public sealed class GuiJuTaYin : PathHeirloom
     }
 }
 
-// 宝莲子：下回合才结出真元，由游戏的回能能力处理能量重置顺序。
+// 宝莲子：只结一次种，叠加在已有回春上也不会一回合结算多次。
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class BaoLianZi : PathHeirloom
 {
     public override CardTag PathTag => GuZhenRenTags.MuDao;
     public override RelicRarity Rarity => RelicRarity.Common;
-    protected override Task Resolve(PlayerChoiceContext context) => Grant<EnergyNextTurnPower>(context, 1);
+    protected override Task Resolve(PlayerChoiceContext context) => Grant<HuiChunPower>(context, 1);
 }
 
 // 石人之心：只增加跨回合的保留上限，不直接产生格挡。

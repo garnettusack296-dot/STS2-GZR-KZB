@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_POWER_HUI_CHUN_POWER.title": "回春",
+  "GZR_KZB_POWER_HUI_CHUN_POWER.description": "你的回合开始时，消耗1层，获得[blue]1[/blue]点能量并回复[blue]2[/blue]点生命。叠加只延长持续时间。",
+  "GZR_KZB_POWER_HUI_CHUN_POWER.smartDescription": "接下来[blue]{Amount}[/blue]个己方回合开始时，获得[blue]1[/blue]点能量并回复[blue]2[/blue]点生命。",
   "GZR_KZB_POWER_LINKED_LUCK_POWER.title": "运连",
   "GZR_KZB_POWER_LINKED_LUCK_POWER.description": "你打出其他概率牌时获得2点格挡（连运蛊、断运蛊除外）。断运蛊可解除运连，使易伤波及所有敌人。不可叠加。",
   "GZR_KZB_POWER_LINKED_LUCK_POWER.smartDescription": "你打出其他概率牌时获得2点格挡（连运蛊、断运蛊除外）。断运蛊可解除运连，使易伤波及所有敌人。不可叠加。",

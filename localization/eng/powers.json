@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_POWER_HUI_CHUN_POWER.title": "Renewal",
+  "GZR_KZB_POWER_HUI_CHUN_POWER.description": "At the start of your turn, spend 1 stack to gain [blue]1[/blue] Energy and heal [blue]2[/blue] HP. Stacking only extends the duration.",
+  "GZR_KZB_POWER_HUI_CHUN_POWER.smartDescription": "At the start of your next [blue]{Amount}[/blue] turns, gain [blue]1[/blue] Energy and heal [blue]2[/blue] HP.",
   "GZR_KZB_POWER_LAN_BAO_BLOAT_POWER.title": "Bloated",
   "GZR_KZB_POWER_LAN_BAO_BLOAT_POWER.description": "Draw 1 fewer card next turn unless you have Incomplete Freedom Transformation.",
   "GZR_KZB_POWER_LAN_BAO_BLOAT_POWER.smartDescription": "Draw 1 fewer card next turn unless you have Incomplete Freedom Transformation.",

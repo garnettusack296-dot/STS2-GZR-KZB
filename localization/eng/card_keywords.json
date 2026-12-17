@@ -27,6 +27,8 @@
   "GZR_KZB_CANON_LIQUOR.description": "A rank 3 Gu that purifies white silver primeval essence. Level tracks Vital Gu growth only.",
   "GZR_KZB_CANON_GOLD.description": "A rank 5 Metal Path Gu. Level tracks Vital Gu growth only.",
   "GZR_KZB_CANON_KIN.description": "A rank 3 Gu for dual cultivation. Level tracks Vital Gu growth only.",
+  "GZR_KZB_CANON_NOURISH.title": "Feast · Once per combat",
+  "GZR_KZB_CANON_NOURISH.description": "Kill a primary enemy directly with a Feast attack. Minions do not count. All cards share one Feast per combat.\nGain Max HP immediately. Strength and Dexterity earned in Elite and Boss fights apply from the next combat for the rest of this run, up to 3 each.",
   "GZR_KZB_CANON_TECHNIQUE.title": "Adapted Killer Move",
   "GZR_KZB_CANON_TECHNIQUE.description": "Based on a killer move, not an individual Gu worm."
 }
