@@ -66,9 +66,13 @@ for path in (root / 'src').rglob('*.cs'):
 assert set(zh) == {stem + suffix for stem in seen for suffix in ('.title', '.description')}
 assert len(review) == len(seen) == len({zh[s + '.title'] for s in seen})
 entries = []
+in_lore = True
 for line in read(root / 'docs/蛊虫原著对照.md').splitlines():
+    if line.startswith('## 边界项'):
+        in_lore = False
     if not line.startswith('|') or line.startswith(('|牌名|', '|---|')): continue
-    title, evidence, source, old, result = line.strip('|').split('|')
+    title, *lore, evidence, source, old, result = line.strip('|').split('|')
+    assert len(lore) == (3 if in_lore else 0) and all(v.strip() for v in lore), title
     assert evidence in ('原文明示', '仅见用例', '未核实'), title
     assert source and old and result and '建议' not in result, title
     if evidence != '未核实':
