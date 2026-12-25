@@ -14,10 +14,10 @@ def check(log, parent=None):
     loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
-    cards, powers, tags = (176, 33, 4) if original else (172, 32, 3)
-    ops = cards + 46 + powers + tags
+    cards, powers, tags = (201, 38, 4) if original else (197, 37, 3)
+    ops = cards + 57 + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
-    for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', 46, 'RelicPool'), ('power', powers, '')]:
+    for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', 57, 'RelicPool'), ('power', powers, '')]:
         entries = re.findall(rf'\[GZR_KZB\] \[Content\] Registered {kind}: \w+ \(id=(\w+)\)([^\r\n]*)', log)
         assert len(entries) == expected, f'{parent}: {len(entries)}/{expected} {kind}s registered'
         assert len({key for key, _ in entries}) == expected, f'duplicate {kind} ID'
@@ -29,7 +29,7 @@ def check(log, parent=None):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
     for name in ('YuLangGu','LangGuGu','LangHaoGu','LangYanGu','WolfPackPower'):
         assert bool(re.search(rf'\[GZR_KZB\] \[Content\] Registered (card|power): {name} \(', log)) == original, name
-    print(f'PASS: {parent}: {cards} cards, 46 relics, {powers} powers, unique IDs and correct path isolation')
+    print(f'PASS: {parent}: {cards} cards, 57 relics, {powers} powers, unique IDs and correct path isolation')
     return parent
 
 

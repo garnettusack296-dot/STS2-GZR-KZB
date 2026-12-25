@@ -19,7 +19,8 @@ internal sealed class Item(string path, Def code)
         "power" => "能力", "relic" when Path.StartsWith("src/Recipes/") => "蛊方", "relic" => "遗物",
         "card" when Path.StartsWith("src/Shazhao/") => "合炼杀招",
         "card" when Chain.Any(d => d.Code.Base is "PathVitalGu" or "AbstractBenMingGuCard") => "本命",
-        "card" when Code.Name.EndsWith("Token") => "衍生", "card" => "常规牌", _ => "代码"
+        "card" when Code.Name.EndsWith("Token") || Code.Base is "SoulOrder" or "SoulDestiny" => "衍生",
+        "card" => "常规牌", _ => "代码"
     };
     public IEnumerable<Item> Chain
     {

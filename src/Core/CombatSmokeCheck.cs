@@ -104,7 +104,7 @@ internal static class CombatSmokeCheck
         Parent.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
         var row = original.GetParent();
         GD.Print($"[CombatCheck] mixed: {row.GetChildCount()} recipes in {row.Name}, normal={normal.GetParent().Name}");
-        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 29 ||
+        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 36 ||
             !row.GetChildren().SequenceEqual(holders.Skip(1)))
             throw new InvalidOperationException("Incorrect recipe row");
         Parent.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
@@ -268,7 +268,7 @@ internal static class CombatSmokeCheck
     private static void CheckSparseRewards(Player player, CardModel vital)
     {
         // Three ordinary alternatives, no eligible card of the selected path.
-        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or ChiKu or SanBuFangCaoGu or MuBenGu;
+        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or ChiKu or SanBuFangCaoGu or MuBenGu;
         var pool = player.Character.CardPool;
         var owned = player.RunState.CreateCard(vital, player);
         player.Deck.AddInternal(owned, silent: true);
@@ -282,7 +282,7 @@ internal static class CombatSmokeCheck
             foreach (var source in new[] { encounter, uniform })
             {
                 var rewards = CardFactory.CreateForReward(player, 3, source).ToList();
-                if (rewards.Any(r => r.HasBeenModified || r.Card is AbstractBenMingGuCard) ||
+                if (rewards.Any(r => r.HasBeenModified || r.Card is AbstractBenMingGuCard or SoulOrder or SoulDestiny) ||
                     rewards.Select(r => r.Card.Id).Distinct().Count() != 3)
                     throw new InvalidOperationException($"Sparse {source.RarityOdds}: {string.Join(',', rewards.Select(r => r.Card.Id.Entry))}");
             }
@@ -291,7 +291,7 @@ internal static class CombatSmokeCheck
                 for (var size = 0; size < 3; size++)
                 {
                     var allowed = options.Where(c => c is ChiKu or SanBuFangCaoGu).Take(size).Select(c => c.Id).ToHashSet();
-                    var narrow = (source with { }).WithFilter(c => c is AbstractBenMingGuCard || allowed.Contains(c.Id));
+                    var narrow = (source with { }).WithFilter(c => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny || allowed.Contains(c.Id));
                     var rewards = CardFactory.CreateForReward(player, 3, narrow).ToList();
                     if (rewards.Count != size || !allowed.SetEquals(rewards.Select(r => r.Card.Id)) || !narrow.CardPoolFilter!(vital))
                         throw new InvalidOperationException($"Padded or mutated sparse {source.RarityOdds} pool of {size}");
@@ -481,6 +481,23 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter is "crown" or "seal")
+        {
+            await new ComfortSmokeCheck(player, combat).Capstone(run, filter == "crown");
+            return;
+        }
+        if (filter is "arts" or "court" or "moves" or "realm")
+        {
+            switch (filter)
+            {
+                case "arts": await SoulArtsSmokeCheck.Run(player, combat); break;
+                case "court": await SoulBeastSmokeCheck.Run(player, combat); break;
+                case "moves": await SoulMovesSmokeCheck.Run(player, combat); break;
+                case "realm": await RealmSmokeCheck.Run(player, combat, run); break;
+            }
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter is "road" or "tempo" or "wolves")
         {
             CardModel vital = ModelDb.Card<HunGu>();
@@ -537,7 +554,7 @@ internal static class CombatSmokeCheck
         var cards = ModelDb.AllCards.OfType<ExtensionShaZhaoCardBase>()
             .Where(c => c.Type == CardType.Attack && (filter == "all" || c.GetType().Name == filter))
             .OrderByDescending(c => c is ChunJian).ToList();
-        if (cards.Count != (filter == "all" ? 12 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
+        if (cards.Count != (filter == "all" ? 14 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
         var blocked = false;
         var context = new ThrowingPlayerChoiceContext();
         if (filter == "all")

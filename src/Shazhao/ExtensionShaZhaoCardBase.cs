@@ -22,6 +22,9 @@ public abstract class ExtensionShaZhaoCardBase : AbstractShaZhaoCard
 {
     protected virtual string ArtFileName => GetType().Name;
 
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => Tags.Contains(Cards.ExpansionDaoTags.HunDao)
+        ? base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("SOUL")) : base.AdditionalHoverTips;
+
     // AttackCommand does not inherit DamageVar's flags. Keep normal attack hooks and
     // animation; Unpowered suppresses Strength, it does not bypass block.
     private static readonly Action<AttackCommand, ValueProp>? SetDamageProps = typeof(AttackCommand)

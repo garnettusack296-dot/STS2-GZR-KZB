@@ -4,6 +4,7 @@ using Godot;
 using GZR_KZB.Cards;
 using GZR_KZB.Powers;
 using GZR_KZB.Relics;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Commands;
@@ -19,6 +20,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Runs;
+using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.ValueProps;
 using Strike = MegaCrit.Sts2.Core.Models.Cards.StrikeIronclad;
 
@@ -129,6 +131,27 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
         await Ledger.AfterCombatVictory((CombatRoom)run.CurrentRoom!);
         Require(Ledger.Sessions == 2 && !Ledger.Pending, "early victory settlement");
         GD.Print("[CombatCheck] Soul: elite 5, wail, burn 17/7, carry and victory settlement passed");
+
+        combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+        enemy = combat.Enemies.Single();
+        await Play<LingChiGu>(enemy);
+        var choice = new TestCardSelector();
+        var burst = combat.CreateCard<HunXiaoGu>(player);
+        hp = enemy.CurrentHp;
+        using (CardSelectorStack.SetTestSelector(choice))
+        {
+            choice.PrepareToSelect(Array.Empty<int>());
+            await Play(burst);
+            Require(Ledger.Pending && Body.HasPower<SoulRefinePower>() && enemy.CurrentHp == hp - 7, "declining broke refinement");
+            choice.PrepareToSelect(new[] { 0 });
+            await Play(burst);
+            Require(!Ledger.Pending && !Body.HasPower<SoulRefinePower>() && Souls == 1 && enemy.CurrentHp == hp - 24,
+                "break seal did not spend the reserved Soul");
+        }
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        await Ledger.AfterCombatVictory((CombatRoom)run.CurrentRoom!);
+        Require(Ledger.Sessions == 2 && Souls == 1, "refunded broken seal");
+        GD.Print("[CombatCheck] Soul: skip protects training; emergency burn gives no refund, no victory progress");
 
         combat = await CombatSmokeCheck.EnterEncounter<MockBossEncounter>(run);
         Require(Souls == 1 && SoulPower.Threshold(Body) == 7, "Boss carry");

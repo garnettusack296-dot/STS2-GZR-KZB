@@ -67,6 +67,8 @@ def check(root):
     assert '驭狼蛊' in enslavement and '狼魂蛊' in enslavement, enslavement
     assert 'BenMingGuBridge.cs:' in run('find', '奴隶蛊') and 'GuardVitalRewards' in run('find', '反复出现本命蛊')
     assert '魂蛊' in run('find', '魂道') and '魂道/奴道' in run('find', '狼魂蛊')
+    assert '常规牌16' in run('find', '魂道') and '衍生8' in run('find', '魂道')
+    assert '衍生' in run('find', '阎罗子·归袍') and '合炼杀招' in run('find', '落魄印')
     assert '吞食天地' in run('find', 'Nourishment.Strike')
     assert '边界项' in run('canon', '吃苦')
     assert '食道底蕴' in run('canon', '食道')

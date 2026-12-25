@@ -27,7 +27,7 @@ review = unique([(name, rank) for name, rank, note in rows if name not in ('牌�
 def rank_of(base, body):
     if base in ('AbstractBenMingGuCard', 'PathVitalGu'):
         return '本命'
-    if base == 'ExtensionShaZhaoCardBase':
+    if base in ('ExtensionShaZhaoCardBase', 'SoulOrder', 'SoulDestiny'):
         return '—'
     if base in ('BoneGu', 'MetalGu', 'KillingGu'):
         return re.search(r'R\.\w+, (\d+)', body)[1]

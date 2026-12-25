@@ -217,6 +217,16 @@ public static class MainDaoResonanceSystem
             }
         }
 
+        if (preferred.Count > 0 && mainDaoTags.Contains(Cards.ExpansionDaoTags.HunDao))
+        {
+            // Prefer a formula the player can actually use now, then one with
+            // an available core. Never manufacture a new drop or spend an extra roll.
+            var ready = preferred.OfType<ExtensionRecipeRelicBase>().Where(r =>
+                ExtensionRecipeCraftSystem.CanMatchIngredients(r.Ingredients, player.Deck.Cards.ToList(), 0)).ToList();
+            if (ready.Count == 0)
+                ready = preferred.OfType<ExtensionRecipeRelicBase>().Where(r => player.Deck.Cards.Any(r.Ingredients[0].Matches)).ToList();
+            if (ready.Count > 0) preferred = [.. ready];
+        }
         if (preferred.Count > 0)
         {
             __result = preferred;
@@ -306,7 +316,8 @@ public static class MainDaoResonanceSystem
             !options.CardPools.Any(pool => pool is GuZhenRenCardPool)) return;
 
         // WithFilter mutates its receiver. Keep caller-owned options intact, even on a reroll.
-        options = (options with { }).WithFilter(c => c is not AbstractBenMingGuCard && (filter == null || filter(c)));
+        options = (options with { }).WithFilter(c => c is not (AbstractBenMingGuCard or Cards.SoulDestiny or Cards.SoulOrder)
+            && (filter == null || filter(c)));
         if (filter == null) return;
 
         // A restricted pool may now be smaller than the requested number of distinct picks.
@@ -389,6 +400,15 @@ public static class MainDaoResonanceSystem
                     var fresh = pool.Where(c => c.Rarity == CardRarity.Common &&
                         !player.Deck.Cards.Any(owned => owned.Id == c.Id)).ToList();
                     if (fresh.Count > 0 && fresh.Count < pool.Count) pool.AddRange(fresh);
+                    // Protect the cultivation entry points as the path grows.
+                    // Keep original rarity, existing choices and immortal uniqueness.
+                    if (!player.Deck.Cards.Any(c => c is Cards.LingChiGu or Cards.JingHunGu))
+                    {
+                        var training = pool.Where(c => c is Cards.LingChiGu or Cards.JingHunGu).ToArray();
+                        // Five tickets until a training card is owned. No guarantee or new RNG stream.
+                        if (training.Length > 0)
+                            for (var extra = 1; extra < 5; extra++) pool.AddRange(training);
+                    }
                 }
                 var rng = options.RngOverride ?? player.PlayerRng.Rewards;
                 if (rng.NextItem(pool) is { } chosen) ReplaceCard(player, slot, chosen);

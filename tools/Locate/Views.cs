@@ -129,6 +129,9 @@ internal sealed class Views(Catalog db, Index index)
     static string Filter(Item test, Link link) => (test.Code.Name, link.Member) switch
     {
         ("SoulSmokeCheck" or "WolfSmokeCheck", _) => "-CombatOnly soul",
+        ("SoulArtsSmokeCheck", _) => "-CombatOnly arts", ("SoulMovesSmokeCheck", _) => "-CombatOnly moves",
+        ("SoulBeastSmokeCheck", _) => "-CombatOnly court", ("RealmSmokeCheck", _) => "-CombatOnly realm",
+        ("ComfortSmokeCheck", "Capstone") => "-CombatOnly crown,seal",
         ("ComfortSmokeCheck", "Road" or "Fight" or "TakeReward") => "-CombatOnly road,tempo,wolves",
         ("ComfortSmokeCheck", _) => "-CombatOnly comfort",
         ("FoodWoodSmokeCheck", "Feast") => "-CombatOnly feast", ("FoodWoodSmokeCheck", "Renewal") => "-CombatOnly renewal",

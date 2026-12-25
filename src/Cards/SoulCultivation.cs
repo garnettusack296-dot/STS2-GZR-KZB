@@ -1,9 +1,11 @@
 using GZR_KZB.Powers;
 using GZR_KZB.Relics;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -38,7 +40,10 @@ public sealed class HunGu() : PathVitalGu(1)
         await SoulMarkPower.Gain(context, body, DynamicVars["Marks"].IntValue, this);
         await SoulPower.Gain(context, body, DynamicVars["Souls"].IntValue, this);
         if (Rank >= 6 && !body.HasPower<SplitSoulPower>())
+        {
             await PowerCmd.Apply<SplitSoulPower>(context, body, Rank, body, this);
+            if (Rank >= 9 && Owner.GetRelic<SoulLedger>() is { } ledger) await ledger.GrantLegacy(context);
+        }
         // Let the last energy buy a complete opener. Only the generated card is
         // discounted and the discount cannot survive a play or an end of turn.
         var eye = CombatState!.CreateCard<MuJiGu>(Owner);
@@ -115,10 +120,7 @@ public sealed class JingHunGu() : SoulCard(1, CardType.Skill, CardRarity.Uncommo
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        if (Owner.Creature.HasPower<SoulRefinePower>() || !await SoulPower.SpendThree(context, this)) return;
-        var ledger = Owner.GetRelic<SoulLedger>() ?? await RelicCmd.Obtain<SoulLedger>(Owner);
-        ledger.Pending = true;
-        await PowerCmd.Apply<SoulRefinePower>(context, Owner.Creature, 1, Owner.Creature, this);
+        await SoulRefinePower.Begin(context, this);
     }
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
 }
@@ -127,10 +129,26 @@ public sealed class JingHunGu() : SoulCard(1, CardType.Skill, CardRarity.Uncommo
 public sealed class HunXiaoGu() : SoulCard(1, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies)
 {
     public override int Rank => 6;
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => base.AdditionalHoverTips.Append(CanonTips.Tip("BREAK_SEAL"));
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(7, ValueProp.Move), new DynamicVar("Bonus", 10)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var bonus = await SoulPower.SpendThree(context, this) ? DynamicVars["Bonus"].BaseValue : 0;
+        var paid = await SoulPower.SpendThree(context, this);
+        // Auto-plays and repeats must never silently confiscate a pending settlement.
+        if (!paid && !play.IsAutoPlay && play.IsFirstInSeries && Owner.Creature.GetPower<SoulRefinePower>() is { } pending &&
+            Owner.GetRelic<SoulLedger>() is { Pending: true } ledger)
+        {
+            var prefs = new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SOUL_BREAK_SEAL"), 0, 1)
+                { Cancelable = true, RequireManualConfirmation = true };
+            var chosen = await CardSelectCmd.FromSimpleGrid(context, [this], Owner, prefs);
+            if (chosen.Contains(this) && ledger.Pending && Owner.Creature.GetPower<SoulRefinePower>() == pending)
+            {
+                ledger.Pending = false;
+                await PowerCmd.Remove(pending);
+                paid = true;
+            }
+        }
+        var bonus = paid ? DynamicVars["Bonus"].BaseValue : 0;
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue + bonus).FromCard(this, play).TargetingAllOpponents(CombatState!).Execute(context);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4);

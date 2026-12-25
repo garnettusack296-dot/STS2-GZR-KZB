@@ -1,5 +1,6 @@
 using GZR_KZB.Assets;
 using GZR_KZB.Relics;
+using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -42,12 +43,16 @@ public sealed class SoulPower : SoulBuff
             await PowerCmd.Apply<SoulPower>(context, owner, gain, owner, card);
     }
 
-    internal static async Task<bool> SpendThree(PlayerChoiceContext context, CardModel card)
+    internal static Task<bool> SpendThree(PlayerChoiceContext context, CardModel card) => Spend(context, card, 3);
+
+    internal static async Task<bool> Spend(PlayerChoiceContext context, CardModel card, int amount)
     {
         var owner = card.Owner.Creature;
-        if (Current(owner) < 3 || owner.GetPower<SoulPower>() is not { } soul) return false;
-        await PowerCmd.ModifyAmount(context, soul, -3, owner, card);
-        return true;
+        if (amount <= 0 || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding ||
+            Current(owner) < amount || owner.GetPower<SoulPower>() is not { } soul) return false;
+        var before = soul.Amount;
+        var remaining = await PowerCmd.ModifyAmount(context, soul, -amount, owner, card);
+        return before - remaining >= amount;
     }
 }
 
@@ -65,6 +70,16 @@ public sealed class SoulMarkPower : SoulBuff
 public sealed class SoulRefinePower : SoulBuff
 {
     public override PowerStackType StackType => PowerStackType.Single;
+
+    internal static async Task<bool> Begin(PlayerChoiceContext context, CardModel card)
+    {
+        var player = card.Owner;
+        if (player.Creature.HasPower<SoulRefinePower>() || !await SoulPower.SpendThree(context, card)) return false;
+        var ledger = player.GetRelic<SoulLedger>() ?? await RelicCmd.Obtain<SoulLedger>(player);
+        ledger.Pending = true;
+        await PowerCmd.Apply<SoulRefinePower>(context, player.Creature, 1, player.Creature, card);
+        return true;
+    }
 
     public override async Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player)
     {
