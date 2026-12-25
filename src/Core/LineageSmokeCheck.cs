@@ -80,6 +80,11 @@ internal static class LineageSmokeCheck
         var tags = new[] { GuZhenRenTags.ShaDao, GuZhenRenTags.BianHuaDao, GuZhenRenTags.LiDao,
             GuZhenRenTags.YanDao, GuZhenRenTags.JianDao, GuZhenRenTags.XueDao, GuZhenRenTags.ZhiDao, GuZhenRenTags.ZhouDao }
             .Concat(vitals.Select(v => v.Tags.First())).ToArray();
+        var slaveType = ParentMod.FindType("Cards.NuLiGu");
+        var slave = slaveType == null ? null : cards.OfType<AbstractBenMingGuCard>().Single(c => c.GetType() == slaveType);
+        var enslavement = ModSettingsPage.ResolvePath("enslavement");
+        Require(enslavement == slave?.Tags.Single(), "Enslavement setting does not match the active parent");
+        if (enslavement is { } slaveTag) tags = [.. tags, slaveTag];
         var human = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.RenDao)).ToArray();
         var refinement = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.LianDao)).ToArray();
         Require(human.Length == 6 && human.All(c => c is XiWangGu or QingTongSheLiGu or ChiTieSheLiGu or BaiYinSheLiGu or HuangJinSheLiGu or ZiJingSheLiGu), "human tags");
@@ -98,17 +103,17 @@ internal static class LineageSmokeCheck
             Require(!string.IsNullOrWhiteSpace(text) && !text.EndsWith("流派。") && !text.EndsWith(" Path."), stem + ": " + text);
         }
         Entry.Logger.Info("[Lineage] 6 Human Path cards and 1 Refinement Path move passed.");
-        Require(tags.Distinct().Count() == 19, "missing draft path");
+        Require(tags.Distinct().Count() == (slave == null ? 19 : 20), "missing draft path");
         foreach (var tag in tags)
         {
             for (uint seed = 1; seed <= 16; seed++)
             {
                 var draft = BenMingGuBridge.Draft(new Rng(seed, "check"), tag);
-                Require(draft.Count == 3 && draft.Distinct().Count() == 3 && draft.Any(c => c.Tags.Contains(tag)) &&
+                Require(draft.Count == 3 && draft.DistinctBy(c => c.Id).Count() == 3 && draft.Any(c => c.Tags.Contains(tag)) &&
                     draft.All(c => (bool)initial.Invoke(null,[c])!), "draft " + tag);
             }
         }
-        Entry.Logger.Info("[Lineage] 11 vital cards x 9 ranks and 304 drafts passed.");
+        Entry.Logger.Info($"[Lineage] 11 vital cards x 9 ranks and {tags.Length * 16} drafts passed.");
         var registered = (IReadOnlyList<RelicModel>)ParentMod.FindType("Systems.ShaZhaoRecipeDropSystem")!
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();
@@ -193,8 +198,8 @@ internal static class LineageSmokeCheck
         Require(!MainDaoResonanceSystem.CanTakeSlot(immortal, false, [immortal.Id]) &&
             !MainDaoResonanceSystem.CanTakeSlot(immortal, true, [immortal.Id]) &&
             MainDaoResonanceSystem.CanTakeSlot(immortal, false, []) &&
-            !vitals.Any(MainDaoResonanceSystem.IsStandardDroppableCard) &&
+            !cards.OfType<AbstractBenMingGuCard>().Any(MainDaoResonanceSystem.IsStandardDroppableCard) &&
             !recipes.Any(r => MainDaoResonanceSystem.IsStandardDroppableCard(r.RewardCard)), "reward exclusions");
-        Entry.Logger.Info("[Lineage] 19 heirloom filters and reward exclusions passed.");
+        Entry.Logger.Info($"[Lineage] {tags.Length} heirloom filters and reward exclusions passed.");
     }
 }

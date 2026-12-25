@@ -35,8 +35,10 @@ internal static class Source
             var root = tree.GetRoot();
             if (path.EndsWith("/ModSettingsPage.cs"))
                 foreach (var tuple in root.DescendantNodes().OfType<TupleExpressionSyntax>())
+                    // A runtime-only path may read FieldInfo.GetValue; that is not a tag name.
                     if (tuple.Arguments.Count == 4 && tuple.Arguments[1].Expression is LiteralExpressionSyntax zh &&
-                        tuple.Arguments[3].Expression.DescendantNodes().OfType<MemberAccessExpressionSyntax>().FirstOrDefault() is { } tag)
+                        tuple.Arguments[3].Expression.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                            .FirstOrDefault(m => m.Expression is IdentifierNameSyntax { Identifier.ValueText: "GuZhenRenTags" }) is { } tag)
                         part.Paths[tag.Name.Identifier.ValueText] = zh.Token.ValueText;
 
             foreach (var cls in root.DescendantNodes().OfType<ClassDeclarationSyntax>())

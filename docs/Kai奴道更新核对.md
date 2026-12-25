@@ -1,6 +1,6 @@
 # Kai 版《蛊真人》奴道更新核对
 
-**结论：一张本命蛊带出一支能跨战的队伍。** 只看 Kai 版，开局三选一和「重掷」都有机会出奴隶蛊。若同时启用了本机扩展包 0.8.0 的 Kai 适配，首次三选一没有这张牌，要试「重掷」。以下是 2026-12-25 的静态核对，不是实机对局记录。
+**结论：一张本命蛊带出一支能跨战的队伍。** 当前扩展已接入 Kai 的奴隶蛊。单人想稳定看到它，可在「模组设置 → 蛊真人扩展包 → 共鸣流派（单人）」选「奴道」再新开一局。以下玩法按 2026-12-25 实装静态核对；选牌与奖励另做了离线回归。
 
 ## 与 12 月 17 日相比
 
@@ -21,9 +21,11 @@
 | 留队 | 战后把活着的奴隶及剩余血量记在奴隶蛊上，下场自动上阵。最多 5 只，满员再抓会替换最早入队者，把它的剩余生命加给新奴隶，不超过新奴隶的血量上限。 | `Cards.NuLiGu`、`Systems.EnslaveSystem` 的 `HarvestRosterInternal`、`SpawnRosterFromCardAsync`、`EvictSlavesToMakeRoomAsync` 和 `ConvertAsync` |
 | 休养 | 篝火的「休养」按各自生命上限的 30% 治疗所有受伤奴隶，向下取整，不复活。 | `RestSite.HealSlavesRestSiteOption`、`Systems.EnslaveSystem.HealAllSlaveRosters`、`rest_site_ui.json` |
 
-## 同开扩展时为什么首选刷不出
+## 首选漏牌和奖励重复的修复
 
-本机部署的 `GZR_KZB.MyGuZhenRen` 0.8.0 与 [BenMingGuBridge.cs](../src/Core/BenMingGuBridge.cs#L34-L102) 一致：`GetChoicesPostfix` 用扩展的 `Draft` 整批替换结果，固定列表不含 `NuLiGu`。Kai 的「重掷」直接调用自己的 `RerollChoices`，不会再经过这个替换，因此仍有机会抽到。该结论只针对这组版本，不表示其他组合也如此。
+- 旧版扩展首选池写死了七张本体本命蛊，漏掉新加的奴隶蛊。现在 [BenMingGuBridge.cs](../src/Core/BenMingGuBridge.cs) 取 Kai 的原生名单，合并扩展后按 ID 去重。重掷保留 Kai 的规则，不会再强塞首轮出现过的奴隶蛊。原版没有这个选项，切回原版时已保存的奴道偏好按「跟随本命蛊」处理。
+- [共鸣与奖励](../src/Core/MainDaoResonanceSystem.cs) 在没有合适同道牌时保留正常掉落。游戏的等概率抽牌还能绕开稀有度筛选，曾在测试中抽出三张本命蛊；现在抽前排除本命。若调用方另有限制，合格牌不足就按实际张数返回，不重复抽取。
+- 复核：`./tools/check_compat.ps1 -CombatOnly exhaust` 用隔离的临时账号调用实际选牌、奖励、商店与战斗生成入口。该测试不验证奴隶的攻击、继承或真人联机。
 
 ## 工坊公开记录（2026-12-25 核对）
 

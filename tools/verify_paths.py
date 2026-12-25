@@ -65,12 +65,13 @@ assert counts == expected, counts
 if args.log:
     assert f'[CardCheck] {len(names)}/{len(names)} loaded, formatted, upgraded and illustrated.' in log
     assert "Tooltip factory failed for 'TouDaoDaoHenPower'" not in log
+    path_count = 20 if parent == 'MyGuZhenRen' and 'MY_GU_ZHEN_REN_CARD_NU_LI_GU' in log else 19
     for check in ('165 extension cards loaded with portraits and formatted text.',
                   '6 Human Path cards and 1 Refinement Path move passed.',
-                  '11 vital cards x 9 ranks and 304 drafts passed.',
+                  f'11 vital cards x 9 ranks and {path_count * 16} drafts passed.',
                   '12 recipes and moves passed; 28 extension recipes in workshop pool.',
                   '25 relics, linked luck and renewal passed.',
-                  '19 heirloom filters and reward exclusions passed.'):
+                  f'{path_count} heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check
 if args.names: print(','.join(names))
 else: print('PASS:',len(names),'cards,',len(counts),'paths, bilingual text,',len(pictures),'unique portraits',

@@ -63,6 +63,8 @@ def check(root):
     assert '杀道/光道' in run('find', '七杀虹光')
     assert 'PiercingHit src/Shazhao/ExtensionShaZhaoCardBase.cs:' in run('find', '春剪')
     assert 'MainDaoResonanceSystem.cs:' in run('find', '共鸣')
+    enslavement = run('find', '奴道')
+    assert 'BenMingGuBridge.cs:' in enslavement and 'GuardVitalRewards' in enslavement, enslavement
     assert '吞食天地' in run('find', 'Nourishment.Strike')
     assert '边界项' in run('canon', '吃苦')
     assert '食道底蕴' in run('canon', '食道')

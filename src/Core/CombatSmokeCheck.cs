@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.Commands.Builders;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
+using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Models;
@@ -230,6 +231,75 @@ internal static class CombatSmokeCheck
         if (!choices.SequenceEqual(BenMingGuBridge.Draft(rng, ModSettingsPage.PreferredTag())))
             throw new InvalidOperationException("Opening draft did not use the expansion pool");
         GD.Print($"[CombatCheck] {ParentMod.Id} draft: {string.Join(',', choices.Select(c => c.Id.Entry))}");
+        var preferred = ModSettingsPage.ResolvePath("enslavement");
+        if (ParentMod.FindType("Cards.NuLiGu") is not { } slaveType)
+        {
+            if (preferred != null) throw new InvalidOperationException("Kai preference leaked");
+            CheckSparseRewards(player, ModelDb.Card<ShaGu>());
+            return;
+        }
+        var slave = ModelDb.AllCards.OfType<AbstractBenMingGuCard>().Single(c => c.GetType() == slaveType);
+        if (preferred != slave.Tags.Single()) throw new InvalidOperationException("Missing Enslavement preference");
+        var reroll = AccessTools.Method(coordinator, "RerollChoices");
+        var valid = AccessTools.Method(coordinator, "IsInitialChoice");
+        var randomHits = 0;
+        for (uint seed = 1; seed <= 32; seed++)
+        {
+            var random = BenMingGuBridge.Draft(new MegaCrit.Sts2.Core.Random.Rng(seed, "check"), null);
+            if (random.Any(c => c.Id == slave.Id)) randomHits++;
+            var draft = BenMingGuBridge.Draft(new MegaCrit.Sts2.Core.Random.Rng(seed, "check"), preferred);
+            if (draft.Count != 3 || draft.DistinctBy(c => c.Id).Count() != 3 || draft.Count(c => c.Id == slave.Id) != 1)
+                throw new InvalidOperationException($"NuLiGu missing or repeated in preferred draft {seed}: {string.Join(',', draft.Select(c => c.Id.Entry))}");
+            var next = (List<CardModel>)reroll.Invoke(null, [player, draft, 1])!;
+            if (next.Count != 3 || draft.Concat(next).DistinctBy(c => c.Id).Count() != 6 ||
+                !draft.Concat(next).All(c => (bool)valid.Invoke(null, [c])!))
+                throw new InvalidOperationException("Invalid or repeated opening choices after reroll");
+        }
+        if (randomHits is 0 or 32) throw new InvalidOperationException("NuLiGu absent or forced in random drafts");
+        GD.Print($"[CombatCheck] Kai: NuLiGu in {randomHits}/32 random drafts, 32/32 preferred, no reroll duplicates");
+        CheckSparseRewards(player, slave);
+    }
+
+    private static void CheckSparseRewards(Player player, CardModel vital)
+    {
+        // Three ordinary alternatives, no eligible card of the selected path.
+        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or ChiKu or SanBuFangCaoGu or MuBenGu;
+        var pool = player.Character.CardPool;
+        var owned = player.RunState.CreateCard(vital, player);
+        player.Deck.AddInternal(owned, silent: true);
+        try
+        {
+            var encounter = CardCreationOptions.ForRoom(player, RoomType.Monster).WithFilter(Sample);
+            var uniform = CardCreationOptions.ForNonCombatWithUniformOdds([pool], Sample);
+            var options = pool.AllCards.Where(Sample).ToList();
+            if (!options.Contains(vital) || CardFactory.FilterForCombat(options).Any(c => c is AbstractBenMingGuCard))
+                throw new InvalidOperationException("Unexpected combat generation pool");
+            foreach (var source in new[] { encounter, uniform })
+            {
+                var rewards = CardFactory.CreateForReward(player, 3, source).ToList();
+                if (rewards.Any(r => r.HasBeenModified || r.Card is AbstractBenMingGuCard) ||
+                    rewards.Select(r => r.Card.Id).Distinct().Count() != 3)
+                    throw new InvalidOperationException($"Sparse {source.RarityOdds}: {string.Join(',', rewards.Select(r => r.Card.Id.Entry))}");
+            }
+            foreach (var source in new[] { encounter, uniform })
+            {
+                for (var size = 0; size < 3; size++)
+                {
+                    var allowed = options.Where(c => c is ChiKu or SanBuFangCaoGu).Take(size).Select(c => c.Id).ToHashSet();
+                    var narrow = (source with { }).WithFilter(c => c is AbstractBenMingGuCard || allowed.Contains(c.Id));
+                    var rewards = CardFactory.CreateForReward(player, 3, narrow).ToList();
+                    if (rewards.Count != size || !allowed.SetEquals(rewards.Select(r => r.Card.Id)) || !narrow.CardPoolFilter!(vital))
+                        throw new InvalidOperationException($"Padded or mutated sparse {source.RarityOdds} pool of {size}");
+                }
+            }
+            var first = CardFactory.CreateForMerchant(player, options, [], ModelDb.Card<ChiKu>().Type);
+            var second = CardFactory.CreateForMerchant(player, options, [first.Card.CanonicalInstance], CardRarity.Common);
+            if (first.Card.Id == second.Card.Id || first.HasBeenModified || second.HasBeenModified ||
+                first.Card is AbstractBenMingGuCard || second.Card is AbstractBenMingGuCard)
+                throw new InvalidOperationException("Sparse merchant offered a duplicate or a Vital Gu");
+            GD.Print("[CombatCheck] Empty matching path: regular and uniform rewards, shop and combat generation passed");
+        }
+        finally { player.Deck.RemoveInternal(owned, silent: true); }
     }
 
     internal static async Task NextPlayerTurn(Player player, CombatState combat)

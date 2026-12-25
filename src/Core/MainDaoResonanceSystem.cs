@@ -54,6 +54,7 @@ public static class MainDaoResonanceSystem
         {
             harmony.Patch(
                 createForReward,
+                prefix: new HarmonyMethod(typeof(MainDaoResonanceSystem), nameof(GuardVitalRewards)),
                 postfix: new HarmonyMethod(typeof(MainDaoResonanceSystem), nameof(CreateForRewardPostfix)));
         }
         else
@@ -288,6 +289,28 @@ public static class MainDaoResonanceSystem
             newCard.FinalizeUpgradeInternal();
         }
         result.ModifyCard(newCard);
+    }
+
+    // Uniform rolls skip the game's normal rarity selection. Token-rarity Vital Gu
+    // would already be in the reward before our resonance postfix could run.
+    private static void GuardVitalRewards(Player player, ref int cardCount, ref CardCreationOptions options)
+    {
+        var uniform = options.RarityOdds == CardRarityOddsType.Uniform;
+        var filter = options.CardPoolFilter;
+        if (cardCount <= 0 || (!uniform && (filter == null || options.Source != CardCreationSource.Encounter)) ||
+            !options.CardPools.Any(pool => pool is GuZhenRenCardPool)) return;
+
+        // WithFilter mutates its receiver. Keep caller-owned options intact, even on a reroll.
+        options = (options with { }).WithFilter(c => c is not AbstractBenMingGuCard && (filter == null || filter(c)));
+        if (filter == null) return;
+
+        // A restricted pool may now be smaller than the requested number of distinct picks.
+        // Respect the caller's filter; do not draw off-path or retry until full.
+        cardCount = options.GetPossibleCards(player)
+            .Where(c => c.IsAllowedInRun(player.RunState) && (uniform
+                ? c.Rarity is not (CardRarity.Basic or CardRarity.Ancient)
+                : IsStandardDroppableCard(c)))
+            .DistinctBy(c => c.Id).Take(cardCount).Count();
     }
 
     private static void CreateForRewardPostfix(

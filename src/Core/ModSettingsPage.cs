@@ -48,6 +48,13 @@ public static class ModSettingsPage
         ("sword", "剑道", "Sword", () => GuZhenRenTags.JianDao)
     ];
 
+    static ModSettingsPage()
+    {
+        // Older Kai builds use the same version number. Check capabilities, not the manifest.
+        if (ParentMod.FindType("Cards.NuLiGu") != null && typeof(GuZhenRenTags).GetField("NuDao") is { } tag)
+            Paths = [.. Paths, ("enslavement", "奴道", "Enslavement", () => (CardTag?)tag.GetValue(null))];
+    }
+
     private static string SelectedPath()
     {
         try
@@ -58,11 +65,9 @@ public static class ModSettingsPage
         catch (InvalidOperationException) { return "auto"; }
     }
 
-    internal static CardTag? PreferredTag()
-    {
-        var id = SelectedPath();
-        return Paths.First(p => p.Id == id).Tag();
-    }
+    internal static CardTag? PreferredTag() => ResolvePath(SelectedPath());
+
+    internal static CardTag? ResolvePath(string id) => Paths.FirstOrDefault(p => p.Id == id).Tag?.Invoke();
 
     private static readonly ModSettingsCallbackValueBinding<string> PathBinding = new(
         Entry.ModId, DataKey, SaveScope.Global, SelectedPath,
@@ -211,8 +216,8 @@ public static class ModSettingsPage
 
     private static string GetCardResonanceDescription() =>
         IsChinese
-            ? "战斗奖励尽量出现至少 1 张共鸣流派牌，商店刷牌有 40% 概率尝试替换为同稀有度的共鸣牌。"
-            : "Favors at least one card of your chosen path in combat rewards. Shops have a 40% chance to try a matching replacement.";
+            ? "战斗奖励尽量出现 1 张同道牌，商店有 40% 概率尝试同稀有度替换。没有合适的普通掉落牌就保留原结果，不用本命蛊补位。"
+            : "Favors your path in combat rewards. Shops try a same-rarity swap 40% of the time. No eligible card? Keep the original, never substitute a Vital Gu.";
 
     private static string GetRecipePriorityLabel() =>
         IsChinese ? "主修道杀招遗物优先（单人）" : "Main Path Killer Move Recipe Priority (solo)";

@@ -15,6 +15,7 @@ namespace GZR_KZB.Core;
 public static class BenMingGuBridge
 {
     private static bool _initialized;
+    private static Func<List<CardModel>>? _nativePool;
 
     public static void Initialize()
     {
@@ -32,6 +33,12 @@ public static class BenMingGuBridge
         }
 
         var harmony = new Harmony($"{Entry.ModId}.BenMingGuBridge");
+
+        // Kai exposes the same pool to both the initial draft and the reroll.
+        // The original parent builds its seven choices inline in GetChoices.
+        var pool = coordinatorType.GetMethod("GetInitialPool", BindingFlags.Static | BindingFlags.NonPublic, Type.EmptyTypes);
+        if (pool?.ReturnType == typeof(List<CardModel>))
+            _nativePool = pool.CreateDelegate<Func<List<CardModel>>>();
 
         var getChoices = coordinatorType.GetMethod("GetChoices", BindingFlags.Static | BindingFlags.NonPublic);
         if (getChoices != null)
@@ -60,15 +67,18 @@ public static class BenMingGuBridge
 
     internal static List<CardModel> Draft(Rng rng, CardTag? preferred)
     {
-        var all = new List<CardModel>
-        {
+        List<CardModel> native = _nativePool?.Invoke() ??
+        [
             ModelDb.Card<BianXing>(),
             ModelDb.Card<HuoGu>(),
             ModelDb.Card<LiLiangGu>(),
             ModelDb.Card<RenGu>(),
             ModelDb.Card<ShaGu>(),
             ModelDb.Card<XinXue>(),
-            ModelDb.Card<ZhiHuiGu>(),
+            ModelDb.Card<ZhiHuiGu>()
+        ];
+        // Do not shuffle the parent's list or admit the same ID twice.
+        var all = native.Concat([
             ModelDb.Card<GuangYinGu>(),
             ModelDb.Card<FengRenGu>(),
             ModelDb.Card<GuangYuanGu>(),
@@ -81,14 +91,14 @@ public static class BenMingGuBridge
             ModelDb.Card<QieXiGu>(),
             ModelDb.Card<HongYunGu>(),
             ModelDb.Card<XiWangGu>()
-        };
+        ]).DistinctBy(card => card.Id).ToList();
 
         all.StableShuffle(rng);
         if (preferred is { } tag)
         {
             int index = all.FindIndex(card => GuZhenRenTagRules.HasEffectiveTag(card, tag));
             // Preserve an already valid roll, otherwise keep the first two random picks.
-            if (index >= 3) all[2] = all[index];
+            if (index >= 3) (all[2], all[index]) = (all[index], all[2]);
         }
         return all.Take(3).ToList();
     }
