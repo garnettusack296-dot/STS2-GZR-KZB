@@ -26,6 +26,10 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
     {
         get
         {
+            if (this is SoulCard) yield return CanonTips.Tip("SOUL");
+#if !MY_GUZHENREN
+            if (this is LangHunGu or LangHaoGu or LangYanGu or LangGuGu) yield return CanonTips.Tip("PACK");
+#endif
             if (this is ChiKu or ChiKui or ChiJi or JiuChong or SiWeiJiuChong or JiuYanJiuChong or ChaGu or FanDaiCaoGu)
                 yield return CanonTips.Tip("NOURISH");
             if (this is CaoRenGu or JiaoLeiTuDouGu or DouShuaiHua or CaoMuJieBingGu or QingTengGu)
@@ -36,7 +40,10 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
             // Some sources establish the name or mortal/immortal status only.
             var original = this is KillingGu or NianShouLinGu or NianShouTongGu;
             var adapted = original || this is LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
-                or QingTengGu or SanBuFangCaoGu or MuBenGu or ChaGu
+                or QingTengGu or SanBuFangCaoGu or MuBenGu or ChaGu or HunXiaoGu
+#if !MY_GUZHENREN
+                or LangGuGu
+#endif
                 or YuGuGu or DuanYunGu or HengGu or LingJiaGu or KeGu or YueGu or LiLiZaiMu;
             var tips = base.AdditionalHoverTips;
             foreach (var tip in adapted ? CanonTips.AdaptedRank(tips, Rank, original) : tips) yield return tip;

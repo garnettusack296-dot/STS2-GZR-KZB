@@ -55,7 +55,12 @@ internal static class LineageSmokeCheck
     {
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
-        Require(expansion.Length == 165, "extension cards: " + expansion.Length);
+#if MY_GUZHENREN
+        const int count = 172, vitalCount = 12;
+#else
+        const int count = 176, vitalCount = 13;
+#endif
+        Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
         {
             var copy = model.ToMutable();
@@ -69,7 +74,7 @@ internal static class LineageSmokeCheck
         Entry.Logger.Info($"[Lineage] {expansion.Length} extension cards loaded with portraits and formatted text.");
         var vitals = cards.OfType<PathVitalGu>().ToArray();
         var heirlooms = ModelDb.AllRelics.OfType<PathHeirloom>().ToArray();
-        Require(vitals.Length == 11 && heirlooms.Select(r => r.PathTag).Distinct().Count() == 12, "missing lineages");
+        Require(vitals.Length == vitalCount && heirlooms.Select(r => r.PathTag).Distinct().Count() == 12, "missing lineages");
         CheckCard(ModelDb.Card<ChiTieSheLiGu>(),500,380,1);
         foreach (var vital in vitals) CheckCard(vital,500,380,8);
         var scales = ModelDb.Card<LongLinGu>();
@@ -83,8 +88,33 @@ internal static class LineageSmokeCheck
         var slaveType = ParentMod.FindType("Cards.NuLiGu");
         var slave = slaveType == null ? null : cards.OfType<AbstractBenMingGuCard>().Single(c => c.GetType() == slaveType);
         var enslavement = ModSettingsPage.ResolvePath("enslavement");
+#if MY_GUZHENREN
         Require(enslavement == slave?.Tags.Single(), "Enslavement setting does not match the active parent");
         if (enslavement is { } slaveTag) tags = [.. tags, slaveTag];
+#else
+        Require(enslavement == ExpansionDaoTags.NuDao && slave == null, "Original requires Wolf Enslavement Gu");
+#endif
+        Require(ModSettingsPage.ResolvePath("soul") == ExpansionDaoTags.HunDao, "Soul preference missing");
+        var soulCards = expansion.Where(c => c.Tags.Contains(ExpansionDaoTags.HunDao)).ToArray();
+        Require(soulCards.Length == 7 && soulCards.All(c => GuZhenRenTagRules.HasEffectiveTag(c, ExpansionDaoTags.HunDao)), "Soul tag registration");
+        foreach (var c in soulCards.Where(c => c is not PathVitalGu)) CheckCard(c,500,380,1);
+        var wolf = ModelDb.Card<LangHunGu>();
+        var wolfText = wolf.ToMutable().GetDescriptionForPile(PileType.None);
+        Require(enslavement == null || GuZhenRenTagRules.HasEffectiveTag(wolf, enslavement.Value), "Missing dual tag");
+        Require((wolfText.Contains("狼群") || wolfText.Contains("Wolf Pack")) == (ParentMod.Id == "GuZhenRen"), "Wolf Soul wrong parent text: " + wolfText);
+        Require((wolfText.Contains("奴役") || wolfText.Contains("Enslavement")) == (slave != null), "Wolf Soul lost its native text: " + wolfText);
+        foreach (var model in soulCards)
+            Require(model.ToMutable().HoverTips.OfType<HoverTip>().Any(h => h.Id.Contains("GZR_KZB_CANON_SOUL.title")),
+                "Missing Soul rules on " + model.Id);
+#if !MY_GUZHENREN
+        foreach (var model in new CardModel[] { ModelDb.Card<LangHaoGu>(), ModelDb.Card<LangYanGu>(), ModelDb.Card<LangGuGu>() })
+            CheckCard(model, 500, 380, 1);
+#endif
+        var ledger = ModelDb.Relic<SoulLedger>();
+        Require(!ledger.IsAllowedInShops && ledger.Icon.GetWidth() == 128 && ledger.IconOutline.GetWidth() == 128 &&
+            !ledger.DynamicDescription.GetFormattedText().Contains('{'), "Soul Foundation assets or description");
+        foreach (var p in ModelDb.AllPowers.Where(p => p is SoulBuff || p.GetType().Name == "WolfPackPower" && p.GetType().Assembly == typeof(Entry).Assembly))
+            Require(p.Icon != null && p.Icon.GetWidth() == 88, "Soul or Wolf icon " + p.Id);
         var human = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.RenDao)).ToArray();
         var refinement = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.LianDao)).ToArray();
         Require(human.Length == 6 && human.All(c => c is XiWangGu or QingTongSheLiGu or ChiTieSheLiGu or BaiYinSheLiGu or HuangJinSheLiGu or ZiJingSheLiGu), "human tags");
@@ -103,7 +133,7 @@ internal static class LineageSmokeCheck
             Require(!string.IsNullOrWhiteSpace(text) && !text.EndsWith("流派。") && !text.EndsWith(" Path."), stem + ": " + text);
         }
         Entry.Logger.Info("[Lineage] 6 Human Path cards and 1 Refinement Path move passed.");
-        Require(tags.Distinct().Count() == (slave == null ? 19 : 20), "missing draft path");
+        Require(tags.Distinct().Count() == (enslavement == null ? 20 : 21), "missing draft path");
         foreach (var tag in tags)
         {
             for (uint seed = 1; seed <= 16; seed++)
@@ -113,7 +143,7 @@ internal static class LineageSmokeCheck
                     draft.All(c => (bool)initial.Invoke(null,[c])!), "draft " + tag);
             }
         }
-        Entry.Logger.Info($"[Lineage] 11 vital cards x 9 ranks and {tags.Length * 16} drafts passed.");
+        Entry.Logger.Info($"[Lineage] {vitalCount} vital cards x 9 ranks and {tags.Length * 16} drafts passed.");
         var registered = (IReadOnlyList<RelicModel>)ParentMod.FindType("Systems.ShaZhaoRecipeDropSystem")!
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();

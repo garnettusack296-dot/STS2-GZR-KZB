@@ -64,7 +64,7 @@ for path,count in files.items():
 
 # Test fixtures also apply parent-specific powers that aren't shipped by both mods.
 sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') if not p.name.endswith('SmokeCheck.cs'))
-powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower'})
+powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower'})  # parent-specific, checked by verify_parent.py
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
 else: print('PASS: 53 models, 82 images, bilingual text and 24 ingredient prompts')

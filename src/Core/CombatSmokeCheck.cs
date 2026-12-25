@@ -234,8 +234,13 @@ internal static class CombatSmokeCheck
         var preferred = ModSettingsPage.ResolvePath("enslavement");
         if (ParentMod.FindType("Cards.NuLiGu") is not { } slaveType)
         {
+#if MY_GUZHENREN
             if (preferred != null) throw new InvalidOperationException("Kai preference leaked");
             CheckSparseRewards(player, ModelDb.Card<ShaGu>());
+#else
+            if (preferred != ExpansionDaoTags.NuDao) throw new InvalidOperationException("Original wolf path missing");
+            CheckSparseRewards(player, ModelDb.Card<YuLangGu>());
+#endif
             return;
         }
         var slave = ModelDb.AllCards.OfType<AbstractBenMingGuCard>().Single(c => c.GetType() == slaveType);
@@ -476,6 +481,12 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "soul")
+        {
+            await new SoulSmokeCheck(player, combat).Run(run);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "canon")
         {
             await new CanonSmokeCheck(player, combat).Run();

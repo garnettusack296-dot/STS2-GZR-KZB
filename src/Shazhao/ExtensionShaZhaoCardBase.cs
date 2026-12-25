@@ -27,13 +27,16 @@ public abstract class ExtensionShaZhaoCardBase : AbstractShaZhaoCard
     private static readonly Action<AttackCommand, ValueProp>? SetDamageProps = typeof(AttackCommand)
         .GetProperty(nameof(AttackCommand.DamageProps))?.SetMethod?.CreateDelegate<Action<AttackCommand, ValueProp>>();
 
-    protected Task PiercingHit(PlayerChoiceContext context, CardPlay play, decimal damage)
+    protected Task PiercingHit(PlayerChoiceContext context, CardPlay play, decimal damage) =>
+        PiercingHit(this, context, play, damage);
+
+    internal static Task PiercingHit(CardModel source, PlayerChoiceContext context, CardPlay play, decimal damage)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
         if (SetDamageProps == null)
-            return CreatureCmd.Damage(context, play.Target, damage, ValueProp.Move | ValueProp.Unblockable, this, play);
+            return CreatureCmd.Damage(context, play.Target, damage, ValueProp.Move | ValueProp.Unblockable, source, play);
 
-        var attack = DamageCmd.Attack(damage).FromCard(this, play).Targeting(play.Target).WithHitFx(VfxCmd.slashPath);
+        var attack = DamageCmd.Attack(damage).FromCard(source, play).Targeting(play.Target).WithHitFx(VfxCmd.slashPath);
         SetDamageProps(attack, attack.DamageProps | ValueProp.Unblockable);
         return attack.Execute(context);
     }

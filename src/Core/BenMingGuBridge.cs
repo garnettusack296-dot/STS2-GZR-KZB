@@ -90,7 +90,11 @@ public static class BenMingGuBridge
             ModelDb.Card<DiLiGu>(),
             ModelDb.Card<QieXiGu>(),
             ModelDb.Card<HongYunGu>(),
-            ModelDb.Card<XiWangGu>()
+            ModelDb.Card<XiWangGu>(),
+            ModelDb.Card<HunGu>(),
+#if !MY_GUZHENREN
+            ModelDb.Card<YuLangGu>(),
+#endif
         ]).DistinctBy(card => card.Id).ToList();
 
         all.StableShuffle(rng);

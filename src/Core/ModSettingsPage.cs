@@ -1,3 +1,4 @@
+using GZR_KZB.Cards;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization;
 using STS2RitsuLib;
@@ -45,15 +46,21 @@ public static class ModSettingsPage
         ("strength", "力道", "Strength", () => GuZhenRenTags.LiDao),
         ("blood", "血道", "Blood", () => GuZhenRenTags.XueDao),
         ("fire", "炎道", "Fire", () => GuZhenRenTags.YanDao),
-        ("sword", "剑道", "Sword", () => GuZhenRenTags.JianDao)
+        ("sword", "剑道", "Sword", () => GuZhenRenTags.JianDao),
+        ("soul", "魂道", "Soul", () => ExpansionDaoTags.HunDao),
+#if !MY_GUZHENREN
+        ("enslavement", "奴道", "Enslavement", () => ExpansionDaoTags.NuDao),
+#endif
     ];
 
+#if MY_GUZHENREN
     static ModSettingsPage()
     {
         // Older Kai builds use the same version number. Check capabilities, not the manifest.
         if (ParentMod.FindType("Cards.NuLiGu") != null && typeof(GuZhenRenTags).GetField("NuDao") is { } tag)
             Paths = [.. Paths, ("enslavement", "奴道", "Enslavement", () => (CardTag?)tag.GetValue(null))];
     }
+#endif
 
     private static string SelectedPath()
     {

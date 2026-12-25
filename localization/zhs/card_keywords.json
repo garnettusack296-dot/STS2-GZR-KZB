@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_CANON_SOUL.title": "魂道 · 魂压",
+  "GZR_KZB_CANON_SOUL.description": "魂魄在战斗中保留，上限6，每层魂道道痕提高1，最高12。\n普通战有3魂、精英战5魂、首领战7魂时，触发牌上魂压效果，不耗魂。",
+  "GZR_KZB_CANON_SETTLE.title": "炼魂 · 安魂",
+  "GZR_KZB_CANON_SETTLE.description": "炼魂后在下回合或胜利时完成安魂。每战最多记录1次。累计1/3/6次后，每战起始获得1/2/3魂。",
+  "GZR_KZB_CANON_PACK.title": "奴道 · 狼群",
+  "GZR_KZB_CANON_PACK.description": "本场最多5层。你的回合结束时，狼群合击生命最低的敌人，每层造成2点伤害，随后失去1层。",
   "GU_ZHEN_REN_KEYWORD_GUANG_DAO.description": "这每一个光点，都是一只蛊。蛊名为希望。",
   "GU_ZHEN_REN_KEYWORD_GU_DAO.description": "枯骨万堆双魔会，从此玄机用不尽！",
   "GU_ZHEN_REN_KEYWORD_GU_CHONG_DAO.description": "人是万物之灵，蛊是天地真精。",

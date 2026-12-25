@@ -52,6 +52,16 @@ public static class ModLocalizationLoader
         foreach (var (tableName, locTable) in tables)
         {
             var entries = LoadTableEntries(normalizedLang, tableName);
+            if (tableName == "cards")
+            {
+                const string wolf = "GZR_KZB_CARD_LANG_HUN_GU.description";
+#if MY_GUZHENREN
+                if (entries.TryGetValue(wolf + (ParentMod.FindType("Powers.NuYiPower") == null ? ".legacy" : ".kai"), out var text))
+                    entries[wolf] = text;
+#endif
+                entries.Remove(wolf + ".kai");
+                entries.Remove(wolf + ".legacy");
+            }
             if (tableName == "card_keywords")
             {
                 // Preserve real flavor text from the workshop or another translation.

@@ -37,7 +37,7 @@ internal static class BalanceSmokeCheck
     private static void CheckGrowth()
     {
         var vitals = ModelDb.AllCards.Where(c => c is PathVitalGu or GuangYinGu).ToArray();
-        Require(vitals.Length == 12, "Expansion vital count");
+        Require(vitals.Length == (ParentMod.Id == "GuZhenRen" ? 14 : 13), "Expansion vital count");
         foreach (var model in vitals)
         {
             var card = (Gu.AbstractBenMingGuCard)model.ToMutable();
@@ -55,7 +55,7 @@ internal static class BalanceSmokeCheck
                     !card.GetDescriptionForPile(PileType.None).Contains('{'), $"{card.Id} rank {rank}");
             }
         }
-        GD.Print("[CombatCheck] 12 vitals x 9 ranks: non-decreasing, Innate at 8");
+        GD.Print($"[CombatCheck] {vitals.Length} vitals x 9 ranks: non-decreasing, Innate at 8");
     }
 
     internal static async Task Run(Player player, CombatState combat)

@@ -1,0 +1,107 @@
+using GZR_KZB.Assets;
+using GZR_KZB.Relics;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Powers;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Rooms;
+using MegaCrit.Sts2.Core.ValueProps;
+using STS2RitsuLib.Interop.AutoRegistration;
+using STS2RitsuLib.Scaffolding.Content;
+
+namespace GZR_KZB.Powers;
+
+public abstract class SoulBuff : ModPowerTemplate
+{
+    public override PowerType Type => PowerType.Buff;
+    public override PowerStackType StackType => PowerStackType.Counter;
+    public override PowerAssetProfile AssetProfile => new(
+        ModAssetPaths.PowerIcon(GetType().Name), ModAssetPaths.PowerIcon(GetType().Name + "_p"));
+}
+
+[RegisterPower]
+public sealed class SoulPower : SoulBuff
+{
+    internal static int Capacity(Creature owner) => 6 + Math.Clamp(owner.GetPower<SoulMarkPower>()?.Amount ?? 0, 0, 6);
+    internal static int Current(Creature owner) => Math.Min(Capacity(owner), owner.GetPower<SoulPower>()?.Amount ?? 0);
+    internal static int Threshold(Creature owner) => owner.CombatState?.Encounter?.RoomType switch
+    {
+        RoomType.Elite => 5,
+        RoomType.Boss => 7,
+        _ => 3
+    };
+    internal static bool Pressure(Creature owner) => Current(owner) >= Threshold(owner);
+
+    internal static async Task Gain(PlayerChoiceContext context, Creature owner, int amount, CardModel? card)
+    {
+        int gain = Math.Min(amount, Capacity(owner) - Current(owner));
+        if (gain > 0 && owner.IsAlive)
+            await PowerCmd.Apply<SoulPower>(context, owner, gain, owner, card);
+    }
+
+    internal static async Task<bool> SpendThree(PlayerChoiceContext context, CardModel card)
+    {
+        var owner = card.Owner.Creature;
+        if (Current(owner) < 3 || owner.GetPower<SoulPower>() is not { } soul) return false;
+        await PowerCmd.ModifyAmount(context, soul, -3, owner, card);
+        return true;
+    }
+}
+
+[RegisterPower]
+public sealed class SoulMarkPower : SoulBuff
+{
+    internal static async Task Gain(PlayerChoiceContext context, Creature owner, int amount, CardModel? card)
+    {
+        var gain = Math.Min(amount, 12 - SoulPower.Capacity(owner));
+        if (gain > 0) await PowerCmd.Apply<SoulMarkPower>(context, owner, gain, owner, card);
+    }
+}
+
+[RegisterPower]
+public sealed class SoulRefinePower : SoulBuff
+{
+    public override PowerStackType StackType => PowerStackType.Single;
+
+    public override async Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player)
+    {
+        if (Owner != player.Creature || !Owner.IsAlive) return;
+        var body = Owner;
+        Flash();
+        await PowerCmd.Remove(this);
+        player.GetRelic<SoulLedger>()?.Settle();
+        await SoulMarkPower.Gain(context, body, 1, null);
+        await SoulPower.Gain(context, body, 1, null);
+        await CardPileCmd.Draw(context, 1, player);
+    }
+}
+
+[RegisterPower]
+public sealed class SplitSoulPower : SoulBuff
+{
+    private bool _acted;
+    public override Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player)
+    {
+        if (Owner == player.Creature) _acted = false;
+        return Task.CompletedTask;
+    }
+
+    // No replay of the triggering card: no recursive echoes or extra energy costs.
+    public override async Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
+    {
+        if (_acted || play.Card.Owner.Creature != Owner || play.Card.Type != CardType.Attack || !Owner.IsAlive) return;
+        _acted = true;
+        Flash();
+        await SoulPower.Gain(context, Owner, 1, play.Card);
+        if (Amount < 7 || Owner.CombatState == null) return;
+        var targets = Owner.CombatState.HittableEnemies.ToArray();
+        if (targets.Length == 0) return;
+        if (Amount >= 9)
+            await CreatureCmd.Damage(context, targets, 5, ValueProp.Unpowered, Owner);
+        else
+            await CreatureCmd.Damage(context, targets.MinBy(c => c.CurrentHp)!, 4, ValueProp.Unpowered, Owner);
+    }
+}

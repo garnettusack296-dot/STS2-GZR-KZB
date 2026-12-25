@@ -8,10 +8,18 @@ namespace GZR_KZB.Cards;
 
 [RegisterOwnedCardTag("LianDao")]
 [RegisterOwnedCardTag("RenDao")]
+[RegisterOwnedCardTag("HunDao")]
+#if !MY_GUZHENREN
+[RegisterOwnedCardTag("NuDao")]
+#endif
 public sealed class ExpansionDaoTags
 {
     public static readonly CardTag LianDao = Resolve("LianDao");
     public static readonly CardTag RenDao = Resolve("RenDao");
+    public static readonly CardTag HunDao = Resolve("HunDao");
+#if !MY_GUZHENREN
+    public static readonly CardTag NuDao = Resolve("NuDao");
+#endif
 
     private static CardTag Resolve(string name) => ModCardTagExtensions.GetModCardTag(
         ModContentRegistry.GetQualifiedCardTagId(Core.Entry.ModId, name));
@@ -25,6 +33,10 @@ public sealed class ExpansionDaoTags
         {
             paths.Add(LianDao);
             paths.Add(RenDao);
+            paths.Add(HunDao);
+#if !MY_GUZHENREN
+            paths.Add(NuDao);
+#endif
         }
         else Core.Entry.Logger.Warn("Workshop DaoTags unavailable; using card tags only.");
     }

@@ -34,6 +34,10 @@ internal static class CanonTips
 
     internal static IEnumerable<IHoverTip> Vital(IEnumerable<IHoverTip> tips, int rank, PathVitalGu? card = null)
     {
+        if (card is HunGu) yield return Tip("SOUL");
+#if !MY_GUZHENREN
+        if (card is YuLangGu) yield return Tip("PACK");
+#endif
         // The sealed workshop Rank is CurrentUpgradeLevel + 1, not a lore rank.
         var title = Text("GROWTH.title");
         title.Add("Level", rank);

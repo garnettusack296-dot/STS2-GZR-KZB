@@ -248,7 +248,7 @@ public static class MainDaoResonanceSystem
     private static HashSet<ModelId> OwnedImmortals(Player player) =>
         player.Deck.Cards.Where(IsUniqueImmortalGu).Select(c => c.Id).ToHashSet();
 
-    private static List<CardModel> GetCandidates(Player player, IEnumerable<CardModel> options,
+    internal static List<CardModel> GetCandidates(Player player, IEnumerable<CardModel> options,
         HashSet<CardTag> mainDaoTags, HashSet<ModelId> excluded,
         CardType? requiredType = null, CardRarity? requiredRarity = null)
     {
@@ -263,6 +263,11 @@ public static class MainDaoResonanceSystem
                 !card.IsAllowedInRun(player.RunState) || !MatchesMainDao(card, mainDaoTags)) continue;
             candidates.Add(card);
         }
+        // Kai currently has only one dual-tagged wolf card. Never force that
+        // same pick at every reward. Count distinct legal IDs, not their weights.
+        if (mainDaoTags.Count == 1 && ModSettingsPage.ResolvePath("enslavement") is { } path &&
+            mainDaoTags.Contains(path) && candidates.Select(c => c.Id).Distinct().Take(3).Count() < 3)
+            candidates.Clear();
         return candidates;
     }
 

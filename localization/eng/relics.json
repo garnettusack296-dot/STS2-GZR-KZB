@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_RELIC_SOUL_LEDGER.title": "Soul Foundation",
+  "GZR_KZB_RELIC_SOUL_LEDGER.description": "Settled [blue]{Sessions}[/blue]/6 times. Counts once per combat. At 1/3/6 sessions, reach Hundred, Thousand or Ten Thousand Man Soul and start combat with 1/2/3 [gold]Soul[/gold].",
+  "GZR_KZB_RELIC_SOUL_LEDGER.flavor": "The mountain gives. The valley pares away. The soul wakes changed.",
   "GZR_KZB_RELIC_SHA_YI_NING_ZHU.title": "Bead of Killing Intent",
   "GZR_KZB_RELIC_SHA_YI_NING_ZHU.description": "After playing a [gold]Killing Path[/gold] Attack, gain [blue]1[/blue] [gold]Will[/gold] if its target survives at half HP or less.\nOnce per allied turn, up to [blue]3[/blue] times per combat.",
   "GZR_KZB_RELIC_SHA_YI_NING_ZHU.flavor": "The blade stopped three inches from his throat. Inside the bead, he had died a thousand times.",

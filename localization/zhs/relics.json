@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_RELIC_SOUL_LEDGER.title": "魂魄底蕴",
+  "GZR_KZB_RELIC_SOUL_LEDGER.description": "已安魂[blue]{Sessions}[/blue]/6次，每战最多记录1次。\n安魂1/3/6次，成就百人魂、千人魂、万人魂，每战开始获得1/2/3点[gold]魂魄[/gold]。",
+  "GZR_KZB_RELIC_SOUL_LEDGER.flavor": "山上添一分，谷中削一分。待醒来，魂已不同。",
   "GZR_KZB_RELIC_SHA_YI_NING_ZHU.title": "杀意凝珠",
   "GZR_KZB_RELIC_SHA_YI_NING_ZHU.description": "打出[gold]杀道[/gold]攻击牌后，若目标仍存活且生命不高于一半，获得[blue]1[/blue]层[gold]意[/gold]。\n每个己方回合限[blue]1[/blue]次，每战限[blue]3[/blue]次。",
   "GZR_KZB_RELIC_SHA_YI_NING_ZHU.flavor": "那一刀停在喉前三寸。珠里的人，已死过千回。",

@@ -63,7 +63,10 @@ for path in (root / 'src').rglob('*.cs'):
             assert all(int(n) >= 6 for n in rank.split('→')), title
         if 'AdditionalHoverTips =>' in body:
             assert 'base.AdditionalHoverTips' in body, title
-assert set(zh) == {stem + suffix for stem in seen for suffix in ('.title', '.description')}
+variants = {'GZR_KZB_CARD_LANG_HUN_GU.description.' + variant for variant in ('kai', 'legacy')}
+assert set(zh) == {stem + suffix for stem in seen for suffix in ('.title', '.description')} | variants
+for key in variants:
+    assert tokens(zh[key]) == tokens(en[key]) == tokens(zh[key.rsplit('.', 1)[0]]), key
 assert len(review) == len(seen) == len({zh[s + '.title'] for s in seen})
 entries = []
 in_lore = True
@@ -89,4 +92,4 @@ for key in en_tips:
     assert tokens(zh_tips[key]) == tokens(en_tips[key]), key
 for name in ('cards', 'card_selection', 'relics'):
     assert not any('蛊虫道' in s or 'Gu Worm Path' in s for lang in ('zhs', 'eng') for s in table(lang, name).values())
-print(f'PASS: {len(seen)} cards, both rank states, {len(review)} review entries, {len(en)//2} English pairs; others use Chinese fallback')
+print(f'PASS: {len(seen)} cards, both rank states, {len(review)} review entries, {sum(k.endswith(".title") for k in en)} English pairs; others use Chinese fallback')
