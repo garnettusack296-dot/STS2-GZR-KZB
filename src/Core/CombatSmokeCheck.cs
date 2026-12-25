@@ -481,6 +481,21 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter is "road" or "tempo" or "wolves")
+        {
+            CardModel vital = ModelDb.Card<HunGu>();
+#if !MY_GUZHENREN
+            if (filter == "wolves") vital = ModelDb.Card<YuLangGu>();
+#endif
+            await new ComfortSmokeCheck(player, combat).Road(run, vital, filter == "tempo");
+            return;
+        }
+        if (filter == "comfort")
+        {
+            await new ComfortSmokeCheck(player, combat).Run(run);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "soul")
         {
             await new SoulSmokeCheck(player, combat).Run(run);

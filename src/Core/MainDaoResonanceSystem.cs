@@ -382,6 +382,14 @@ public static class MainDaoResonanceSystem
                     if (CanTakeSlot(candidate, slot.Card.IsUpgraded, ownedImmortals)) pool.Add(candidate);
                 }
                 if (pool.Count == 0) continue;
+                // In the small Soul pool, favor variety without replacing natural
+                // offers, changing rarity, or preventing a second copy of a common.
+                if (pool.Count > 1 && mainDaoTags.SetEquals([Cards.ExpansionDaoTags.HunDao]))
+                {
+                    var fresh = pool.Where(c => c.Rarity == CardRarity.Common &&
+                        !player.Deck.Cards.Any(owned => owned.Id == c.Id)).ToList();
+                    if (fresh.Count > 0 && fresh.Count < pool.Count) pool.AddRange(fresh);
+                }
                 var rng = options.RngOverride ?? player.PlayerRng.Rewards;
                 if (rng.NextItem(pool) is { } chosen) ReplaceCard(player, slot, chosen);
                 return;

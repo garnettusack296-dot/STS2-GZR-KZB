@@ -39,8 +39,11 @@ public sealed class HunGu() : PathVitalGu(1)
         await SoulPower.Gain(context, body, DynamicVars["Souls"].IntValue, this);
         if (Rank >= 6 && !body.HasPower<SplitSoulPower>())
             await PowerCmd.Apply<SplitSoulPower>(context, body, Rank, body, this);
-        // A new deck needs a way to use its first three souls before any rewards.
-        await CardPileCmd.AddGeneratedCardToCombat(CombatState!.CreateCard<MuJiGu>(Owner), PileType.Hand, Owner);
+        // Let the last energy buy a complete opener. Only the generated card is
+        // discounted and the discount cannot survive a play or an end of turn.
+        var eye = CombatState!.CreateCard<MuJiGu>(Owner);
+        eye.EnergyCost.SetThisTurnOrUntilPlayed(0, reduceOnly: true);
+        await CardPileCmd.AddGeneratedCardToCombat(eye, PileType.Hand, Owner);
     }
 }
 
@@ -55,9 +58,13 @@ public sealed class DanShiGu() : SoulCard(0, CardType.Skill, CardRarity.Common, 
 {
     public override int Rank => 1;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Souls", 3)];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        SoulPower.Gain(context, Owner.Creature, DynamicVars["Souls"].IntValue, this);
+    public override bool CanBeGeneratedInCombat => false;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Souls", 4), new CardsVar(1)];
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        await SoulPower.Gain(context, Owner.Creature, DynamicVars["Souls"].IntValue, this);
+        await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue, Owner);
+    }
     protected override void OnUpgrade() => DynamicVars["Souls"].UpgradeValueBy(2);
 }
 
@@ -67,9 +74,16 @@ public sealed class MuJiGu() : SoulCard(1, CardType.Attack, CardRarity.Common, T
     public override int Rank => 3;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new DamageVar(7, ValueProp.Move | ValueProp.Unblockable), new DynamicVar("Bonus", 5)];
-    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
-        Shazhao.ExtensionShaZhaoCardBase.PiercingHit(this, context, play, DynamicVars.Damage.BaseValue +
-            (SoulPower.Pressure(Owner.Creature) ? DynamicVars["Bonus"].BaseValue : 0));
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        // A hand with only attacks should still be able to build toward pressure.
+        // Crossing the threshold on this hit only empowers the next one.
+        var pressured = SoulPower.Pressure(Owner.Creature);
+        await Shazhao.ExtensionShaZhaoCardBase.PiercingHit(this, context, play, DynamicVars.Damage.BaseValue +
+            (pressured ? DynamicVars["Bonus"].BaseValue : 0));
+        if (!pressured && Owner.Creature.CombatState?.HittableEnemies.Any() == true)
+            await SoulPower.Gain(context, Owner.Creature, 1, this);
+    }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
 }
 
@@ -77,7 +91,7 @@ public sealed class MuJiGu() : SoulCard(1, CardType.Attack, CardRarity.Common, T
 public sealed class GuiJiaoGu() : SoulCard(1, CardType.Attack, CardRarity.Common, TargetType.AllEnemies)
 {
     public override int Rank => 3;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move), new PowerVar<WeakPower>(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6, ValueProp.Move), new PowerVar<WeakPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var pressure = SoulPower.Pressure(Owner.Creature);

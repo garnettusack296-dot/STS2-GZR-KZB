@@ -76,23 +76,29 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
         await Play<HunGu>();
         Require(Souls == 3 && SoulPower.Capacity(Body) == 7 && SoulPower.Pressure(Body), "rank one");
         await CreatureCmd.GainBlock(enemy, 20, ValueProp.Unpowered, null);
-        await Play(player.PlayerCombatState!.Hand.Cards.OfType<MuJiGu>().Single(), enemy);
-        Require(hp - enemy.CurrentHp == 12 && enemy.Block == 20 && Souls == 3, "pressure must pierce without spending");
+        var eye = player.PlayerCombatState!.Hand.Cards.OfType<MuJiGu>().Single();
+        var energy = player.PlayerCombatState.Energy;
+        Require(eye.EnergyCost.GetResolved() == 0 && combat.CreateCard<MuJiGu>(player).EnergyCost.GetResolved() == 1,
+            "Eye discount must only apply to the generated card");
+        await Play(eye, enemy);
+        Require(hp - enemy.CurrentHp == 12 && enemy.Block == 20 && Souls == 3 && player.PlayerCombatState.Energy == energy &&
+            eye.EnergyCost.GetResolved() == 1, "pressure must pierce for free exactly once");
+        var beforeGuts = Draws();
         await Play<DanShiGu>();
+        Require(Souls == 7 && Draws() == beforeGuts + 1, "Guts must replace itself");
         var cleanse = combat.CreateCard<JingHunGu>(player);
         await Play(cleanse);
-        Require(Souls == 3 && Ledger.Pending && Ledger.Sessions == 0, "first refinement");
-        await PlayerCmd.GainEnergy(1, player);
+        Require(Souls == 4 && Ledger.Pending && Ledger.Sessions == 0, "first refinement");
         // Replay the physical card, not a new copy forbidden by immortal uniqueness.
         await Play(cleanse);
-        Require(Souls == 3, "pending refinement spent twice");
+        Require(Souls == 4, "pending refinement spent twice");
         var draws = Draws();
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
-        Require(Souls == 4 && SoulPower.Capacity(Body) == 8 && !Body.HasPower<SoulRefinePower>() &&
+        Require(Souls == 7 && SoulPower.Capacity(Body) == 8 && !Body.HasPower<SoulRefinePower>() &&
             Ledger.Sessions == 1 && !Ledger.Pending && Draws() >= draws + 6, $"settle: {Souls}, {Ledger.Sessions}, drew {Draws() - draws}");
         await Play(cleanse);
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
-        Require(Ledger.Sessions == 1 && Souls == 2, "farmable progression");
+        Require(Ledger.Sessions == 1 && Souls == 7, "farmable progression or missing Soul refund");
         var info = JsonSerializationUtility.GetTypeInfo<SerializablePlayer>();
         var saved = JsonSerializer.Deserialize(JsonSerializer.Serialize(player.ToSerializable(), info), info)!;
         var before = Ledger;
@@ -103,7 +109,6 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
         combat = await CombatSmokeCheck.EnterEncounter<MockEliteEncounter>(run);
         Require(Souls == 1 && SoulPower.Threshold(Body) == 5 && !Ledger.SettledThisCombat, "elite carry");
         await Play<DanShiGu>();
-        await Play<GuiJiaoGu>();
         Require(Souls == 5 && SoulPower.Pressure(Body), "build before pressure");
         await Play<GuiJiaoGu>();
         Require(Souls == 5 && combat.Enemies.All(c => c.HasPower<WeakPower>()), "pressure wail");
@@ -116,6 +121,8 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
         hp = enemy.CurrentHp;
         await Play(howl);
         Require(Souls == 2 && hp - enemy.CurrentHp == 7, "insufficient Soul");
+        await Play<GuiJiaoGu>();
+        Require(Souls == 3, "wail must add Soul below the pressure threshold");
         await Play<DanShiGu>(upgrades: 1);
         Require(Souls == 6, "base cap");
         await Play<JingHunGu>();
@@ -127,6 +134,7 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
         Require(Souls == 1 && SoulPower.Threshold(Body) == 7, "Boss carry");
         await Play<HunGu>(upgrades: 8);
         Require(Souls == 6 && !SoulPower.Pressure(Body) && Body.GetPower<SplitSoulPower>()?.Amount == 9, "ninth rank");
+        var unusedEye = player.PlayerCombatState!.Hand.Cards.OfType<MuJiGu>().Single();
         var extra = await CreatureCmd.Add<BigDummy>(combat);
         enemy = combat.Enemies.First();
         hp = extra.CurrentHp;
@@ -134,6 +142,7 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
         await Play<Strike>(enemy);
         Require(Souls == 7 && hp - extra.CurrentHp == 5 && SoulPower.Pressure(Body), "ninth rank echo limit");
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        Require(unusedEye.EnergyCost.GetResolved() == 1, "unused free Eye survived the end of turn");
         await Play<Strike>(enemy);
         Require(hp - extra.CurrentHp == 10, "next turn echo");
         await SoulMarkPower.Gain(_context, Body, 20, null);

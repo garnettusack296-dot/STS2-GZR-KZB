@@ -74,7 +74,8 @@ public sealed class SoulRefinePower : SoulBuff
         await PowerCmd.Remove(this);
         player.GetRelic<SoulLedger>()?.Settle();
         await SoulMarkPower.Gain(context, body, 1, null);
-        await SoulPower.Gain(context, body, 1, null);
+        // Refinement ties up Soul for a turn; only burning permanently spends it.
+        await SoulPower.Gain(context, body, 3, null);
         await CardPileCmd.Draw(context, 1, player);
     }
 }
