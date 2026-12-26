@@ -45,7 +45,7 @@ internal static class RefineVitalCheck
             "old moves, Moonlight upgrades or double kindling for a forged branch");
         var deck = player.Deck.Cards.ToArray();
         CardModel? stale = null;
-        foreach (var (rank, damage, marks) in new[] { (1, 7, 1), (6, 12, 2), (8, 14, 3), (9, 15, 3) })
+        foreach (var (rank, upgrades, marks) in new[] { (1, 1, 1), (4, 1, 2), (6, 2, 2), (8, 2, 3), (9, 3, 3) })
         {
             if (rank != 1) combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
             var body = player.Creature;
@@ -85,15 +85,18 @@ internal static class RefineVitalCheck
             Check(vital.Rank == rank && vital.Keywords.Contains(CardKeyword.Innate) == (rank >= 8) &&
                 vital.Keywords.Contains(CardKeyword.Exhaust) && vital.Tags.SequenceEqual([ExpansionDaoTags.LianDao]),
                 $"rank {rank}: growth, Innate or tag");
+            var materials = Enumerable.Range(0, 4).Select(_ => combat.CreateCard<Strike>(player)).ToArray();
+            foreach (var material in materials) await CardPileCmd.Add(material, PileType.Hand, skipVisuals: true);
             var start = state.Energy;
             var hp = enemy.CurrentHp;
-            await Play(vital, 1);
+            await Play(vital, 0);
             stale = vital;
-            Check(hp - enemy.CurrentHp == damage && state.Energy == start - (rank == 9 ? 0 : 1) &&
-                Marks() == marks && body.HasPower<ShengLianPower>() && Heat() == (rank == 1 ? 2 : 0),
-                $"rank {rank}: hit {hp - enemy.CurrentHp}, net cost {start - state.Energy}, marks {Marks()}, heat {Heat()}");
+            Check(vital.Type == CardType.Skill && hp == enemy.CurrentHp && state.Energy == start + (rank == 9 ? 1 : 0) &&
+                materials.Count(c => c.IsUpgraded) == upgrades && Marks() == marks && body.HasPower<ShengLianPower>() && Heat() == (rank < 6 ? 2 : 0),
+                $"rank {rank}: upgraded {materials.Count(c => c.IsUpgraded)}, net cost {start - state.Energy}, marks {Marks()}, heat {Heat()}");
+            await CardPileCmd.RemoveFromCombat(materials, skipVisuals: true);
 
-            if (rank == 1)
+            if (rank < 6)
             {
                 Check(!state.AllCards.OfType<RefinementToken>().Any(), "forged below three Heat");
                 // The first real off-path Gu must still qualify after a generated ordinary Gu,
@@ -115,16 +118,19 @@ internal static class RefineVitalCheck
 
             Check(Heat() == 0 && state.AllCards.OfType<RefinementToken>().Count() == 1,
                 $"rank {rank}: missing or duplicate product");
-            var blade = state.Hand.Cards.OfType<ChiRenToken>().Single();
-            Panel(blade, 8 + marks);
-            await Refine.Add(context, blade, 3);
-            await Refine.Mark(context, blade, 1);
+            var product = state.Hand.Cards.OfType<RefinementToken>().Single();
+            Check(rank < 6 ? product is ChiRenToken : product is YuYiToken, "wrong card finished the first batch");
+            Panel(product, (rank < 6 ? 8 : 7) + marks);
+            await Refine.Add(context, product, 3);
+            await Refine.Mark(context, product, 1);
             Check(Marks() == marks && state.AllCards.OfType<RefinementToken>().Count() == 1, "product fed its own furnace");
             hp = enemy.CurrentHp;
-            await Play(blade, 0);
-            Check(hp - enemy.CurrentHp == 8 + marks && Heat() == 0, $"rank {rank}: blade damage or self-kindling");
+            var initialBlock = body.Block;
+            await Play(product, 0);
+            Check(Heat() == 0 && (rank < 6 ? hp - enemy.CurrentHp == 8 + marks : body.Block - initialBlock == 7 + marks),
+                $"rank {rank}: wrong product effect or self-kindling");
             await Play(combat.CreateCard<Strike>(player), 1);
-            Check(Heat() == (rank == 1 ? 0 : 1), $"rank {rank}: missed first Basic or double trigger");
+            Check(Heat() == (rank < 6 ? 0 : 1), $"rank {rank}: missed first Basic or double trigger");
             if (rank != 1) continue;
 
             await Refine.Add(context, vital, 2);
@@ -155,7 +161,8 @@ internal static class RefineVitalCheck
                 !state.Hand.Cards.OfType<RefinementToken>().Any(), "2+6 Heat: expected two discarded robes and two Heat");
         }
         Check(player.Deck.Cards.SequenceEqual(deck), "battle products leaked into the permanent deck");
-        GD.Print("[CombatCheck] Refinement Vital: ranks 1/6/8/9, paid plays, live panels, off-path trigger, overflow and combat reset passed");
+        await RefiningWaiverCheck.Run(player, run);
+        GD.Print("[CombatCheck] Refinement Vital: ranks 1/4/6/8/9, free upgrades, live panels, off-path trigger, overflow and combat reset passed");
     }
 }
 #endif

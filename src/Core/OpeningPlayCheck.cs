@@ -108,7 +108,16 @@ internal static class OpeningPlayCheck
         Check(Refine.Heat(me)==0 && state.Hand.Cards.OfType<ChiRenToken>().Count()==1,"unlit basic furnace");
         await Reset();
         await Play<ShengLianGu>(); await Play<StartHammer>(); await Play<StartHearth>();
-        Check(Refine.Heat(me)==0 && state.Hand.Cards.OfType<ChiRenToken>().Count()==1,"double kindling");
+        Check(Refine.Heat(me)==1 && state.Hand.Cards.OfType<ChiRenToken>().Count()==1,"both basics should fuel themselves exactly once");
+        await Play<Gu.YuPiGu>();
+        Check(Refine.Heat(me)==2 && state.Energy==0,"hammer and hearth spent the off-path trigger or Vital cost energy");
+        await Reset();
+        var hammer = await Put(ModelDb.Card<StartHammer>());
+        var moonlight = await Put(ModelDb.Card<Gu.YueGuangGu>());
+        await Play<ShengLianGu>();
+        Check(!hammer.IsUpgraded && moonlight.IsUpgraded,"Vital should favor Moonlight over a Refinement Basic");
+        await Use(hammer); await Use(state.Hand.Cards.OfType<ChiRenToken>().Single()); await Use(moonlight);
+        Check(Damage()==25 && state.Energy==1 && Refine.Heat(me)==1,"Hammer, Blade and upgraded Moonlight preview");
         await Reset();
         await Play<Gu.XiaoGuangGu>(); await Play<StartPrism>(); await Play<StartBeam>();
         Check(Damage()==12 && me.Block==6 && state.Hand.Cards.Count==1,"Shining guard/attack");

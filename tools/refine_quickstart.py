@@ -55,20 +55,20 @@ def paint():
         mask = Image.fromarray(np.broadcast_to((k*255).astype('uint8'),(h,w)).copy())
         page.paste(card(name,w,h),(left,top),mask)
 
-    feather('ShengLianGu', 925, 0, 755, 388, .38)
-    # Header: keep the title, the vital's instruction and the single rule together.
+    feather('CuiHuoGu', 925, 0, 755, 388, .38)
+    # One set of three common cards, two ways to spend the last fire.
     d.rectangle((62, 48, 121, 160), '#983e22', '#ecb672', 3)
     d.rectangle((69, 55, 114, 153), None, '#edbb78', 1)
     for i, s in enumerate('炼道'): txt((92, 80+47*i),s,40,'#ffe7bd','kai','mm')
     txt((148,104),'第一炉怎么打',105,GOLD,'display')
-    txt((64, 217),'一转起手，先打升炼蛊。',42,PAPER,'bold')
-    txt((65, 285),'花 1 费打 7，得 1 层炼道道痕，炉里已有 2 火。',32,SOFT)
-    txt((65, 342),'再手打第一张基础牌，凑满 3 火，自动炼成一张 0 费牌。',30,SOFT)
+    txt((64, 217),'不用换本命，3 费留给主修。',42,PAPER,'bold')
+    txt((65, 285),'熔材、温炉、催火都是 0 费，各添 1 火。',32,SOFT)
+    txt((65, 342),'先打熔材蛊，不交牌也抽 1 张。接着看敌人意图：',30,SOFT)
     rule(65,389,1550,'#a09269')
 
     for n, (hue, bg, image, need, combo, result, formula, total, hint) in enumerate([
-        (RED,'#332425','ChiRenToken','想抢伤害','接月光蛊','赤刃','本命 7  +  月光 6  +  赤刃 9','2 费  ·  打 22','用攻击添最后一火，拿到赤刃后再点一次。'),
-        (JADE,'#153835','YuYiToken','要扛重击','接玉皮蛊','玉衣','本命打 7，玉皮挡 5  +  玉衣挡 8','2 费  ·  打 7  挡 13','用技能添最后一火，拿到玉衣后再点一次。')]):
+        (RED,'#332425','ChiRenToken','想抢伤害','温炉 → 催火','赤刃','温炉挡 4，催火打 4  +  赤刃打 8','0 费  ·  打 12  挡 4','攻击凑满 3 火，拿到赤刃后再打出去。'),
+        (JADE,'#153835','YuYiToken','要扛重击','催火 → 温炉','玉衣','催火打 4，温炉挡 4  +  玉衣挡 7','0 费  ·  打 4  挡 11','技能凑满 3 火，拿到玉衣后再打出去。')]):
         left = 62 + n*794
         plate((left,431,left+760,879),bg,'#ae7852' if not n else '#478f7d')
         img = card(image, 326, 231)
@@ -88,7 +88,7 @@ def paint():
     page.paste(Image.fromarray(strip), (0,924))
     txt((60,980),'第一次篝火',56,INK,'display')
     txt((64,1053),'单人选「升炼」，先看成品再确认。',30,INK,'bold',right=740)
-    txt((64,1109),'只换 1 张主材，辅材保留。',29,INK)
+    txt((64,1109),'只换 1 张主材，催化剂保留。',29,INK)
     txt((64,1158),'成功占 1 次篝火行动，取消不花次数。',29,INK)
     d.line((694,955,694,1177),'#a59169',2)
     for n,(pic,name,aux,bonus) in enumerate([('YueMangGu','月芒蛊','小光蛊','1 费打 14'),('YueNiShang','月霓裳','玉皮蛊','1 费挡 8，再打 7')]):
@@ -98,9 +98,9 @@ def paint():
         txt((912,top+28),'主材月光蛊  /  有'+aux,27,'#514530')
         txt((910,top+78),name,44,INK,'kai')
         txt((1116,top+77),bonus,32,'#71391f','bold')
-    txt((62,1250),'小光蛊也是技能。想出赤刃，别让它先凑满炉火。',29,GOLD,'bold')
-    txt((62,1292),'仅算初始牌和本命加成，不计其他增减伤、能量与敌方格挡。',23,SOFT)
-    txt((1618,1266),'蛊真人扩展包    /    v0.13.0',28,SOFT,'body','rm')
+    txt((62,1250),'两种顺序都能让温炉下回合再挡 2。没抽齐？余火能留到下回合。',29,GOLD,'bold')
+    txt((62,1292),'按空炉、零道痕、未升级计算，不计其他加成、减益与敌方格挡。',23,SOFT)
+    txt((1618,1266),'蛊真人扩展包    /    v0.15.0',28,SOFT,'body','rm')
     return page
 
 

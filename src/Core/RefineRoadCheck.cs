@@ -3,6 +3,7 @@ using Godot;
 using GZR_KZB.Cards;
 using GZR_KZB.Powers;
 using GZR_KZB.Recipes;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -15,12 +16,13 @@ using MegaCrit.Sts2.Core.Models.Encounters;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.Unlocks;
 
 namespace GZR_KZB.Core;
 
-// Separate the 64 reward samples, a controlled starter hand and a single real
-// three-encounter route. None of these is a full run or an estimate of win rate.
+// Separate the 64 reward samples, a controlled starter and two three-encounter routes.
+// Neither route is a full run or an estimate of win rate.
 internal static class RefineRoadCheck
 {
     private const int Seeds = 64;
@@ -172,6 +174,10 @@ internal static class RefineRoadCheck
         Check(card.Pile == state.Hand && card.CanPlayTargeting(target), "cannot play " + card.Id);
         var (energy, stars) = await card.SpendResources();
         var paid = new ResourceInfo { EnergySpent = energy, EnergyValue = energy, StarsSpent = stars, StarValue = stars };
+        // Keep the player's hand intact on the simple route. The pool check also tests paying materials.
+        var selector = new TestCardSelector();
+        if (card is RongCaiGu or FanRanGu or HuiRong) selector.PrepareToSelect(Array.Empty<int>());
+        using var scope = card is RongCaiGu or FanRanGu or HuiRong ? CardSelectorStack.SetTestSelector(selector) : null;
         await card.OnPlayWrapper(new ThrowingPlayerChoiceContext(), target, false, paid, skipCardPileVisuals: true)
             .WaitAsync(TimeSpan.FromSeconds(4));
         Check(!combat.HittableEnemies.Any() || card.Pile != state.PlayPile, "stalled " + card.Id);
@@ -218,8 +224,8 @@ internal static class RefineRoadCheck
                     RefinementToken => 130, ShengLianGu => 125, Gu.XiaoGuangGu => 120,
                     Gu.YueGuangGu when enemy.CurrentHp + enemy.Block <= 6 || Refine.Heat(body) == 2 => 115,
                     RefiningCard when c.EnergyCost.GetResolved() == 0 => 110,
-                    RefiningCard when defend && c.GainsBlock => 105, Gu.YuPiGu when defend => 100,
-                    RefiningCard when c.Type == CardType.Attack => 95, Gu.YueGuangGu => 90,
+                    RefiningCard when defend && c.GainsBlock => 105, StartHearth or Gu.YuPiGu when defend => 100,
+                    RefiningCard when c.Type == CardType.Attack => 95, StartHammer or Gu.YueGuangGu => 90,
                     RefiningCard => 80, _ => 10
                 };
                 var next = state.Hand.Cards.Where(c => c.CanPlayTargeting(c.TargetType == TargetType.AnyEnemy ? enemy : null))
@@ -254,6 +260,20 @@ internal static class RefineRoadCheck
         // hands, relics, energy, upgrades, potions or healing between encounters.
         Check(player.Deck.Cards.Count == 9 && !player.Deck.Cards.Any(Exclusive), "unexpected starting deck");
         player.Deck.AddInternal(run.CreateCard<ShengLianGu>(player), silent: true);
+        await Route(player, run, "legacy");
+        RunManager.Instance.CleanUp();
+
+        var (current, fresh) = OpeningDeckCheck.Fresh(seed: "SPRING");
+        RunManager.Instance.SetUpNewSingleplayer(fresh, false);
+        await OpeningDeckCheck.Add(current, ModelDb.Card<ShengLianGu>());
+        Check(current.Deck.Cards.OfType<StartHearth>().Count() == 3 && current.Deck.Cards.OfType<StartHammer>().Count() == 2,
+            "new route did not receive the committed starter");
+        await Route(current, fresh, "current");
+    }
+
+    private static async Task Route(Player player, RunState run, string opening)
+    {
+        GD.Print($"[CombatCheck] RefineRoad: opening={opening}");
         void Reward()
         {
             var options = CardCreationOptions.ForRoom(player, RoomType.Monster);

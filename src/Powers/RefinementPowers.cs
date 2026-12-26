@@ -55,7 +55,7 @@ public sealed class ShengLianPower : RefinementBuff
         return Task.CompletedTask;
     }
 
-    private static bool IsRefinement(CardTag tag) => tag == ExpansionDaoTags.LianDao || tag == ParentRefinement;
+    internal static bool IsRefinement(CardTag tag) => tag == ExpansionDaoTags.LianDao || tag == ParentRefinement;
 
     internal static bool Kindling(CardModel card)
     {
@@ -63,8 +63,9 @@ public sealed class ShengLianPower : RefinementBuff
         // Investing a camp action in a lunar fork, or two materials in a killer
         // move, must not silently turn off the opening combo. Branches already
         // provide Heat themselves. Borrowed and created cards are screened below.
-        if (card is AbstractShaZhaoCard || card.Rarity == CardRarity.Basic) return true;
+        if (card is AbstractShaZhaoCard) return true;
         if (card.Tags.Any(IsRefinement)) return false;
+        if (card.Rarity == CardRarity.Basic) return true;
         if (card is RefinedGu) return true;
         if (card is not GuZhenRenCardTemplate || card is AbstractGuWuCard ||
             !Core.MainDaoResonanceSystem.IsStandardDroppableCard(card)) return false;

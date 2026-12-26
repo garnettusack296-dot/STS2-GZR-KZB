@@ -31,7 +31,7 @@ header svg{right:128px}header .wrap{position:relative}header p{text-shadow:0 1px
 <article>
 <section class="paper head" aria-live="polite"><div class="spread"><div class="line"><span class="num" id="num"></span><h2 id="name"></h2><span class="pill" id="path"></span></div><h3 id="title"></h3></div><p class="vital" id="vital"></p></section>
 <div class="duo"><section class="paper catalog"><div class="spread"><h3>九张搭档</h3><button class="navbtn" id="upgrades" aria-pressed="false">看升级</button></div><p class="tldr">4 攻　·　4 防　·　1 起式　＋　上方本命 1 张</p><div id="rows"></div><div class="note" id="watch"></div></section>
-<div class="col"><section class="paper try"><div class="spread"><h3 id="handtitle">示例手牌</h3><small>点牌查看费用和效果</small></div><div class="hand" id="hand"></div><div class="explain" id="detail" aria-live="polite"></div><div class="line"><button id="deal" class="accent">随机抽五张</button><button id="bury">本命没来</button><button id="flip">看另五张</button><button id="demo">示例</button></div></section>
+<div class="col"><section class="paper try"><div class="spread"><h3 id="handtitle">示例手牌</h3><small>点牌查看费用和效果</small></div><div class="hand" id="hand"></div><p id="refineHint" class="up" aria-live="polite" hidden></p><div class="explain" id="detail" aria-live="polite"></div><div class="line"><button id="deal" class="accent">随机抽五张</button><button id="bury">本命没来</button><button id="flip">看另五张</button><button id="demo">示例</button></div></section>
 <section class="paper steps"><h3>首战怎么打</h3><p id="guide"></p><p id="solo"></p><p id="growth" class="tip"></p><p class="muted">示例按一转、三费说明，不是固定发牌。重新抽牌仅换手牌，打法说明不随抽牌变化。</p></section></div></div>
 <section class="paper study"><div class="spread"><h3>本命没来，还能不能打？</h3><small>首轮纸面均值 · 不是游戏实测</small></div><div class="figs" id="figs"></div><p id="summary" class="keynote"></p><details><summary>怎么算的？有哪些没算？</summary><p id="method" class="muted"></p><p id="limits" class="muted"></p></details></section>
 </article></div>
@@ -39,10 +39,11 @@ header svg{right:128px}header .wrap{position:relative}header p{text-shadow:0 1px
 <details class="paper" id="rules" open><summary>配牌规则与适用范围</summary><div class="rules" id="rulesText"></div></details>
 </main>
 <dialog id="artDialog" aria-labelledby="artTitle"><div class="spread"><strong id="artTitle"></strong><button id="artClose">关闭</button></div><img id="artImage" alt=""><p id="artText"></p><p class="muted" id="artUpgrade"></p></dialog>
-<footer><div class="wrap spread"><div class="muted">蛊真人扩展包　·　v0.14.0　/　原版 0.8.3-beta.6　/　Kai 0.1.0（含奴隶蛊）　·　离线查阅，不修改存档</div><a href="#top">回到顶部 ↑</a></div></footer>
+<footer><div class="wrap spread"><div class="muted">蛊真人扩展包　·　<span id="guideVersion"></span>　/　原版 0.8.3-beta.6　/　Kai 0.1.0（含奴隶蛊）　·　离线查阅，不修改存档</div><a href="#top">回到顶部 ↑</a></div></footer>
 <div id="print"></div>
 <script id="plans">
 'use strict';
+const guideVersion='v0.15.0';
 // 离线牌谱不加载游戏。前两种基础牌每张 1 费，第三种每张 0 费。
 const cards = Object.create(null);
 function card(name,tag,kind,value,extra='',plus='',origin='招式'){
@@ -101,8 +102,9 @@ A('迟刃','宙',6,'若目标没有迟刃，2 回合后再打 3；若已有，�
 A('抢时','宙',7,'目标有待结算的延迟伤害，多打 2。');
 D('借晷','宙',6,'使最早挂上、尚未结算的一笔迟刃提前 1 回合。');
 Z('一年蛊','宙','挡 3。手中最左边一张未保留的攻击本回合保留。','格挡 +2',gu);
-A('捶坯','炼',7,'尚未开启升炼蛊时，添 1 火。开炉后只按本命的基础牌规则添火。');
-D('护炉','炼',6,'尚未开启升炼蛊时，添 1 火。开炉后只按本命的基础牌规则添火。');
+const ownHeat='每次打出都添 1 火。不占用、也不重复领取升炼蛊每回合的 1 火。';
+A('捶坯','炼',7,ownHeat);
+D('护炉','炼',6,ownHeat);
 A('凝光','光',7,'有闪耀时，先把基础伤害加 1，再计算闪耀。');
 D('折光','光',6,'有闪耀时抽 1；它不消耗闪耀。');
 A('铆击','金',7,'已有至少 5 格挡，多打 2。');
@@ -218,12 +220,14 @@ kit('GuangYinGu','宙道','光阴蛊','等它到期，还是现在收账？',1,'
  '先迟刃，后抢时，别急着消掉倒计时。借晷可以挡 6 并催一拍；等得起就省下那一费进攻。',
  '刻蛊。拿大额延迟后再集中推进。要保留缺少常规宙道攻击时的奖励倾向。',
  '同一目标最多一笔迟刃，追加只加直伤、不叠计时。借晷不碰反噬，瞬息仍按原规则推进全部。');
-kit('ShengLianGu','炼道','升炼蛊','最后一火决定出刀还是出衣',1,'打 7，得 1 炼道道痕和 2 炉火。本战每回合手打首张符合条件的牌额外添 1 火，基础牌也算。',
- '月光蛊2 捶坯2 玉皮蛊1 护炉3 小光蛊','月光蛊 玉皮蛊 捶坯 小光蛊',
- '空炉先升炼。接月光再打赤刃，二费共打 22；接玉皮再打玉衣，二费打 7 挡 13。想出刀就别在中间点小光。',
+const refineRanks='四转起得 2 层道痕，七转起得 3 层。六转起升级 2 张、添 3 火（空炉出玉衣）。八转获得先天；九转升级 3 张，额外得 1 能量。';
+kit('ShengLianGu','炼道','升炼蛊','先看升哪张，再选出刀还是出衣',0,'技能，消耗，不直接造成伤害。本战升级手中 1 张可升级的牌：跳过所有本命，从左找非炼道牌，不够再从左找炼道牌。得 1 层炼道道痕，添 2 火。本战每回合手动打出的首张基础牌、杀招、非炼道常规蛊或非炼道升炼成品结算后添 1 火，合计一次。捶坯和护炉只添自己的火。',
+ '月光蛊2 捶坯2 玉皮蛊1 护炉3 小光蛊','捶坯 月光蛊 玉皮蛊 小光蛊',
+ '空炉先打升炼蛊，跳过捶坯，月光蛊从打 6 升到打 9。接月光、赤刃，1 费打 18；改接小光、玉衣，0 费挡 8。也可以先用捶坯出赤刃，再打月光，2 费打 25，还剩 1 火。',
  '护炉、护炉、捶坯能出刀，捶坯、护炉、护炉能出衣。余火保留到本战结束，不用一口气凑完。',
- '催火蛊或温炉蛊。月光配小光可炼月芒，配玉皮可炼月霓裳；旋风、磐石要另外拿。',
- '每满 3 火，攻击出赤刃、其他牌出玉衣，都要自己打。新基础牌不能同时领自产火和本命火。');
+ '催火蛊和温炉蛊都只要 0 费，各添 1 火。催火打 4（升级后 6），本战升级手中 1 张可升级的攻击，跳过本命，从左找，优先非炼道。温炉挡 4（升级后 6），下回合再挡 2。炼道 20 张常规牌里有 13 张是 0 费。月光配小光可炼月芒，配玉皮可炼月霓裳。',
+ '每满 3 火，添最后一火的是攻击就出赤刃，否则出玉衣。成品 0 费、消耗，要自己打。'+refineRanks,
+ {ranks:refineRanks});
 kit('GuangYuanGu','光道','光源蛊','闪耀留给最值的那一刀',0,'抽 2，得 1 闪耀。手里从左起首张正费用、非 X 费光道牌本回合费用减半，向下取整，打出后失效。消耗。',
  '月光蛊2 凝光2 折光2 龙丸蛐蛐蛊2 小光蛊','月光蛊 折光 凝光 小光蛊',
  '先光源，再折光过牌。小光再加一层闪耀，若不急着杀，先把双层闪耀交给凝光，基础 8 翻到 16。',
@@ -304,7 +308,7 @@ function parse(s){return s.split(' ').map(t=>{const name=t.replace(/[0-9]$/,''),
 function resolve(i,kai=false){
  const base=list[i],f={...base,...(kai?base.kai:null)},suffix=currentVital[f.key];
  if(suffix&&!f.description.includes(suffix)) f.description+=suffix==='消耗'?' 本命消耗。':' 能力牌。';
- const v={name:f.name,cost:f.fee,kind:'本命',origin:old,tag:f.path==='蛊虫组'?f.path:f.path.slice(0,-1),q:1,text:f.description,plus:'随空窍成长'};
+ const v={name:f.name,cost:f.fee,kind:'本命',origin:old,tag:f.path==='蛊虫组'?f.path:f.path.slice(0,-1),q:1,text:f.description,plus:f.ranks||'随空窍成长'};
  const rows=[v,...parse(f.nine)],flat=rows.flatMap(o=>Array(o.q).fill(o));
  const hand=[v,...f.hand.split(' ').map(t=>rows.find(c=>c.name===t))];
  return {...f,rows,flat,example:hand};
@@ -312,7 +316,7 @@ function resolve(i,kai=false){
 const classic=parse('月光蛊4 玉皮蛊4 小光蛊').flatMap(c=>Array(c.q).fill(c));
 // 下面是独立的首手纸面比较，不调用游戏。只计首发五张的即时攻防。
 const method='把本命放到后五张，双方都从其余 9 张里抽 5 张。枚举 126 种实体组合和每手 120 种顺序，共 15,120 种。单个满血 40、无甲、无初始状态的敌人；我方 3 费，无其他加成。若有起式就先打，其他同类牌按手中从左至右使用。“先守”先防到够或防牌用完再攻击；“贪攻”先打攻击再用余费防守。抢攻列假设敌人不攻击。';
-const limits='只数本轮手中这五张的直接输出、格挡和遭受的攻击伤害，单独标出刺指自损。按普通战计算，虚弱使单击 ×0.75，非整数伤害向下取整。计入即时焚烧、剑痕、临时力量、升级、达标后的加成与炉火成品；不继续出抽到或捞回的牌，概率牌按失手算，延迟、荆棘、狼群、余火、下轮格挡与卡牌周转不折算成伤害。此表专查下限，低估续航、过牌和召唤；不是对局、胜率或流派强弱排名。';
+const limits='只数本轮手中这五张的直接输出、格挡和遭受的攻击伤害，单独标出刺指自损。按普通战计算，虚弱使单击 ×0.75，非整数伤害向下取整。计入即时焚烧、剑痕、临时力量、升级、达标后的加成与炉火成品；不继续出抽到或捞回的牌，概率牌按失手算，延迟、荆棘、狼群、余火、下轮格挡与卡牌周转不折算成伤害。升炼蛊不在手，炼道只靠捶坯和护炉各自添火，不计本命升级手牌与额外添火。此表专查下限，低估续航、过牌和召唤；不是对局、胜率或流派强弱排名。';
 function trial(hand,incoming,rush){
  let energy=3,damage=0,block=0,weak=false,str=0,shine=false,spent=0,up=-1;
  let fire=0,ash=0,scar=0,soul=0,wolf=0,hpCost=0,will=0,draw=false,earth=0,thorn=false,other=false,vigor=0,delay=0;
@@ -422,9 +426,18 @@ function prepare(f,mode,rng=Math.random){
  const left=f.flat.slice();for(const card of f.example){const i=left.indexOf(card);if(i<0)throw Error('示例不在牌库：'+f.name);left.splice(i,1)}
  return f.example.concat(left);
 }
+// 试抽只展示一转、全未升级的起手。按位置区分同名牌，不把临时升级写回牌库。
+function refineHint(hand){
+ if(!hand.some(c=>c.name==='升炼蛊'))return '';
+ let i=hand.findIndex(c=>c.kind!=='本命'&&c.tag!=='炼');
+ if(i<0)i=hand.findIndex(c=>c.kind!=='本命');
+ if(i<0)return '';
+ const c=hand[i];
+ return `若先打升炼蛊，本战升级左起第 ${i+1} 张：${c.name}（${c.plus}）。`;
+}
 function lane(c){return c.tag.endsWith('组')?c.tag:c.tag+'道'}
 function textEdition(){
- const lines=['# 万道开窍 · 本命开局牌谱（v0.14.0）','','**选定哪只本命，就配哪九张牌。** 原版和 Kai 各 22 套，奴道按本体分成两套。其余同一门共用九张搭档，本命有差异时另列。','','[离线选本命、看升级、试抽](万道开窍.html)　·　[原著依据与旧牌对照](初始卡组调研.md)　·　[实装配组](../src/Core/OpeningDecks.cs)　·　[原作者玩法入门](https://cdn.jsdelivr.net/gh/miku332/STS2-GuZhenRen@beta/GUIDE.md)','','## 用法与边界',''];
+ const lines=[`# 万道开窍 · 本命开局牌谱（${guideVersion}）`,'','**选定哪只本命，就配哪九张牌。** 原版和 Kai 各 22 套，奴道按本体分成两套。其余同一门共用九张搭档，本命有差异时另列。','','[离线选本命、看升级、试抽](万道开窍.html)　·　[原著依据与旧牌对照](初始卡组调研.md)　·　[实装配组](../src/Core/OpeningDecks.cs)　·　[原作者玩法入门](https://cdn.jsdelivr.net/gh/miku332/STS2-GuZhenRen@beta/GUIDE.md)','','## 用法与边界',''];
  for(const [title,p] of habits)lines.push(`- **${title}。** ${p}`);
  lines.push('','## 按本命查牌','','每行的本命只放一张，表中另列九张。按本命实际身份匹配，不凭流派标签猜。全谱共用 '+Object.keys(cards).length+' 种非本命牌：'+[old,gu,school,'招式'].map(o=>o+' '+Object.values(cards).filter(c=>c.origin===o).length+' 种').join('、')+'。83 张新牌附原创插图，两版本体各使用其中 80 张。','','| 本命 | 流派 | 另外九张 | 首战选择 |','| --- | --- | --- | --- |');
  const index=[];
@@ -446,7 +459,7 @@ function textEdition(){
  }
  lines.push('','## 数值校对：本命没来时','','这组数字只比较搭档，不计本命。不能从这里推断两版本命同强，也不能用它代替实战。','',method,'',limits,'','| 流派 | 抢攻伤害 | 先守 12 再攻击的伤害 | 先守 12 挨打掉血 | 贪攻挨 12 掉血 | 先守 16 挨打掉血 | 另计自损 |','| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
   for(const [f,_,which] of [[null,null,''],...index]){const r=stats(f);lines.push(`| ${f?f.path+(which?' · '+which:''):'旧九张'} | ${[r.attack,r.defend,r.hurt,r.risk,r.heavy,r.self].map(x=>x.toFixed(2)).join(' | ')} |`)}
- lines.push('','**为何调整。** 力道把旧试排的一张玉皮换成铁皮，保留玉皮的题材，降低重击下的损失。运道取签平打从 6 提到 7，不拿好运贴补底伤；蛊虫组破茧从 7 回到 6，保留升级和消耗的收益。新套牌仍有两种极端起手：四防加起式、四攻加起式。','','**实测另看。** 以上仅是纸面比较。新旧开局的实际首战可按[测试说明](测试说明书.md)中的 openroad 复跑；不代表高进阶或整局胜率。','','**材料与版本。** 取材和改编边界见[调研第二节](初始卡组调研.md#lore)，尤其是花豕、石皮、龙丸蛐蛐、魂盾、单窍火炭、察运、忆念与凡级年蛊。入门牌的费用、等级、归道与战斗招式均为设计；一年蛊的年份不等于小说转数。原本命首阶效果以工坊原版 0.8.3-beta.6、Kai 0.1.0（有奴隶蛊）和本扩展 v0.14.0 为基线。[月光升炼](万道升炼谱.md#L23-L41) · [奴道收服](Kai奴道更新核对.md#L17-L22) · [升炼蛊](炼道手册.md#L11-L40) · [魂道](魂道手册.md)');
+ lines.push('','**为何调整。** 力道把旧试排的一张玉皮换成铁皮，保留玉皮的题材，降低重击下的损失。运道取签平打从 6 提到 7，不拿好运贴补底伤；蛊虫组破茧从 7 回到 6，保留升级和消耗的收益。新套牌仍有两种极端起手：四防加起式、四攻加起式。','','**实测另看。** 以上仅是纸面比较。[v0.14.0 旧版首战实测](本命开局验收.md)使用改版前的升炼蛊，不代表新版表现。可按[测试说明](测试说明书.md)中的 openroad 复跑；首战结果不代表高进阶或整局胜率。','',`**材料与版本。** 取材和改编边界见[调研第二节](初始卡组调研.md#lore)，尤其是花豕、石皮、龙丸蛐蛐、魂盾、单窍火炭、察运、忆念与凡级年蛊。入门牌的费用、等级、归道与战斗招式均为设计；一年蛊的年份不等于小说转数。原本命首阶效果以工坊原版 0.8.3-beta.6、Kai 0.1.0（有奴隶蛊）和本扩展 ${guideVersion} 为基线。[月光升炼](万道升炼谱.md#L23-L41) · [奴道收服](Kai奴道更新核对.md#L17-L22) · [升炼蛊](炼道手册.md#L11-L40) · [魂道](魂道手册.md)`);
  lines.push('','## 另一面：抽到本命时，最值得盯的几手','','以下是挑选的好手，条件为一转、未升级、3 费、无其他增益，单个无挡目标且血量充足。只算所列牌和指明的抽牌，不代表平均表现或最高纪录。','','- **力量蛊**：原版先开本命和花豕，共 +3 力量。石皮挡 7，短打 6×2，贯拳 7+2+3，共打 24 挡 7。Kai 同手本命花 1 费，石皮后只能选一张攻击；这时贯拳打 11，短打打 10。','- **光源蛊**：示例起手含本命、小光蛊、凝光与两张月光，抽 2 后若补到第二张凝光，折扣落在攻击上。两层闪耀交给凝光，四击合计 16+7+6+6=35；代价是没有格挡。需要关注额外抽牌与减费能否稳定重复。','- **希望蛊**：手里按砺锋、结茧、破茧、初修排好，本命先升砺锋，再打初修升破茧。此时先结茧再出两攻，共打 11+10=21、挡 5+3+8=16。两张零费牌本战都消耗，下一轮不再给免费防守。这是最值得盯的攻防同得样例。','- **光阴蛊**：迟刃、借晷、瞬息这条线合计 6+3+6=15 伤、6+5=11 挡。延迟触发额外伤害为随机目标；群战不保证都打在同一只身上。');
  return lines.join('\n')+'\n';
 }
@@ -469,6 +482,7 @@ function detail(n){
 }
 function showHand(){
  const offset=5*state.page;const hand=state.pack.slice(offset,offset+5);
+ const hint=refineHint(hand);el('refineHint').textContent=hint;el('refineHint').hidden=!hint;
  el('handtitle').textContent=state.page?'同一副牌 · 余下五张':({example:'示例手牌',free:'随机试抽',bury:'假设本命没来'})[state.mode];
  el('hand').innerHTML=hand.map((c,n)=>`<button type="button" class="card kind${c.kind}" data-pos="${n}" title="${c.text}"><i>${c.cost} 费</i><b>${c.name}</b><span>${c.kind}</span></button>`).join('');
  el('flip').textContent=state.page?'返回前五张':'看另五张';detail(0);
@@ -500,7 +514,7 @@ function version(n){
  el('indexTitle').textContent=versionName()+' · 每行另加所选本命一张。切换版本可查看另一套奴道。';choose(state.i);
 }
 function printDecks(){
- el('print').innerHTML=list.map((_,i)=>{const f=resolve(i,state.version);return `<section class="page"><small>万道开窍　/　${versionName()}　/　${i+1} · 22　/　v0.14.0</small><h2>${f.path} · ${f.name}</h2><h3>${f.tagline}</h3><p><b>本命 ×1 · ${f.fee} 费</b>　${f.description}</p>${drawRows(f,true)}<p><b>示例：</b>${f.example.map(c=>c.name).join('、')}。</p><p>${f.guide}</p><p><b>没摸到本命：</b>${f.solo}</p><p><b>战后：</b>${f.next}</p><div class="note">${f.watch}</div></section>`}).join('');
+ el('print').innerHTML=list.map((_,i)=>{const f=resolve(i,state.version);return `<section class="page"><small>万道开窍　/　${versionName()}　/　${i+1} · 22　/　${guideVersion}</small><h2>${f.path} · ${f.name}</h2><h3>${f.tagline}</h3><p><b>本命 ×1 · ${f.fee} 费</b>　${f.description}</p>${drawRows(f,true)}<p><b>示例：</b>${f.example.map(c=>c.name).join('、')}。</p><p>${f.guide}</p><p><b>没摸到本命：</b>${f.solo}</p><p><b>战后：</b>${f.next}</p><div class="note">${f.watch}</div></section>`}).join('');
 }
 function useIndex(ev){const b=ev.target.closest('button[data-i]');if(b){choose(+b.dataset.i);el('top').scrollIntoView()}}
 el('picker').onclick=useIndex;el('catalogue').onclick=useIndex;
@@ -511,6 +525,7 @@ el('prev').onclick=()=>choose((state.i+list.length-1)%list.length);el('next').on
 el('deal').onclick=()=>deal('free');el('demo').onclick=()=>deal('example');el('bury').onclick=()=>deal('bury');el('flip').onclick=()=>{state.page=1-state.page;showHand()};
 el('upgrades').onclick=()=>{state.up=!state.up;el('upgrades').textContent=state.up?'收起升级':'看升级';el('upgrades').setAttribute('aria-pressed',String(state.up));el('rows').innerHTML=drawRows(state.deck,state.up);detail(+(el('hand').querySelector('[aria-pressed=true]')?.dataset.pos||0))};
 el('rulesText').innerHTML=habits.map(([t,paragraph])=>`<p><b>${t}</b><br>${paragraph}</p>`).join('');
+el('guideVersion').textContent=guideVersion;
 el('method').textContent=method;el('limits').textContent=limits;
 for(const a of document.querySelectorAll('header a'))a.onclick=()=>{el(a.hash.slice(1)).open=true};
 el('printAll').onclick=()=>{printDecks();window.print()};window.addEventListener('beforeprint',printDecks);

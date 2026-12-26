@@ -1,0 +1,54 @@
+#if COMBAT_CHECK
+using Godot;
+using GZR_KZB.Cards;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
+using MegaCrit.Sts2.Core.Runs;
+
+namespace GZR_KZB.Core;
+
+internal static class RefiningWaiverCheck
+{
+    internal static async Task Run(Player player, RunState run)
+    {
+        var aperture = ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable();
+        player.AddRelicInternal(aperture, silent: true);
+        try
+        {
+            var combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+            var state = player.PlayerCombatState!;
+            var context = new ThrowingPlayerChoiceContext();
+            await CardPileCmd.RemoveFromCombat(state.AllCards.ToArray(), skipVisuals: true);
+            state.ResetEnergy();
+
+            async Task Play(GuZhenRenCardTemplate card, int printed, int expected)
+            {
+                await CardPileCmd.Add(card, PileType.Hand, skipVisuals: true);
+                var target = card.TargetType == TargetType.AnyEnemy ? combat.Enemies.Single() : null;
+                if (card.Rank != 1 || card.EnergyCost.Canonical != printed || card.Pile != state.Hand || !card.CanPlayTargeting(target))
+                    throw new InvalidOperationException($"Refining waiver: invalid rank-one fixture {card.Id}, rank={card.Rank}, cost={card.EnergyCost.Canonical}");
+                var before = state.Energy;
+                var (energy, stars) = await card.SpendResources();
+                if (energy != expected || state.Energy != before - expected)
+                    throw new InvalidOperationException($"Refining waiver: {card.Id} paid {energy}, expected {expected}; energy {before} -> {state.Energy}");
+                var paid = new ResourceInfo { EnergySpent = energy, EnergyValue = energy, StarsSpent = stars, StarValue = stars };
+                await card.OnPlayWrapper(context, target, false, paid, skipCardPileVisuals: true).WaitAsync(TimeSpan.FromSeconds(4));
+            }
+
+            // Both zero-cost cards are below the aperture's rank. Add each Moonlight only
+            // after the previous play so neither an upgrade nor a cached preview can help.
+            await Play(combat.CreateCard<ShengLianGu>(player), 0, 0);
+            await Play(combat.CreateCard<WenLuGu>(player), 0, 0);
+            await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 0);
+            await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 1);
+            GD.Print("[CombatCheck] Refining waiver: rank 2, Vital + Warm Furnace + two Moonlights paid 0/0/0/1");
+        }
+        finally { player.RemoveRelicInternal(aperture, silent: true); }
+    }
+}
+#endif

@@ -9,15 +9,15 @@ using STS2RitsuLib.Interop.AutoRegistration;
 namespace GZR_KZB.Cards;
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class ShengLianGu() : PathVitalGu(1, CardType.Attack)
+public sealed class ShengLianGu() : PathVitalGu(0)
 {
     public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.LianDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(7, ValueProp.Move), new DynamicVar("Marks", 1), new DynamicVar("Heat", 2), new EnergyVar(0)];
+        [new DynamicVar("Refine", 1), new DynamicVar("Marks", 1), new DynamicVar("Heat", 2), new EnergyVar(0)];
 
     protected override void Grow(int rank)
     {
-        SetValue("Damage", 6 + rank);
+        SetValue("Refine", rank >= 9 ? 3 : rank >= 6 ? 2 : 1);
         SetValue("Marks", rank >= 7 ? 3 : rank >= 4 ? 2 : 1);
         SetValue("Heat", rank >= 6 ? 3 : 2);
         SetValue("Energy", rank >= 9 ? 1 : 0);
@@ -26,16 +26,13 @@ public sealed class ShengLianGu() : PathVitalGu(1, CardType.Attack)
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var body = Owner.Creature;
-        // Replays can repeat the hit, not the opening batch or the energy refund.
-        if (play.IsFirstInSeries && !IsDupe && !IsClone)
-        {
-            if (!body.HasPower<ShengLianPower>())
-                await PowerCmd.Apply<ShengLianPower>(context, body, 1, body, this);
-            await Refine.Mark(context, this, DynamicVars["Marks"].IntValue);
-            await Refine.Add(context, this, DynamicVars["Heat"].IntValue);
-            if (DynamicVars.Energy.BaseValue > 0) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
-        }
-        if (body.IsAlive && play.Target is { IsAlive: true }) await Hit(context, play);
+        if (!play.IsFirstInSeries || IsDupe || IsClone) return;
+        RefiningHand.UpgradeHand(this, DynamicVars["Refine"].IntValue);
+        if (!body.HasPower<ShengLianPower>())
+            await PowerCmd.Apply<ShengLianPower>(context, body, 1, body, this);
+        await Refine.Mark(context, this, DynamicVars["Marks"].IntValue);
+        await Refine.Add(context, this, DynamicVars["Heat"].IntValue);
+        if (DynamicVars.Energy.BaseValue > 0) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
 }
 

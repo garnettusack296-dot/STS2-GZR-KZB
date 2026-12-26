@@ -30,11 +30,11 @@ internal static class RefiningMaterials
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class FanRanGu() : RefiningCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
+public sealed class FanRanGu() : RefiningCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     public override int Rank => 2;
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(6, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(4, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -80,11 +80,9 @@ public sealed class HuiRong() : RefiningCard(1, CardType.Attack, CardRarity.Comm
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        await StealBlock(context, play);
         if (await RefiningMaterials.ExhaustOne(context, this, RefiningMaterials.IsToken) != null)
-        {
-            await StealBlock(context, play);
             await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue, Owner);
-        }
         await Refine.Add(context, this, 1);
         if (play.Target!.IsAlive)
             await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target).Execute(context);
@@ -93,36 +91,38 @@ public sealed class HuiRong() : RefiningCard(1, CardType.Attack, CardRarity.Comm
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class XueLian() : RefiningCard(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
+public sealed class XueLian() : RefiningCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.LianDao, GuZhenRenTags.XueDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(10, ValueProp.Move)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    public override bool CanBeGeneratedInCombat => false;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var body = Owner.Creature;
-        var heat = 1;
+        var paid = false;
         if (body.CurrentHp > 2)
         {
             // Keep prevention and HP-loss hooks, but never scale this payment as an attack.
             var loss = await CreatureCmd.Damage(context, new[] { body }, 2,
                 ValueProp.Unblockable | ValueProp.Unpowered, body, this, play, ModifyDamageHookType.Cap);
             if (!body.IsAlive) return;
-            if (loss.Any(hit => hit.Receiver == body && hit.UnblockedDamage > 0)) heat++;
+            paid = loss.Any(hit => hit.Receiver == body && hit.UnblockedDamage > 0);
         }
-        await Refine.Add(context, this, heat);
-        if (play.Target!.IsAlive)
-            await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target).Execute(context);
+        var drawn = await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue, Owner);
+        if (paid) RefiningHand.UpgradeHeld(this, drawn);
+        await Refine.Add(context, this, paid ? 2 : 1);
     }
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3);
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class MoHua() : RefiningCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
+public sealed class MoHua() : RefiningCard(0, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     public override int Rank => 0;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9, ValueProp.Move | ValueProp.Unblockable)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move | ValueProp.Unblockable)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -148,10 +148,10 @@ public sealed class BaiZhanBuDaiGu() : RefiningCard(0, CardType.Skill, CardRarit
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class LeiLian() : RefiningCard(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies)
+public sealed class LeiLian() : RefiningCard(1, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies)
 {
     public override int Rank => 0;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(3, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -168,13 +168,18 @@ public sealed class XueBenGu() : RefiningCard(1, CardType.Skill, CardRarity.Rare
 {
     public override int Rank => IsUpgraded ? 7 : 6;
     public override bool GainsBlock => true;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.LianDao, GuZhenRenTags.XueDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(8, ValueProp.Move)];
+
+    // Copies must not form a loop with the original Blood Asset.
+    internal static CardModel? Recoverable(IEnumerable<CardModel> pile) =>
+        pile.LastOrDefault(RefiningMaterials.IsToken) ?? pile.LastOrDefault(c => c is RefiningCard and not XueBenGu);
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        var saved = PileType.Exhaust.GetPile(Owner).Cards.LastOrDefault(RefiningMaterials.IsToken);
+        var saved = Recoverable(PileType.Exhaust.GetPile(Owner).Cards);
         if (saved != null) await CardPileCmd.Add(saved, PileType.Hand);
         await Refine.Add(context, this, 1);
     }
@@ -182,11 +187,12 @@ public sealed class XueBenGu() : RefiningCard(1, CardType.Skill, CardRarity.Rare
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class LianJi() : RefiningCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
+public sealed class LianJi() : RefiningCard(0, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
     public override int Rank => 0;
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(9, ValueProp.Move)];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
@@ -203,5 +209,5 @@ public sealed class LianJi() : RefiningCard(1, CardType.Skill, CardRarity.Rare, 
         await Refine.Mark(context, this, 1);
         if (heat > 0) await Refine.Add(context, this, heat);
     }
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);
 }

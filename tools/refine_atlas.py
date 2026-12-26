@@ -350,13 +350,13 @@ footer {display:flex;gap:4px 20px;justify-content:space-between;flex-wrap:wrap;m
 <body>
 <div class="banner"><header class="line spread">
   <div><div class="line"><span class="seal">炼道</span><h1>万道升炼谱</h1></div>
-  <p>蛊真人扩展包　·　0.13.0　/　篝火篇</p></div>
+  <p>蛊真人扩展包　·　0.15.0　/　低费兼修</p></div>
   <button id="light"></button>
 </header></div>
 <main>
   <nav id="chapters" class="switch" hidden aria-label="选择篇章">
     <button id="roadTab" aria-pressed="true">篝火升炼</button>
-    <button id="albumTab" aria-pressed="false">60 张新牌</button>
+    <button id="albumTab" aria-pressed="false">图鉴 · 60 张</button>
   </nav>
   <section id="road" aria-label="篝火升炼">
   <div class="rules">
@@ -397,9 +397,10 @@ footer {display:flex;gap:4px 20px;justify-content:space-between;flex-wrap:wrap;m
   </div>
   <footer><span id="total"></span><span>原著线索仅说明出处；用料、转数与效果以游戏为准。</span></footer>
   </section>
-  <section id="album" aria-label="新牌图鉴" hidden>
+  <section id="album" aria-label="卡牌图鉴" hidden>
+    <p class="muted">想把 3 费留给主修？选「常规」搜「0费」，看 13 张不靠升炼蛊也能用的牌。费用按基础牌面筛选。</p>
     <div class="line spread">
-      <input id="finder" type="search" autocomplete="off" maxlength="60" aria-label="搜索新牌" placeholder="搜牌名、拼音或效果，如「格挡」">
+      <input id="finder" type="search" autocomplete="off" maxlength="60" aria-label="搜索图鉴" placeholder="搜牌名、拼音、效果或费用，如「0费」">
       <div id="kinds" role="group" aria-label="牌的类别"></div>
     </div>
     <div class="album-body" id="albumBody">
@@ -634,8 +635,10 @@ function showAlbum(id) {
 }
 function drawAlbum() {
   const q=clean($('finder').value);
+  const byCost=/^\d+费$/.test(q);
   const list=cards.filter(c => album.kind==='全部' || c.kind===album.kind)
-    .map(c => ({card:c, score:score(c.title,c.id,q) || Number(clean([c.type,c.kind,c.text,c.plus,c.how].join(' ')).includes(q))}))
+    .map(c => ({card:c, score:byCost ? Number(`${c.cost}费`===q) :
+      score(c.title,c.id,q) || Number(clean([c.type,c.kind,c.text,c.plus,c.how].join(' ')).includes(q))}))
     .filter(item => item.score).sort((a,b) => b.score-a.score).map(item => item.card);
   const at=Math.max(0,list.findIndex(c => c.id===album.id)), card=list[at];
   const size=compact.matches ? 6 : 12;
@@ -664,7 +667,7 @@ function drawAlbum() {
   $('painting').alt=card.title+'插画';
   $('stats').textContent=`${card.kind} · ${card.type} · ${card.cost} 费`;
   $('cardName').textContent=card.title;
-  pager($('flip'),at,list.length,n => open(n,false),'新牌');
+  pager($('flip'),at,list.length,n => open(n,false),'图鉴');
   $('rulesText').replaceChildren();
   for (const [label,text,cls] of [['效果',card.text,''],['升级',card.plus,'upgrade'],['获取',card.how,'']]) {
     if (!text) continue;

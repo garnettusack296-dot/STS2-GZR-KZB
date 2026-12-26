@@ -103,8 +103,8 @@ public abstract partial class OpeningCard
             case StartHearth:
                 if (this is StartHammer) await Strike(ctx, play);
                 else await Guard(play);
-                // Once lit, only ShengLianPower.AfterCardPlayed can pay the basic-card bonus.
-                if (!HasStatus<ShengLianPower>()) await Refine.Add(ctx, this, 1);
+                // The two Refinement basics always fuel themselves, never spending the off-path bonus.
+                await Refine.Add(ctx, this, 1);
                 break;
             default:
                 throw new InvalidOperationException($"Unknown Mystic opening card {GetType().Name}.");
