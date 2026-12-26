@@ -18,8 +18,6 @@ if not (ROOT / 'GZR_KZB.csproj').is_file():
 sys.path.insert(0, str(ROOT / 'tools'))
 import repaint_paths as art
 
-MODEL = 'gpt-image-2'
-ENDPOINT = 'https://ai.apizn.com/v1/images/edits'
 OUTPUT = ROOT / 'obj/gpt-card-art'
 SIZE = (500, 380)
 
@@ -84,15 +82,16 @@ def check_image(folder, name, seen):
 
 
 def run(args):
+    print(f'生图模型：{art.MODEL}', flush=True)
     rows = prepare(args.plan)
     # A changed input must not silently start another paid batch.
     folder = OUTPUT / digest(args.plan.stem.casefold().encode())[:16]
     folder.mkdir(parents=True, exist_ok=True)
     plan = folder / 'plan.json'
-    text = json.dumps(dict(model=MODEL, endpoint=ENDPOINT, cards=rows), ensure_ascii=False, indent=2)
+    text = json.dumps(dict(model=art.MODEL, endpoint=art.ENDPOINT, cards=rows), ensure_ascii=False, indent=2)
     if plan.exists():
         if plan.read_text('utf8') != text:
-            sys.exit(f'清单、原图或提示词有变动。请核对 {plan}，勿重复付费。')
+            sys.exit(f'模型、接口、清单、原图或提示词有变动。请核对 {plan}，勿重复付费。')
     else:
         with plan.open('x', encoding='utf8') as f:
             f.write(text)
@@ -109,7 +108,7 @@ def run(args):
     selected = [n for n in todo if n in allowed][:args.send]
     if not selected:
         sys.exit('请先验收试绘结果。')
-    print(f'将付费请求 {len(selected)} 张：{MODEL} → {ENDPOINT}', flush=True)
+    print(f'将付费请求 {len(selected)} 张：{art.MODEL} → {art.ENDPOINT}', flush=True)
     key = os.getenv('ZHINIU_API_KEY')
     if not key and args.interactive and sys.stdin.isatty():
         key = getpass.getpass('本机输入智纽生图令牌（不显示、不保存，回车取消）：').strip()
@@ -123,7 +122,7 @@ def run(args):
         marker = folder / (name + '.pending')
         marker.touch(exist_ok=False)
         try:
-            data = art.edit(name, row, MODEL, ENDPOINT, key)
+            data = art.edit(name, row, art.MODEL, art.ENDPOINT, key)
             marker.write_bytes(data)
             marker.rename(folder / (name + '.original'))
             check_image(folder, name, seen)

@@ -2,9 +2,9 @@
 
 ## 哪条路实际成功过
 
-原 91 张由本机脚本走智纽 **Images 编辑**，不是让子智能体扮演画师。DSH 能选择图片模型只说明模型名已授权；曾用 `OpenAI Responses` 的子智能体调用返回 404，切换对话模型不能证明能返回图片。以真实 `.original` 和验收图为准。智纽的型号是服务商标识，不据此断言上游实际引擎。
+原 91 张由本机脚本以 `gpt-image-2` 走智纽 **Images 编辑**，这是历史记录，不是新批次选型。DSH 能选择图片模型只说明模型名已授权；曾用 `OpenAI Responses` 的子智能体调用返回 404，切换对话模型不能证明能返回图片。以真实 `.original` 和验收图为准。智纽的型号是服务商标识，不据此断言上游实际引擎。
 
-复用 `tools/repaint_paths.py` 的 `edit`、`image_bytes`、`save_result`、`batch_lock`。`POST https://ai.apizn.com/v1/images/edits`，Bearer 认证，`multipart/form-data`：`model=gpt-image-2`、`prompt`、`response_format=b64_json`、`image` 为一张 PNG。未传 `quality` 或强制高分辨率；不要多拼一次 `/v1`。先解 `data[0].b64_json`；仅有 `url` 时用单独请求下载，禁止把认证头带到图片地址。保持 HTTPS、禁止重定向及本地地址，勿打印带签名的链接或完整返回。
+新请求复用 `tools/repaint_paths.py` 的 `MODEL`、`ENDPOINT`、`edit`、`image_bytes`、`save_result`、`batch_lock`。向 `ENDPOINT` 发送 POST，Bearer 认证，`multipart/form-data`：`model` 取 `MODEL`，另传 `prompt`、`response_format=b64_json`、`image`（一张 PNG）。未传 `quality` 或强制高分辨率；不要多拼一次 `/v1`。先解 `data[0].b64_json`；仅有 `url` 时用单独请求下载，禁止把认证头带到图片地址。保持 HTTPS、禁止重定向及本地地址，勿打印带签名的链接或完整返回。
 
 定方案前查 [智纽模型库](https://ai.apizn.com/pricing?search=gpt-image-2) 与 [图像接口说明](https://ai.apizn.com/docs/guides/image-api-skill)。确认支持**参考图编辑**、分组和余额；按计划请求数 × 当前分组单价估算，最终以账单为准。不要把过去的基础单价或耗时当作承诺。无参考图时先准备底稿，不要悄悄切到文生图。
 
@@ -21,7 +21,7 @@ pause
 ```
 
 - `--send 1` 只发下一张；没有 `--approved` 只在清单前三张内工作。已验收后用 `--approved --send N` 替换原 `--send 1`，N 是本次最多请求数。文件存在只证明有结果，不代表用户认可。验收须结合人看图和任务授权。Windows 共享原工具的并发锁；所有平台都按单进程串行作业。
-- 旧 `obj/repaint/plan.json` 与 `obj/repaint/<指纹>/` 只对应原工具批次，和新批次分开。原工具 `--pilot` 固定三张，`--all` 从 `verify_paths.py --names` 取动态名单；历史 91/88 不是当前授权范围。遇到变动别删旧清单、别全量覆盖，尤其是原著校订过的图。
+- `obj/repaint/plan.json` 与 `obj/repaint/<指纹>/` 只对应整批工具，和单卡批次分开。早期清单只有卡牌表，按历史型号定位；新清单记录 `model` 和 `cards`。若型号不同，先保留原批次，核对已出图和可能扣费的牌，仅为确认还需绘制的牌另开清单。不要删缓存、改写旧型号或全量覆盖。整批工具 `--pilot` 固定三张，`--all` 从 `verify_paths.py --names` 取动态名单；历史 91/88 不是当前授权范围。
 
 ## 失败时保住已付费的结果
 

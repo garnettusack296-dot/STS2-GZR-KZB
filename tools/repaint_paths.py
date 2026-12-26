@@ -25,6 +25,8 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'assets/images/cards'
 OUT = ROOT / 'obj/repaint'
+MODEL = 'gpt-image-2.5-sunburst'
+ENDPOINT = 'https://ai.apizn.com/v1/images/edits'
 PILOT = ['GuYiGu', 'ChaYunGu', 'FengHuaGu']
 STYLE = '''请对输入的原创草图进行彻底重绘，只输出一幅完整横向插画。保留蛊虫或法器的物种、标志性部位与主色，但放弃矢量图标般的几何对称、平面渐变、机械金线圆环和均匀星屑。目标是《杀戮尖塔2》卡牌插画的手绘暗奇幻气质，不复制任何现有卡图或角色。用有粗细变化的深色轮廓、夸张有趣的造型、硬朗的两三层明暗色块和少量干刷纹理；冷暖对撞，单一主光源，轮廓光只落在局部。近景主体约占画面三分之二，动态斜构图，简洁背景与主体明度拉开。让观众看清蛊虫正在施展效果的那一瞬。务必在缩至150像素宽时仍能一眼认出主体。主体关键部分避开左右各10%和底部15%。不要卡框、文字、数字、印章、UI、分镜、摄影质感、3D塑料材质或任何水印。'''
 SCENES = {
@@ -94,16 +96,21 @@ def save_result(raw, path):
         card.save(temp,format='PNG')
         temp.replace(path)
 
-def batch_version(rows):
-    return hashlib.sha256(('gpt-image-2'+json.dumps(rows,sort_keys=True)).encode()).hexdigest()[:12]
+def batch_version(rows, model=MODEL):
+    return hashlib.sha256((model+json.dumps(rows,sort_keys=True)).encode()).hexdigest()[:12]
 
 def resume_plan(rows):
     # Installing approved pictures changes source hashes, not the identity of this batch.
     manifest=OUT/'plan.json'
     if not manifest.exists(): return rows
-    previous=json.loads(manifest.read_text('utf8'))
-    dest=OUT/batch_version(previous)
+    saved_plan=json.loads(manifest.read_text('utf8'))
+    # The original manifest was a bare card map. Its directory uses the old model's hash.
+    previous_model=saved_plan.get('model', 'gpt-image-2')
+    previous=saved_plan.get('cards', saved_plan)
+    dest=OUT/batch_version(previous, previous_model)
     if not dest.is_dir(): return rows
+    if previous_model != MODEL:
+        sys.exit(f'旧批次使用 {previous_model}，当前模型为 {MODEL}。保留 {dest}，请核对后仅为尚需绘制的牌另建清单，勿重复付费。')
     if previous.keys()!=rows.keys(): sys.exit('卡牌名单已变，已停止。')
     for name,row in rows.items():
         saved=dest/(name+'.png')
@@ -139,15 +146,15 @@ def main():
     with batch_lock(): run(args)
 
 def run(args):
+    print(f'生图模型：{MODEL}', flush=True)
     rows=resume_plan(plan())
     manifest=OUT/'plan.json'
-    if not manifest.exists() or json.loads(manifest.read_text('utf8'))!=rows:
-        manifest.write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf8')
+    snapshot=dict(model=MODEL, cards=rows)
+    if not manifest.exists() or json.loads(manifest.read_text('utf8'))!=snapshot:
+        manifest.write_text(json.dumps(snapshot,ensure_ascii=False,indent=2),encoding='utf8')
     if not (args.pilot or args.all):
         print(len(rows),'inputs prepared; no requests made.');return
-    endpoint='https://ai.apizn.com/v1/images/edits'
-    model='gpt-image-2'
-    version=batch_version(rows)
+    version=batch_version(rows, MODEL)
     dest=OUT/version
     dest.mkdir(exist_ok=True)
     if args.all and not all((dest/(name+'.png')).is_file() for name in PILOT): sys.exit('Run --pilot and inspect results first.')
@@ -157,7 +164,7 @@ def run(args):
     print(f'本批已完成 {len(completed)}/{len(rows)} 张，本次待处理 {len(todo)} 张（复用原图 {len(todo)-count} 张，需付费请求 {count} 张）。',flush=True)
     key=os.getenv('ZHINIU_API_KEY')
     if count and not key and args.interactive and sys.stdin.isatty():
-        print('仅发送到 '+endpoint+'，模型 '+model+'。会产生费用。')
+        print('仅发送到 '+ENDPOINT+'，模型 '+MODEL+'。会产生费用。')
         key=getpass.getpass('请粘贴智纽生图专用令牌后按回车（输入不显示，不保存；直接回车取消）：').strip()
     if count and not key: sys.exit('未提供智纽令牌，未发送请求。')
     for index,name in enumerate(todo,1):
@@ -167,7 +174,7 @@ def run(args):
         try:
             if not raw.exists():
                 temp=raw.with_suffix('.download')
-                temp.write_bytes(edit(name,rows[name],model,endpoint,key))
+                temp.write_bytes(edit(name,rows[name],MODEL,ENDPOINT,key))
                 temp.replace(raw)
             save_result(raw.read_bytes(),path)
         except urllib.error.HTTPError as exc: sys.exit(f'{name}: HTTP {exc.code}，已停下，未自动重试。')

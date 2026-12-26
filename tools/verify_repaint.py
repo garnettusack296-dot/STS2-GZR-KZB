@@ -2,6 +2,7 @@
 from argparse import Namespace
 from contextlib import redirect_stdout
 from io import StringIO
+import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -21,6 +22,35 @@ def report(*, pilot=False, stop=None):
         else:
             assert stop is None, f'Expected stop: {stop}'
     return output.getvalue()
+
+
+def check_model():
+    rows = {n: {'title': n, 'sha256': 'fixture'} for n in repaint.PILOT}
+    with (TemporaryDirectory() as folder, patch.object(repaint, 'OUT', Path(folder)),
+          patch.object(repaint, 'plan', return_value=rows), patch.dict('os.environ', {'ZHINIU_API_KEY': 'fixture-only'}),
+          patch.object(repaint, 'edit', side_effect=lambda n, *_: (repaint.SOURCE / f'{n}.png').read_bytes()) as edit):
+        assert 'gpt-image-2.5-sunburst' in report(pilot=True)
+        assert edit.call_count == len(rows)
+        assert all(call.args[2] == 'gpt-image-2.5-sunburst' for call in edit.call_args_list)
+        manifest = repaint.OUT / 'plan.json'
+        snapshot = json.loads(manifest.read_text('utf8'))
+        assert snapshot == {'model': 'gpt-image-2.5-sunburst', 'cards': rows}
+        with patch.object(repaint, 'MODEL', 'future-model'):
+            report(pilot=True, stop='旧批次')
+        assert edit.call_count == len(rows)
+        assert json.loads(manifest.read_text('utf8')) == snapshot
+
+    with (TemporaryDirectory() as folder, patch.object(repaint, 'OUT', Path(folder)),
+          patch.object(repaint, 'plan', return_value=rows), patch.object(repaint, 'edit') as edit):
+        manifest = repaint.OUT / 'plan.json'
+        manifest.write_text(json.dumps(rows), encoding='utf8')
+        legacy = repaint.OUT / repaint.batch_version(rows, 'gpt-image-2')
+        legacy.mkdir()
+        report(pilot=True, stop='旧批次')
+        assert json.loads(manifest.read_text('utf8')) == rows
+        assert not (repaint.OUT / repaint.batch_version(rows)).exists()
+        edit.assert_not_called()
+    print('PASS: Sunburst requests and manifest, protected prior model and legacy batch')
 
 
 def check():
@@ -48,4 +78,5 @@ def check():
 
 
 if __name__ == '__main__':
+    check_model()
     check()
