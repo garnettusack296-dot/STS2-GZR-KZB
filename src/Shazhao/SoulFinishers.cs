@@ -83,25 +83,25 @@ public sealed class BaiBaShiNu() : ExtensionShaZhaoCardBase(2, CardType.Attack, 
         [new DamageVar(17, ValueProp.Move), new DynamicVar("PerUnit", 3), new DynamicVar("Limit", 5),
          new DynamicVar("Weight", 2), new PowerVar<VulnerablePower>(2)];
 
-    private int ArmySize()
+    internal static int ArmySize(MegaCrit.Sts2.Core.Entities.Players.Player owner)
     {
-        var units = Owner.Creature.GetPower<SoulBeastPower>()?.Amount ?? 0;
+        var units = owner.Creature.GetPower<SoulBeastPower>()?.Amount ?? 0;
 #if MY_GUZHENREN
         // A deployed Kai slave has a PetOwner but need not be in the vanilla pets list.
         // Do not query the roster, mutate enslavement marks or count other players' pets.
         if (ParentMod.FindType("Powers.NuLiPower") is { } slave)
-            units += CombatState!.Allies.Count(c => c.IsAlive && c.PetOwner == Owner && c.Powers.Any(p => p.GetType() == slave));
+            units += owner.Creature.CombatState!.Allies.Count(c => c.IsAlive && c.PetOwner == owner && c.Powers.Any(p => p.GetType() == slave));
 #else
-        units += Owner.Creature.GetPower<WolfPackPower>()?.Amount ?? 0;
+        units += owner.Creature.GetPower<WolfPackPower>()?.Amount ?? 0;
 #endif
-        return Math.Clamp(units, 0, DynamicVars["Limit"].IntValue);
+        return Math.Max(0, units);
     }
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var combat = CombatState!;
         var body = Owner.Creature;
-        var units = ArmySize();
+        var units = Math.Min(ArmySize(Owner), DynamicVars["Limit"].IntValue);
         var pressure = SoulPower.Current(body) + units * DynamicVars["Weight"].IntValue >= SoulPower.Threshold(body);
         var damage = DynamicVars.Damage.BaseValue + units * DynamicVars["PerUnit"].BaseValue;
         await DamageCmd.Attack(damage).FromCard(this, play).TargetingAllOpponents(combat).Execute(context);

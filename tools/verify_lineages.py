@@ -1,4 +1,4 @@
-"""Check all 0.5 asset pairs and exported localization IDs, without starting the game."""
+"""Check lineage and refinement assets and exported localization IDs offline."""
 import argparse
 from collections import Counter
 import hashlib
@@ -21,27 +21,46 @@ def load(path):
         assert file.read_bytes() == (args.deployed/path).read_bytes(), path
     return file
 
-def png(path,size):
+def png(path,size,opaque=False):
     with Image.open(load(Path('assets/images')/path)) as image:
         image.load()
-        assert image.size==size and image.mode=='RGBA' and image.getbbox(),path
+        assert image.size==size and image.getbbox(),path
+        if opaque:
+            assert image.mode in ('RGB','RGBA') and image.convert('RGBA').getchannel('A').getextrema()==(255,255),path
+            return image.convert('RGBA')
+        assert image.mode=='RGBA',path
         return image.copy()
 
 def stem(value):return re.sub(r'(?<!^)(?=[A-Z])','_',value).upper()
 tables = {(lang,table):json.loads(load(f'localization/{lang}/{table}.json').read_text('utf-8-sig'))
           for lang in ('zhs','eng') for table in ('cards','relics','card_selection','powers')}
 
-def check(table,key):
+def check(table,key,conditional=False):
     texts=[tables[lang,table][key] for lang in ('zhs','eng')]
     assert all(t.strip() and t.count('[gold]')==t.count('[/gold]') for t in texts),key
-    assert Counter(re.findall(r'{[^}]+}',texts[0]))==Counter(re.findall(r'{[^}]+}',texts[1])),key
+    # A localized conditional has different prose in its two branches.
+    pattern = r'{(\w+(?::\w+)?)' if conditional else r'{[^}]+}'
+    assert Counter(re.findall(pattern,texts[0]))==Counter(re.findall(pattern,texts[1])),key
 
 files = {'Cards/PathVitalCards':11,'Cards/ChiTieSheLiGu':1,'Shazhao/PathFinishers':12,
          'Relics/PathHeirlooms':12,'Recipes/PathRecipes':12,'Powers/LinkedLuckPower':1,
          'Relics/ShiDaoDiYun':1,'Powers/HuiChunPower':1,'Powers/SingleTriggerPowers':2,
          'Cards/SoulArts':9,'Cards/SoulBeasts':4,'Cards/SoulDestinies':5,'Shazhao/SoulFinishers':4,
          'Shazhao/SoulBeastMoves':3,'Recipes/SoulRecipes':7,'Relics/SoulSanctuaries':4,
-         'Powers/SoulBeasts':3,'Powers/SoulForms':2,'Powers/CourtChallengePowers':2}
+          'Powers/SoulBeasts':3,'Powers/SoulForms':2,'Powers/CourtChallengePowers':2}
+refining = {'Cards/RefinementVital':3, 'Cards/RefinementBasics':12, 'Cards/RefinementArts':8,
+            'Cards/MoonLineage':5, 'Cards/CondensedGu':5, 'Cards/RefinedBranchesA':7,
+            'Cards/RefinedBranchesB':7, 'Cards/RefinedBranchesC':7, 'Shazhao/RefinementMoves':6,
+            'Recipes/RefinementRecipes':6, 'Powers/RefinementPowers':3}
+files.update(refining)
+for lang in ('zhs','eng'):
+    for table in ('events','rest_site_ui'):
+        tables[lang,table]=json.loads(load(f'localization/{lang}/{table}.json').read_text('utf-8-sig'))
+events={k for k in tables['zhs','events'] if k.startswith('GZR_KZB_EVENT_')}
+assert len(events)==66 and sum(k.endswith('.title') and '.pages.' not in k for k in events)==6
+for key in events: check('events',key)
+for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_REFINE.'+key)
+for key in ['SOURCE','RESULT']: check('card_selection','GZR_KZB_REFINE_'+key)
 hashes=set()
 for path,count in files.items():
     text=(root/'src'/(path+'.cs')).read_text('utf-8-sig')
@@ -51,7 +70,7 @@ for path,count in files.items():
     for name in names:
         key='GZR_KZB_'+table[:-1].upper()+'_'+stem(name)
         if args.log: assert f'{name} (id={key})' in log,name
-        check(table,key+'.title');check(table,key+'.description')
+        check(table,key+'.title');check(table,key+'.description',path in refining)
         if table=='relics':
             check(table,key+'.flavor')
             img=png('relics/'+name+'.png',(128,128))
@@ -60,8 +79,8 @@ for path,count in files.items():
             if name.startswith('Recipe'):
                 for slot in ('_CORE','_AUX'):check('card_selection','GZR_KZB_PATH_'+name[6:].upper()+slot)
         elif table=='powers':
-            check(table,key+'.smartDescription');img=png('powers/'+name+'.png',(88,88));png('powers/'+name+'_p.png',(32,32))
-        else:img=png('cards/'+name+'.png',(600,844) if path.startswith('Shazhao') else (500,380))
+            check(table,key+'.smartDescription',path in refining);img=png('powers/'+name+'.png',(88,88));png('powers/'+name+'_p.png',(32,32))
+        else:img=png('cards/'+name+'.png',(600,844) if path.startswith('Shazhao') else (500,380),path in refining)
         digest=hashlib.sha256(img.tobytes()).digest();assert digest not in hashes,name
         hashes.add(digest)
 
@@ -70,4 +89,4 @@ sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') i
 powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower'})  # parent-specific, checked by verify_parent.py
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
-else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text and 38 ingredient prompts')
+else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 6 events and 50 ingredient prompts')

@@ -1,4 +1,7 @@
 {
+  "OPTION_GZR_KZB_REFINE.name": "升炼",
+  "OPTION_GZR_KZB_REFINE.description": "将牌组中的1张牌升炼成新牌，保留辅材。成功消耗1次篝火行动，取消不消耗。",
+  "OPTION_GZR_KZB_REFINE.descriptionDisabled": "当前牌组中没有可升炼的牌。",
   "GZR_KZB_ASSEMBLE_SHA_ZHAO.name": "合炼扩展杀招",
   "GZR_KZB_ASSEMBLE_SHA_ZHAO.description": "消耗蛊方所需的材料，在篝火处合炼扩展包杀招。",
   "GZR_KZB_ASSEMBLE_SHA_ZHAO.descriptionDisabled": "当前牌组缺少可合炼扩展杀招所需的全部材料。"

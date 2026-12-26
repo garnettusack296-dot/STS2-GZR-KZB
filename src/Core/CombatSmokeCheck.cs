@@ -126,7 +126,7 @@ internal static class CombatSmokeCheck
         Parent.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
         var row = original.GetParent();
         GD.Print($"[CombatCheck] mixed: {row.GetChildCount()} recipes in {row.Name}, normal={normal.GetParent().Name}");
-        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 36 ||
+        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 42 ||
             !row.GetChildren().SequenceEqual(holders.Skip(1)))
             throw new InvalidOperationException("Incorrect recipe row");
         Parent.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
@@ -494,6 +494,13 @@ internal static class CombatSmokeCheck
     private static async Task Check(string filter)
     {
         if (filter == "act4") { await ActFourCheck.Run(); return; }
+        if (filter is "refine" or "refinecamp" or "refineevents" or "refinepool" or "refinemoves" or "refinepaths" or "refineroad")
+        {
+            GD.Print($"[CombatCheck] {filter}");
+            await RefinementCheck.Run(filter);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         GD.Print("[CombatCheck] player");
         var player = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1);
         MegaCrit.Sts2.Core.Context.LocalContext.NetId = player.NetId;
@@ -586,7 +593,7 @@ internal static class CombatSmokeCheck
         var cards = ModelDb.AllCards.OfType<ExtensionShaZhaoCardBase>()
             .Where(c => c.Type == CardType.Attack && (filter == "all" || c.GetType().Name == filter))
             .OrderByDescending(c => c is ChunJian).ToList();
-        if (cards.Count != (filter == "all" ? 14 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
+        if (cards.Count != (filter == "all" ? 16 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
         var blocked = false;
         var context = new ThrowingPlayerChoiceContext();
         if (filter == "all")

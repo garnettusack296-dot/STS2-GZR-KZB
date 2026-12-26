@@ -37,7 +37,8 @@ internal static class BalanceSmokeCheck
     private static void CheckGrowth()
     {
         var vitals = ModelDb.AllCards.Where(c => c is PathVitalGu or GuangYinGu).ToArray();
-        Require(vitals.Length == (ParentMod.Id == "GuZhenRen" ? 14 : 13), "Expansion vital count");
+        Require(vitals.Length == (ParentMod.Id == "GuZhenRen" ? 15 : 14) && vitals.Count(c => c is ShengLianGu) == 1,
+            $"Expansion vital count: {vitals.Length}, including exactly one Advance Refinement Gu");
         foreach (var model in vitals)
         {
             var card = (Gu.AbstractBenMingGuCard)model.ToMutable();

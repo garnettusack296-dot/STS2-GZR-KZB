@@ -39,11 +39,16 @@ internal static class Source
                     if (tuple.Arguments.Count == 4 && tuple.Arguments[1].Expression is LiteralExpressionSyntax zh &&
                         tuple.Arguments[3].Expression.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
                             .FirstOrDefault(m => m.Expression is IdentifierNameSyntax { Identifier.ValueText: "GuZhenRenTags" or "ExpansionDaoTags" }) is { } tag)
+                    {
                         part.Paths[tag.Name.Identifier.ValueText] = zh.Token.ValueText;
+                        // A BranchGu carries its original path as a constructor key.
+                        if (tuple.Arguments[0].Expression is LiteralExpressionSyntax id)
+                            part.Paths["path:" + id.Token.ValueText] = zh.Token.ValueText;
+                    }
 
             foreach (var cls in root.DescendantNodes().OfType<ClassDeclarationSyntax>())
             {
-                var def = Describe(cls, path.EndsWith("SmokeCheck.cs"));
+                var def = Describe(cls, path.EndsWith("Check.cs") && path.StartsWith("src/Core/"));
                 int prior = i == 0 ? -1 : part.Defs.FindIndex(d => d.Name == def.Name && d.Line == def.Line);
                 if (prior < 0) part.Defs.Add(def);
                 else
@@ -74,7 +79,12 @@ internal static class Source
         if (args != null && kind == "card")
         {
             marks.Add(new("构造", Line(args), Short(args)));
-            if (args.Arguments.FirstOrDefault()?.Expression is LiteralExpressionSyntax value && value.IsKind(SyntaxKind.NumericLiteralExpression))
+            if (parent == "BranchGu" && args.Arguments.FirstOrDefault()?.Expression is LiteralExpressionSyntax pathKey)
+            {
+                tags.Add("path:" + pathKey.Token.ValueText);
+                tags.Add("LianDao");
+            }
+            if (args.Arguments.ElementAtOrDefault(parent == "BranchGu" ? 1 : 0)?.Expression is LiteralExpressionSyntax value && value.IsKind(SyntaxKind.NumericLiteralExpression))
                 cost = value.ToString();
             type = args.Arguments.Select(a => a.Expression).OfType<MemberAccessExpressionSyntax>()
                 .FirstOrDefault(m => m.Expression.ToString() is "CardType" or "T")?.Name.Identifier.ValueText;

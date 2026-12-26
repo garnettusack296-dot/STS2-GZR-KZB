@@ -1,0 +1,5 @@
+{
+  "OPTION_GZR_KZB_REFINE.name": "Refine Gu",
+  "OPTION_GZR_KZB_REFINE.description": "Refine 1 card in your deck into a new card. Keep all catalysts. Costs 1 rest site action on success. Canceling costs nothing.",
+  "OPTION_GZR_KZB_REFINE.descriptionDisabled": "No cards in your deck can be refined right now."
+}

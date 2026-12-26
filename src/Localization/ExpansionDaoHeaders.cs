@@ -14,6 +14,7 @@ internal static class ExpansionDaoHeaders
 
     private static string? Stem(CardTag tag)
     {
+        if (tag == ExpansionDaoTags.LianDao) return Prefix + "REFINEMENT";
         if (tag == ExpansionDaoTags.HunDao) return Prefix + "SOUL";
 #if !MY_GUZHENREN
         // Wolf Soul Gu and Hundred and Eight Slaves share this path. Kai names its own tag.

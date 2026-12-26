@@ -26,7 +26,10 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
     {
         get
         {
-            if (this is SoulCard or SoulOrder) yield return CanonTips.Tip("SOUL");
+            if (this is RefiningCard or BranchGu) yield return CanonTips.Tip("HEAT");
+            if (this is RefinedGu) yield return CanonTips.Tip("REFINED");
+            if (this is SoulCard or SoulOrder || this is RefinedGu && Tags.Contains(ExpansionDaoTags.HunDao))
+                yield return CanonTips.Tip("SOUL");
 #if !MY_GUZHENREN
             if (this is LangHunGu or LangHaoGu or LangYanGu or LangGuGu) yield return CanonTips.Tip("PACK");
 #endif
@@ -35,11 +38,14 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
             if (this is CaoRenGu or JiaoLeiTuDouGu or DouShuaiHua or CaoMuJieBingGu or QingTengGu)
                 yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
             if (this is LianYunGu or DuanYunGu) yield return HoverTipFactory.FromPower<Powers.LinkedLuckPower>();
-            if (this is FengDun or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi)
+            if (this is FengDun or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi ||
+                this is RefiningCard && Rank == 0)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.
-            var original = this is KillingGu or NianShouLinGu or NianShouTongGu;
+            var original = this is KillingGu or NianShouLinGu or NianShouTongGu or BranchGu
+                or CuiHuoGu or WenLuGu or NingCuiGu or RongCaiGu or LengCuiGu or DingHuoGu or FengXiangGu or JingLianGu;
             var adapted = original || this is LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
+                or FanRanGu or JianJiaoXianGu or BuGuaGuiXianGu or BaiBaShiNuXianGu
                 or QingTengGu or SanBuFangCaoGu or MuBenGu or ChaGu or HunXiaoGu
                 or LingChiGu or SheHunGu or LongHunGu
 #if !MY_GUZHENREN

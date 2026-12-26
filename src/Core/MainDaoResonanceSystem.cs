@@ -35,6 +35,14 @@ public static class MainDaoResonanceSystem
         _initialized = true;
         var harmony = new Harmony($"{Entry.ModId}.MainDaoResonance");
 
+        // Both parents use this predicate in GetPossibleCards and both merchant
+        // overloads. Filter the ordinary pools, not direct furnace/event grants.
+        var excluded = ParentMod.FindType("Patches.ShaZhaoRewardPoolPatch")?.GetMethod(
+            "IsExcludedFromOrdinaryPools", BindingFlags.Static | BindingFlags.NonPublic, [typeof(CardModel)]);
+        if (excluded?.ReturnType == typeof(bool))
+            harmony.Patch(excluded, postfix: new HarmonyMethod(typeof(MainDaoResonanceSystem), nameof(ExcludeRefiningProducts)));
+        else Entry.Logger.Warn("Refinement: workshop ordinary-pool filter unavailable.");
+
         foreach (var method in new[] { nameof(RelicFactory.PullNextRelicFromFront), nameof(RelicFactory.PullNextRelicFromBack) })
         {
             var pull = typeof(RelicFactory).GetMethod(method, [typeof(Player), typeof(RelicRarity), typeof(Func<RelicModel, bool>)]);
@@ -138,7 +146,7 @@ public static class MainDaoResonanceSystem
 
     private static HashSet<CardTag>? GetPlayerMainDaoTags(Player? player)
     {
-        if (player?.Deck?.Cards == null)
+        if (player?.Character is not FangYuanCharacter || player.Deck?.Cards == null)
         {
             return null;
         }
@@ -264,6 +272,7 @@ public static class MainDaoResonanceSystem
     {
         // 使用工坊和游戏已筛选的卡池，不能自行按空窍转数截断（空窍影响战斗费用）。
         // 保留来源顺序与权重，不在筛选时消耗随机数。
+        var refining = RefiningFocus.Enabled(mainDaoTags);
         var candidates = new List<CardModel>();
         foreach (var card in options)
         {
@@ -271,6 +280,8 @@ public static class MainDaoResonanceSystem
                 (requiredType.HasValue && card.Type != requiredType.Value) ||
                 !IsStandardDroppableCard(card) || excluded.Contains(card.Id) ||
                 !card.IsAllowedInRun(player.RunState) || !MatchesMainDao(card, mainDaoTags)) continue;
+            // Don't force a second copy. A naturally rolled duplicate stays untouched.
+            if (refining && (card is not Cards.RefiningCard || player.Deck.Cards.Any(c => c.Id == card.Id))) continue;
             candidates.Add(card);
         }
         // Kai currently has only one dual-tagged wolf card. Never force that
@@ -306,8 +317,14 @@ public static class MainDaoResonanceSystem
         result.ModifyCard(newCard);
     }
 
-    // Uniform rolls skip the game's normal rarity selection. Token-rarity Vital Gu
-    // would already be in the reward before our resonance postfix could run.
+    private static bool IsRefiningProduct(CardModel card) =>
+        card is Cards.RefinedGu or Cards.RefinementToken;
+
+    private static void ExcludeRefiningProducts(CardModel card, ref bool __result) =>
+        __result |= IsRefiningProduct(card) || card is Cards.ShengLianGu;
+
+    // Uniform rolls allow both Token and Event. Guard even if the workshop's
+    // shared pool predicate changes; this also bounds user-filtered narrow rolls.
     private static void GuardVitalRewards(Player player, ref int cardCount, ref CardCreationOptions options)
     {
         var uniform = options.RarityOdds == CardRarityOddsType.Uniform;
@@ -317,7 +334,7 @@ public static class MainDaoResonanceSystem
 
         // WithFilter mutates its receiver. Keep caller-owned options intact, even on a reroll.
         options = (options with { }).WithFilter(c => c is not (AbstractBenMingGuCard or Cards.SoulDestiny or Cards.SoulOrder)
-            && (filter == null || filter(c)));
+            && !IsRefiningProduct(c) && (filter == null || filter(c)));
         if (filter == null) return;
 
         // A restricted pool may now be smaller than the requested number of distinct picks.
@@ -375,16 +392,18 @@ public static class MainDaoResonanceSystem
         var ownedImmortals = OwnedImmortals(player);
         var pool = new List<CardModel>(candidates.Count);
         var time = TimeMaterialFocus.Enabled(player, mainDaoTags);
+        var refining = RefiningFocus.Enabled(mainDaoTags);
         // Prefer an already rolled rare slot; never promote a white/blue slot
         // or overwrite a naturally offered wildcard to manufacture a material.
         IEnumerable<CardCreationResult> slots = Enumerable.Reverse(results);
-        if (time) slots = slots.Where(s => s.Card is not FangWeiGu).OrderByDescending(s => s.Card.Rarity == CardRarity.Rare);
+        if (time || refining) slots = slots.Where(s => s.Card is not FangWeiGu);
+        if (time) slots = slots.OrderByDescending(s => s.Card.Rarity == CardRarity.Rare);
 
         // 先同稀有度；普通战斗的普通/罕见槽才允许按原规则回退。空池不掷骰。
         for (var pass = 0; pass < 2; pass++)
         {
             bool fallback = pass == 1;
-            if (fallback && (time || options.RarityOdds == CardRarityOddsType.BossEncounter ||
+            if (fallback && (time || refining || options.RarityOdds == CardRarityOddsType.BossEncounter ||
                 options.Flags.HasFlag(CardCreationFlags.NoRarityModification) ||
                 options.TryGetSingleRarityInPool() != null)) return;
 
@@ -398,6 +417,7 @@ public static class MainDaoResonanceSystem
                 }
                 if (pool.Count == 0) continue;
                 if (time && pool.Count > 1) new TimeMaterialFocus(player).WeightPool(pool);
+                if (refining && pool.Count > 1) new RefiningFocus(player).WeightPool(pool);
                 // In the small Soul pool, favor variety without replacing natural
                 // offers, changing rarity, or preventing a second copy of a common.
                 if (pool.Count > 1 && mainDaoTags.SetEquals([Cards.ExpansionDaoTags.HunDao]))
@@ -461,7 +481,8 @@ public static class MainDaoResonanceSystem
 
         var originalCard = result.Card;
         var time = TimeMaterialFocus.Enabled(player, mainDaoTags);
-        if (time && originalCard is FangWeiGu) return;
+        var refining = RefiningFocus.Enabled(mainDaoTags);
+        if ((time || refining) && originalCard is FangWeiGu) return;
         if (MatchesMainDao(originalCard, mainDaoTags))
         {
             return;
@@ -475,6 +496,7 @@ public static class MainDaoResonanceSystem
         candidates.RemoveAll(card => !CanTakeSlot(card, originalCard.IsUpgraded, ownedImmortals));
         if (candidates.Count == 0 || player.PlayerRng.Shops.NextFloat() >= ShopResonanceChance) return;
         if (time && candidates.Count > 1) new TimeMaterialFocus(player).WeightPool(candidates);
+        if (refining && candidates.Count > 1) new RefiningFocus(player).WeightPool(candidates);
         if (player.PlayerRng.Shops.NextItem(candidates) is { } chosen) ReplaceCard(player, result, chosen);
     }
 }

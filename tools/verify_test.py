@@ -59,6 +59,14 @@ class TestDriver(unittest.TestCase):
         self.step.assert_not_called()
         self.assertFalse(self.store.exists())
 
+    def test_refinement_runs_each_group_once_per_parent(self):
+        groups = 'refine,refinecamp,refineevents,refinepool,refinemoves,refinepaths,refineroad'
+        self.assertEqual(runner.main(['--feature', '炼道']), 0)
+        self.assertEqual(self.step.call_args.args[4]['GZR_TEST_FILTERS'], groups)
+        self.assertEqual(evidence.latest(self.store)[1]['passed'], [
+            f'{parent}/{group}' for parent in ('MyGuZhenRen', 'GuZhenRen') for group in groups.split(',')
+        ])
+
     def test_static_build_has_no_deploy_or_game(self):
         self.assertEqual(runner.main([]), 0)
         commands = [call.args[2] for call in self.step.call_args_list]

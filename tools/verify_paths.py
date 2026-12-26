@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import re
 from PIL import Image
-from verify_parent import check as check_parent
+from verify_parent import CARD_COUNTS, check as check_parent
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -65,13 +65,13 @@ assert counts == expected, counts
 if args.log:
     assert f'[CardCheck] {len(names)}/{len(names)} loaded, formatted, upgraded and illustrated.' in log
     assert "Tooltip factory failed for 'TouDaoDaoHenPower'" not in log
-    path_count = 20 if parent == 'MyGuZhenRen' and 'MY_GU_ZHEN_REN_CARD_NU_LI_GU' not in log else 21
-    card_count, vital_count = (201, 13) if parent == 'GuZhenRen' else (197, 12)
-    for check in (f'{card_count} extension cards loaded with portraits and formatted text.',
-                  '6 Human Path cards and 1 Refinement Path move passed.',
+    path_count = 21 if parent == 'MyGuZhenRen' and 'MY_GU_ZHEN_REN_CARD_NU_LI_GU' not in log else 22
+    vital_count = 14 if parent == 'GuZhenRen' else 13
+    for check in (f'{CARD_COUNTS[parent]} extension cards loaded with portraits and formatted text.',
+                  '6 Human Path cards and 7 Refinement Path moves passed.',
                   f'{vital_count} vital cards x 9 ranks and {path_count * 16} drafts passed.',
-                  '19 recipes and moves passed; 35 extension recipes in workshop pool.',
-                  '36 relics, linked luck and renewal passed.',
+                  '25 recipes and moves passed; 41 extension recipes in workshop pool.',
+                  '42 relics, linked luck and renewal passed.',
                   f'{path_count} heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check
 if args.names: print(','.join(names))

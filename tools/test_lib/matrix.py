@@ -1,11 +1,14 @@
 """把功能名映射到 check_compat.ps1 已有的战斗组，并列出应完成的场景。"""
 
+_REFINEMENT = ('refine', 'refinecamp', 'refineevents', 'refinepool', 'refinemoves', 'refinepaths', 'refineroad')
+
 # 旧版 -Combat 的 13 组，后接 -IncludeRoutes 的专测。all 只是历史综合组。
 ALL_FILTERS: tuple[str, ...] = (
     'arts', 'court', 'moves', 'realm', 'comfort', 'soul', 'canon', 'feast',
     'renewal', 'exhaust', 'marks', 'all', 'balance',
     'road', 'tempo', 'wolves', 'crown', 'seal',
     'soului', 'act4', 'future', 'voice', 'time', 'duke', 'party', 'slaves',
+    *_REFINEMENT,
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -23,6 +26,7 @@ FEATURES: dict[str, tuple[str, ...]] = {
     '九转': ('voice',),
     '飞剑': ('voice',),
     '宙道': ('time', 'future', 'exhaust'),
+    '炼道': _REFINEMENT,
     '奴道': ('exhaust', 'soul', 'moves', 'comfort', 'wolves'),
     '食道': ('feast',),
     '木道': ('renewal',),

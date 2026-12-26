@@ -57,7 +57,7 @@ internal static class SoulSelectionCheck
             var card = model.ToMutable();
             if (!GuZhenRenTagRules.HasEffectiveTag(card, ExpansionDaoTags.HunDao))
                 throw new InvalidOperationException($"{card.Title} lost its Soul tag");
-            if (card is GuiJiaoGu && card.HoverTips.OfType<HoverTip>().Count(t => t.Title.StartsWith("魂道")) != 1)
+            if (card is GuiJiaoGu && card.HoverTips.OfType<HoverTip>().Count(t => t.Title?.StartsWith("魂道") == true) != 1)
                 throw new InvalidOperationException("Expected exactly one Soul Pressure tip");
             foreach (var mode in new[] { CardPreviewMode.Normal, CardPreviewMode.Upgrade })
             {

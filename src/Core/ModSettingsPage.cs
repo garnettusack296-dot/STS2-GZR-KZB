@@ -51,6 +51,7 @@ public static class ModSettingsPage
         ("fire", "炎道", "Fire", () => GuZhenRenTags.YanDao),
         ("sword", "剑道", "Sword", () => GuZhenRenTags.JianDao),
         ("soul", "魂道", "Soul", () => ExpansionDaoTags.HunDao),
+        ("refine", "炼道", "Refinement", () => ExpansionDaoTags.LianDao),
 #if !MY_GUZHENREN
         ("enslavement", "奴道", "Enslavement", () => ExpansionDaoTags.NuDao),
 #endif
@@ -294,8 +295,8 @@ public static class ModSettingsPage
 
     private static string GetCardResonanceDescription() =>
         IsChinese
-            ? "战斗奖励尽量出现 1 张同道牌，商店有 40% 概率尝试同稀有度替换。没有合适的普通掉落牌就保留原结果，不用本命蛊补位。"
-            : "Favors your path in combat rewards. Shops try a same-rarity swap 40% of the time. No eligible card? Keep the original, never substitute a Vital Gu.";
+            ? "战斗奖励尽量出现 1 张同道牌，商店有 40% 概率尝试同稀有度替换。炼道优先补缺少的攻击、格挡和蛊方主材。没有合适的普通掉落牌就保留原结果，不用本命蛊补位。"
+            : "Favors your path in combat rewards. Shops try a same-rarity swap 40% of the time. Refinement favors missing attacks, Block and recipe cores. No eligible card? Keep the original, never substitute a Vital Gu.";
 
     private static string GetRecipePriorityLabel() =>
         IsChinese ? "主修道杀招遗物优先（单人）" : "Main Path Killer Move Recipe Priority (solo)";

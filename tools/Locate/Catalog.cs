@@ -20,6 +20,7 @@ internal sealed class Item(string path, Def code)
         "card" when Path.StartsWith("src/Shazhao/") => "合炼杀招",
         "card" when Chain.Any(d => d.Code.Base is "PathVitalGu" or "AbstractBenMingGuCard") => "本命",
         "card" when Code.Name.EndsWith("Token") || Code.Base is "SoulOrder" or "SoulDestiny" => "衍生",
+        "card" when Chain.Any(d => d.Code.Base == "RefinedGu") => "升炼专属",
         "card" => "常规牌", _ => "代码"
     };
     public IEnumerable<Item> Chain

@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.12.0";
+    public const string Version = "0.13.0";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -102,6 +102,14 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeHunShouZhaoLai>();
         ExtensionRecipeRegistry.Register<RecipeHunShouZhanChang>();
         ExtensionRecipeRegistry.Register<RecipeYanDi>();
+        ExtensionRecipeRegistry.Register<RecipeJingMianDianMang>();
+        ExtensionRecipeRegistry.Register<RecipeLongXingBingXue>();
+        ExtensionRecipeRegistry.Register<RecipeMenLeiShiGu>();
+        ExtensionRecipeRegistry.Register<RecipeSiHaiJieZhun>();
+        ExtensionRecipeRegistry.Register<RecipeYingXue>();
+        ExtensionRecipeRegistry.Register<RecipeTuiYiBuHaiKuoTianKong>();
+        RefiningRestSite.Initialize();
+        Events.RefinementEvents.Initialize();
 
         Logger.Info($"{ModId} v{Version} initialized (dir: {ModDirectory}).");
         CardSmokeCheck.ScheduleIfRequested();

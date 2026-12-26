@@ -59,6 +59,7 @@ public static class BenMingGuBridge
 
     private static void GetChoicesPostfix(Player player, ref List<CardModel> __result)
     {
+        if (player.Character is not FangYuanCharacter) return;
         var rng = new Rng(player.RunState.Rng.Seed, $"guzhenren_ben_ming_gu_ext_{player.NetId}");
         // Never let machine-local preferences affect a multiplayer draft.
         var preferred = player.RunState.Players.Count == 1 ? ModSettingsPage.PreferredTag() : null;
@@ -92,6 +93,7 @@ public static class BenMingGuBridge
             ModelDb.Card<HongYunGu>(),
             ModelDb.Card<XiWangGu>(),
             ModelDb.Card<HunGu>(),
+            ModelDb.Card<ShengLianGu>(),
 #if !MY_GUZHENREN
             ModelDb.Card<YuLangGu>(),
 #endif
@@ -100,7 +102,9 @@ public static class BenMingGuBridge
         all.StableShuffle(rng);
         if (preferred is { } tag)
         {
-            int index = all.FindIndex(card => GuZhenRenTagRules.HasEffectiveTag(card, tag));
+            int index = tag == ExpansionDaoTags.LianDao
+                ? all.FindIndex(card => card is ShengLianGu)
+                : all.FindIndex(card => GuZhenRenTagRules.HasEffectiveTag(card, tag));
             // Preserve an already valid roll, otherwise keep the first two random picks.
             if (index >= 3) (all[2], all[index]) = (all[index], all[2]);
         }
