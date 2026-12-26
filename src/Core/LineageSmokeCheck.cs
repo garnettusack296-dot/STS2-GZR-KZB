@@ -56,9 +56,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 337, vitalCount = 13;
+        const int count = 339, vitalCount = 13;
 #else
-        const int count = 341, vitalCount = 14;
+        const int count = 343, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -72,6 +72,10 @@ internal static class LineageSmokeCheck
             Require(!string.IsNullOrWhiteSpace(upgraded) && !upgraded.Contains('{'), "upgrade " + model.Id);
         }
         Entry.Logger.Info($"[Lineage] {expansion.Length} extension cards loaded with portraits and formatted text.");
+        var rules = expansion.OfType<RulePathCard>().ToArray();
+        Require(rules.Length == 10 && rules.All(c => MainDaoResonanceSystem.IsStandardDroppableCard(c) &&
+            GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.LuDao)), "wrong Rule Path pool");
+        foreach (var rule in rules) CheckCard(rule, 500, 380, 1);
         var starters = expansion.OfType<OpeningCard>().ToArray();
         Require(starters.Length == 80 && starters.All(c => c.Rarity == CardRarity.Basic &&
             !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers && !MainDaoResonanceSystem.IsStandardDroppableCard(c)),

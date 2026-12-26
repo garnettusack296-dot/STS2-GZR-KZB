@@ -183,15 +183,17 @@ public sealed class MingYunGu : ExtensionGuCardBase
     protected override void OnUpgrade() => DynamicVars["YunDaoDaoHenPower"].UpgradeValueBy(3m);
 }
 
-// 律道：方圆相济，持有对方或刚刚打出对方均可触发。
+// A practice form can complete a pair, but only a real Gu can capture or be refined.
 public abstract class RulePathCard : ExtensionGuCardBase
 {
     protected RulePathCard(int cost, CardType type, CardRarity rarity, TargetType target)
         : base(cost, type, rarity, target) { }
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.LuDao];
-    protected bool PairedWith<T>() where T : CardModel =>
-        PileType.Hand.GetPile(Owner).Cards.Concat(PileType.Discard.GetPile(Owner).Cards)
-            .Any(card => card is T && GuZhenRenTagRules.HasEffectiveTag(card, GuZhenRenTags.LuDao));
+    internal static bool HasCompass(CardModel source) => HasPair<GuiGu, StartCircle>(source);
+    internal static bool HasSquare(CardModel source) => HasPair<JuGu, StartSquare>(source);
+    private static bool HasPair<TGu, TForm>(CardModel source) where TGu : CardModel where TForm : CardModel =>
+        CardPile.GetCards(source.Owner, PileType.Hand, PileType.Discard)
+            .Any(c => (c is TGu || c is TForm) && GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.LuDao));
 
     protected async Task<bool> CaptureOne()
     {
@@ -213,7 +215,7 @@ public sealed class GuiGu : RulePathCard
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10m, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var paired = PairedWith<JuGu>();
+        var paired = HasSquare(this);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
         if (paired) await CardPileCmd.Draw(context, await CaptureOne() ? 1 : 2, Owner);
     }
@@ -229,7 +231,7 @@ public sealed class JuGu : RulePathCard
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
-        var paired = PairedWith<GuiGu>();
+        var paired = HasCompass(this);
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target).Execute(context);
         if (paired && CombatState?.HittableEnemies.Any() == true) await CaptureOne();
     }
@@ -241,11 +243,14 @@ public sealed class HengGu : RulePathCard
 {
     public HengGu() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
     public override int Rank => IsUpgraded ? 8 : 7;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<LuDaoDaoHenPower>(2m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [PowerVarWithTip<LuDaoDaoHenPower>(2m), PowerVarWithTip<RuleEchoPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await PowerCmd.Apply<LuDaoDaoHenPower>(context, Owner.Creature,
             DynamicVars["LuDaoDaoHenPower"].BaseValue, Owner.Creature, this);
+        if (!Owner.Creature.HasPower<RuleEchoPower>())
+            await PowerCmd.Apply<RuleEchoPower>(context, Owner.Creature, 1, Owner.Creature, this);
     }
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
@@ -284,13 +289,14 @@ public sealed class DaGu : RulePathCard
     public DaGu() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
     public override int Rank => 7;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(10m, ValueProp.Move), new DynamicVar("TempStr", 3)];
+        [new DamageVar(10m, ValueProp.Move), PowerVarWithTip<RuleFloorPower>(8)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!).Execute(context);
-        await PowerCmd.Apply<FlexPotionPower>(context, Owner.Creature, DynamicVars["TempStr"].BaseValue, Owner.Creature, this);
+        if (Owner.Creature.IsAlive && CombatState?.HittableEnemies.Any() == true)
+            await RuleFloorPower.Grant(context, this, DynamicVars[nameof(RuleFloorPower)].IntValue);
     }
-    protected override void OnUpgrade() => DynamicVars["TempStr"].UpgradeValueBy(2m);
+    protected override void OnUpgrade() => DynamicVars[nameof(RuleFloorPower)].UpgradeValueBy(2m);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -300,14 +306,18 @@ public sealed class XiaoGu : RulePathCard
     public override int Rank => 7;
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(9m, ValueProp.Move), new PowerVar<LuDaoStrengthDownPower>(3m)];
+        [new BlockVar(6m, ValueProp.Move), PowerVarWithTip<RuleLimitPower>(6)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        await PowerCmd.Apply<LuDaoStrengthDownPower>(context, play.Target!,
-            DynamicVars["LuDaoStrengthDownPower"].BaseValue, Owner.Creature, this);
+        if (play.Target is { IsAlive: true } enemy)
+            await PowerCmd.Apply<RuleLimitPower>(context, enemy, DynamicVars[nameof(RuleLimitPower)].BaseValue, Owner.Creature, this);
     }
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Block.UpgradeValueBy(2);
+        DynamicVars[nameof(RuleLimitPower)].UpgradeValueBy(3);
+    }
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -316,14 +326,15 @@ public sealed class GuiJuGu : RulePathCard
     public GuiJuGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => 0;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), PowerVarWithTip<RuleChainPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CaptureOne();
         await CardPileCmd.Draw(context, DynamicVars["Cards"].BaseValue, Owner);
         foreach (var card in PileType.Hand.GetPile(Owner).Cards.Where(c => c.IsUpgradable &&
-                     GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.LuDao)).ToList())
+                     c is not AbstractBenMingGuCard && GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.LuDao)).ToList())
             CardCmd.Upgrade(card);
+        await PowerCmd.Apply<RuleChainPower>(context, Owner.Creature, 1, Owner.Creature, this);
     }
     protected override void OnUpgrade() => DynamicVars["Cards"].UpgradeValueBy(1m);
 }

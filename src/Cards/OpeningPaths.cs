@@ -147,13 +147,13 @@ public abstract partial class OpeningCard
                 break;
 
             case StartSquare:
-                await Strike(ctx, play, PairedPath<StartCircle>() ? 2 : 0);
+                await Strike(ctx, play, RulePathCard.HasCompass(this) ? 2 : 0);
                 break;
             case StartCircle:
-                await Guard(play, PairedPath<StartSquare>() ? 2 : 0);
+                await Guard(play, RulePathCard.HasSquare(this) ? 2 : 0);
                 break;
             case StartStraighten:
-                await RetrievePath(ctx, c => c is StartSquare or StartCircle);
+                await RetrievePath(ctx, c => c is StartCircle || c.Rarity == CardRarity.Basic && c.Type == CardType.Attack);
                 if (IsUpgraded) await Guard(play);
                 break;
 
@@ -183,9 +183,6 @@ public abstract partial class OpeningCard
 
     private static bool ExposedPath(Creature enemy) => enemy.IsAlive &&
         (enemy.GetPower<WeakPower>() is { Amount: > 0 } || enemy.GetPower<VulnerablePower>() is { Amount: > 0 });
-
-    private bool PairedPath<T>() where T : OpeningCard =>
-        CardPile.GetCards(Owner, PileType.Hand, PileType.Discard).Any(c => c is T);
 
     private async Task RetrievePath(PlayerChoiceContext ctx, Func<CardModel, bool> matches)
     {

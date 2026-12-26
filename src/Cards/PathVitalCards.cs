@@ -162,14 +162,17 @@ public sealed class GongPingGu() : PathVitalGu(1)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.LuDao];
     public override bool GainsBlock => true;
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        [.. base.AdditionalHoverTips, HoverTipFactory.FromPower<RuleChainPower>()];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(11m, ValueProp.Move), new PowerVar<LuDaoDaoHenPower>(1m), new CardsVar(1)];
+        [new BlockVar(11m, ValueProp.Move), new PowerVar<LuDaoDaoHenPower>(1m), new PowerVar<RuleChainPower>(2), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         bool behind = CombatState!.Enemies.Any(e => e.IsAlive && e.Block > Owner.Creature.Block);
         await Guard(play);
         await Give<LuDaoDaoHenPower>(context);
+        await Give<RuleChainPower>(context);
         if (behind) await Draw(context);
     }
 
@@ -177,6 +180,7 @@ public sealed class GongPingGu() : PathVitalGu(1)
     {
         SetValue("Block", rank + 10);
         SetPower<LuDaoDaoHenPower>(rank >= 9 ? 3 : rank >= 6 ? 2 : 1);
+        SetPower<RuleChainPower>(rank >= 9 ? 4 : rank >= 5 ? 3 : 2);
         SetValue("Cards", rank >= 7 ? 3 : rank >= 4 ? 2 : 1);
     }
 }
