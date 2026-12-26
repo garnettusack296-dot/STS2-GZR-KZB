@@ -491,10 +491,10 @@ internal static class CombatSmokeCheck
         return room.CombatState;
     }
 
-    private static void CheckPathPanels(CardTag path, int regularCount, PowerModel power, string label)
+    private static void CheckPathPanels(CardTag path, int regularCount, PowerModel? power, string label)
     {
         var cards = ModelDb.AllCards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly && c.Tags.Contains(path)).ToArray();
-        if (cards.Count(MainDaoResonanceSystem.IsStandardDroppableCard) != regularCount || power.Icon?.GetWidth() != 88)
+        if (cards.Count(MainDaoResonanceSystem.IsStandardDroppableCard) != regularCount || power != null && power.Icon?.GetWidth() != 88)
             throw new InvalidOperationException($"{label} pool or missing icon");
         foreach (var model in cards)
         {
@@ -515,25 +515,27 @@ internal static class CombatSmokeCheck
                     throw new InvalidOperationException($"Earth Guard tip: {model.Id}");
                 if (card is GuRouTuanYuanGu or BoneGu or SongGuGu or StartRibs or StartBamboo or StartToss or StartSpike or HuiXuanLongYa or BoneVolley && !Tip("BONE_SHELL"))
                     throw new InvalidOperationException($"Bone Shell tip: {model.Id}");
+                if (card is StartLining or DianJinGu or JinGangGu or TieShouGu or TongPiGu or YanChiGu or JinLvYiGu or JinZhongZhaoGu or ArmorBladeToken && !Tip("ARMOR_FORGE"))
+                    throw new InvalidOperationException($"Forge tip: {model.Id}");
             }
         }
-        GD.Print($"[CombatCheck] {label}: {cards.Length} panels, upgrades, tips, icon and reward pool passed");
+        GD.Print($"[CombatCheck] {label}: {cards.Length} panels, upgrades, tips, portraits and reward pool passed");
     }
 
-    private static void CheckBoneToken(Player player)
+    private static void CheckBattleToken<T, TControl>(Player player, bool upgradable) where T : CardModel where TControl : CardModel
     {
-        var token = player.Character.CardPool.AllCards.OfType<BoneVolley>().Single();
+        var token = player.Character.CardPool.AllCards.OfType<T>().Single();
         if (token.Rarity != CardRarity.Token || token.CanBeGeneratedInCombat || token.CanBeGeneratedByModifiers ||
-            token.IsAllowedInBlitz || token.IsUpgradable || token.EnergyCost.Canonical != 0 ||
+            token.IsAllowedInBlitz || token.IsUpgradable != upgradable || token.EnergyCost.Canonical != 0 ||
             !token.Keywords.Contains(CardKeyword.Ethereal) || !token.Keywords.Contains(CardKeyword.Exhaust) ||
             token.Portrait.GetWidth() != 500 || token.Portrait.GetHeight() != 380 ||
             CardFactory.FilterForCombat([token]).Any() ||
-            CardCreationOptions.ForRoom(player, RoomType.Monster).GetPossibleCards(player).OfType<BoneVolley>().Any())
-            throw new InvalidOperationException("Bone Volley: wrong keywords, artwork or combat/room pool");
-        var choices = CardCreationOptions.ForNonCombatWithUniformOdds([player.Character.CardPool], c => c is BoneVolley or JingTieGuGu);
-        if (CardFactory.CreateForReward(player, 3, choices).Single().Card is not JingTieGuGu)
-            throw new InvalidOperationException("Bone Volley leaked into a uniform reward");
-        GD.Print("[CombatCheck] Bone Volley: exclusive token, Ethereal + Exhaust, three reward filters passed");
+            CardCreationOptions.ForRoom(player, RoomType.Monster).GetPossibleCards(player).OfType<T>().Any())
+            throw new InvalidOperationException($"{token.Id}: wrong keywords, artwork or combat/room pool");
+        var choices = CardCreationOptions.ForNonCombatWithUniformOdds([player.Character.CardPool], c => c is T or TControl);
+        if (CardFactory.CreateForReward(player, 3, choices).Single().Card is not TControl)
+            throw new InvalidOperationException($"{token.Id} leaked into a uniform reward");
+        GD.Print($"[CombatCheck] {token.Id}: exclusive token, Ethereal + Exhaust, three reward filters passed");
     }
 
     private static async Task Check(string filter)
@@ -558,11 +560,23 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "metal")
+        {
+            var deck = player.Deck.Cards.ToArray();
+            CheckPathPanels(GuZhenRenTags.JinDao, 8, null, "Metal");
+            CheckBattleToken<ArmorBladeToken, TieShouGu>(player, upgradable: true);
+            await MetalCheck.Run(player, combat, run);
+            await RefiningWaiverCheck.Run(player, run, filter);
+            if (!player.Deck.Cards.SequenceEqual(deck) || player.PlayerCombatState!.AllCards.OfType<ArmorBladeToken>().Count() != 1)
+                throw new InvalidOperationException("Armor Blade changed the deck or crossed combats");
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "bone")
         {
             var deck = player.Deck.Cards.ToArray();
             CheckPathPanels(GuZhenRenTags.GuDao, 5, ModelDb.Power<BoneShellPower>(), "Bone");
-            CheckBoneToken(player);
+            CheckBattleToken<BoneVolley, JingTieGuGu>(player, upgradable: false);
             await BoneCheck.Run(player, combat, run);
             await RefiningWaiverCheck.Run(player, run, filter);
             if (!player.Deck.Cards.SequenceEqual(deck) || player.Creature.HasPower<BoneShellPower>() ||

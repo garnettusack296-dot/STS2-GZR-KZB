@@ -30,15 +30,15 @@ public abstract partial class OpeningCard
                 break;
 
             case StartRivet:
-                await Strike(ctx, play, body.Block >= 5 ? 2 : 0);
+                await Strike(ctx, play, body.Block >= 15 ? 4 : body.Block >= 5 ? 2 : 0);
                 break;
             case StartAssay:
-                if (play.Target is { Block: > 0 } armored)
-                    await CreatureCmd.LoseBlock(ctx, armored, Math.Min(3, armored.Block), body);
-                await Strike(ctx, play);
+                var stripped = await MetalForge.Sunder(ctx, play, play.Target!, 4);
+                if (MetalForge.CanStrike(play)) await Strike(ctx, play, stripped > 0 ? 2 : 0);
                 break;
             case StartLining:
                 await Guard(play);
+                await MetalForge.Forge(ctx, play);
                 break;
 
             case StartBranch:

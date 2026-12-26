@@ -1,5 +1,7 @@
 {
   "GZR_KZB_OPENING.title": "本命开局 · 九张搭档",
+  "GZR_KZB_CANON_ARMOR_FORGE.title": "铸兵",
+  "GZR_KZB_CANON_ARMOR_FORGE.description": "己方回合手打原牌：手中没有[gold]甲刃[/gold]时，铸1把0费甲刃（每回合限造1把，用掉不补）；已有则升级最左一把，限升1次。\n手打甲刃卸下当前一半格挡（向下取整，最多10），先削敌等量格挡，每卸1点多打2点，升级后多打3点。自动打出、复制和重放均不铸兵、不卸甲。",
   "GZR_KZB_CANON_BONE_SHELL.title": "骨甲",
   "GZR_KZB_CANON_BONE_SHELL.description": "本战每挨1击攒1枚碎骨，满10伤攒2枚（上限5枚）。全挡也算，0伤不算。\n下回合抽牌后合成1张0费[gold]碎骨反击[/gold]，每枚打1次，每击5点加当时荆棘（至多+5）。手满顺延，骨甲不叠加。",
   "GZR_KZB_CANON_EARTH_GUARD.title": "据守",

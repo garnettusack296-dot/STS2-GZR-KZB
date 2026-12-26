@@ -320,8 +320,11 @@ public static class MainDaoResonanceSystem
     private static bool IsRefiningProduct(CardModel card) =>
         card is Cards.RefinedGu or Cards.RefinementToken;
 
+    private static bool IsCombatToken(CardModel card) =>
+        card is Cards.StolenMove or Cards.BoneVolley or Cards.ArmorBladeToken;
+
     private static void ExcludeRefiningProducts(CardModel card, ref bool __result) =>
-        __result |= IsRefiningProduct(card) || card is Cards.ShengLianGu or Cards.OpeningCard or Cards.StolenMove or Cards.BoneVolley;
+        __result |= IsRefiningProduct(card) || IsCombatToken(card) || card is Cards.ShengLianGu or Cards.OpeningCard;
 
     // Uniform rolls allow both Token and Event. Guard even if the workshop's
     // shared pool predicate changes; this also bounds user-filtered narrow rolls.
@@ -333,8 +336,8 @@ public static class MainDaoResonanceSystem
             !options.CardPools.Any(pool => pool is GuZhenRenCardPool)) return;
 
         // WithFilter mutates its receiver. Keep caller-owned options intact, even on a reroll.
-        options = (options with { }).WithFilter(c => c is not (AbstractBenMingGuCard or Cards.SoulDestiny or Cards.SoulOrder or Cards.OpeningCard or Cards.StolenMove or Cards.BoneVolley)
-            && !IsRefiningProduct(c) && (filter == null || filter(c)));
+        options = (options with { }).WithFilter(c => c is not (AbstractBenMingGuCard or Cards.SoulDestiny or Cards.SoulOrder or Cards.OpeningCard)
+            && !IsRefiningProduct(c) && !IsCombatToken(c) && (filter == null || filter(c)));
         if (filter == null) return;
 
         // A restricted pool may now be smaller than the requested number of distinct picks.

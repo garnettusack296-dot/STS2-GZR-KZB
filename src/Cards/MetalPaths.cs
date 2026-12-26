@@ -39,7 +39,13 @@ public abstract class MetalGu(int cost, R rarity, int rank, bool attack = false)
 public sealed class JinZhenGu() : MetalGu(1, R.Common, 2, true)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(4)];
-    protected override Task OnPlay(C c, CardPlay p) => Strike(c, p, Has<JinDaoDaoHenPower>() ? 4 : 3);
+    protected override async Task OnPlay(C c, CardPlay p)
+    {
+        if (!MetalForge.CanStrike(p)) return;
+        int hits = Has<JinDaoDaoHenPower>() ? 4 : 3;
+        await MetalForge.Sunder(c, p, p.Target!, 3);
+        if (MetalForge.CanStrike(p)) await Strike(c, p, hits);
+    }
     protected override void OnUpgrade() => Boost("Damage", 1);
 }
 
@@ -49,7 +55,12 @@ public sealed class JinGangGu() : MetalGu(1, R.Uncommon, 3)
     public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(10), PowerVarWithTip<JinDaoDaoHenPower>(2)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Protect(p); await Grant<JinDaoDaoHenPower>(c); }
+    protected override async Task OnPlay(C c, CardPlay p)
+    {
+        await Protect(p);
+        await Grant<JinDaoDaoHenPower>(c);
+        await MetalForge.Forge(c, p);
+    }
     protected override void OnUpgrade() { Boost("Block", 2); Boost("JinDaoDaoHenPower", 1); }
 }
 
@@ -58,7 +69,16 @@ public sealed class TieShouGu() : MetalGu(1, R.Common, 3, true)
 {
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(8), Guard(7)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Protect(p); await Strike(c, p); }
+    protected override async Task OnPlay(C c, CardPlay p)
+    {
+        await Protect(p);
+        if (MetalForge.CanStrike(p))
+        {
+            await MetalForge.Sunder(c, p, p.Target!, 4);
+            if (MetalForge.CanStrike(p)) await Strike(c, p);
+        }
+        await MetalForge.Forge(c, p);
+    }
     protected override void OnUpgrade() { Boost("Damage", 2); Boost("Block", 2); }
 }
 
@@ -68,7 +88,12 @@ public sealed class TongPiGu() : MetalGu(0, R.Common, 3)
     public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(5), PowerVarWithTip<DexterityPower>(1)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Protect(p); await Grant<DexterityPower>(c); }
+    protected override async Task OnPlay(C c, CardPlay p)
+    {
+        await Protect(p);
+        await Grant<DexterityPower>(c);
+        await MetalForge.Forge(c, p);
+    }
     protected override void OnUpgrade() => Boost("Block", 3);
 }
 
@@ -81,7 +106,8 @@ public sealed class YanChiGu() : MetalGu(1, R.Common, 4)
     {
         int count = Owner.Creature.Block > 0 ? 2 : 1;
         await Protect(p);
-        await CardPileCmd.Draw(c, count, Owner);
+        await MetalForge.Forge(c, p);
+        if (MetalForge.Live(p)) await CardPileCmd.Draw(c, count, Owner);
     }
     protected override void OnUpgrade() => Boost("Block", 3);
 }
@@ -91,7 +117,12 @@ public sealed class JinLvYiGu() : MetalGu(2, R.Uncommon, 4)
 {
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(20), PowerVarWithTip<JinDaoDaoHenPower>(2)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Grant<JinDaoDaoHenPower>(c); await Protect(p); }
+    protected override async Task OnPlay(C c, CardPlay p)
+    {
+        await Grant<JinDaoDaoHenPower>(c);
+        await Protect(p);
+        await MetalForge.Forge(c, p);
+    }
     protected override void OnUpgrade() => Boost("Block", 5);
 }
 
@@ -99,10 +130,14 @@ public sealed class JinLvYiGu() : MetalGu(2, R.Uncommon, 4)
 public sealed class JinLongGu() : MetalGu(2, R.Rare, 4, true)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(21), new DynamicVar("Bonus", 14)];
-    protected override Task OnPlay(C c, CardPlay p)
+    protected override async Task OnPlay(C c, CardPlay p)
     {
-        var bonus = Owner.Creature.Block >= 8 ? DynamicVars["Bonus"].BaseValue : 0;
-        return DamageCmd.Attack(DynamicVars.Damage.BaseValue + bonus).FromCard(this, p).Targeting(p.Target!).Execute(c);
+        if (!MetalForge.CanStrike(p)) return;
+        bool armored = Owner.Creature.Block >= 8;
+        var bonus = armored ? DynamicVars["Bonus"].BaseValue : 0;
+        if (armored) await MetalForge.Sunder(c, p, p.Target!, 10);
+        if (MetalForge.CanStrike(p))
+            await DamageCmd.Attack(DynamicVars.Damage.BaseValue + bonus).FromCard(this, p).Targeting(p.Target!).Execute(c);
     }
     protected override void OnUpgrade() { Boost("Damage", 6); Boost("Bonus", 4); }
 }
@@ -117,6 +152,7 @@ public sealed class JinZhongZhaoGu() : MetalGu(2, R.Uncommon, 4)
     {
         await Protect(p);
         if (Has<JinDaoDaoHenPower>()) await Protect(p);
+        await MetalForge.Forge(c, p);
     }
     protected override void OnUpgrade() => Boost("Block", 3);
 }

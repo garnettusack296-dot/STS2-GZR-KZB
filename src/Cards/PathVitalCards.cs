@@ -149,6 +149,7 @@ public sealed class DianJinGu() : PathVitalGu(1, CardType.Attack)
         var limit = DynamicVars["Gild"].IntValue;
         if (play.Target is { IsAlive: true } enemy && enemy.CurrentHp <= limit)
             await CreatureCmd.Damage(context, enemy, limit, ValueProp.Unblockable | ValueProp.Unpowered, this, play);
+        await MetalForge.Forge(context, play);
     }
 
     protected override void Grow(int rank)

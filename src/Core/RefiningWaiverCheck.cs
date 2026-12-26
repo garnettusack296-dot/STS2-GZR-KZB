@@ -16,7 +16,8 @@ internal static class RefiningWaiverCheck
 {
     internal static async Task Run(Player player, RunState run, string path = "refine")
     {
-        var aperture = ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable();
+        var aperture = path == "metal" ? ModelDb.Relic<Parent.Relics.KongQiao4>().ToMutable()
+            : ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable();
         player.AddRelicInternal(aperture, silent: true);
         try
         {
@@ -26,12 +27,12 @@ internal static class RefiningWaiverCheck
             await CardPileCmd.RemoveFromCombat(state.AllCards.ToArray(), skipVisuals: true);
             state.ResetEnergy();
 
-            async Task Play(GuZhenRenCardTemplate card, int printed, int expected)
+            async Task Play(GuZhenRenCardTemplate card, int printed, int expected, int rank = 1)
             {
-                await CardPileCmd.Add(card, PileType.Hand, skipVisuals: true);
+                if (card.Pile != state.Hand) await CardPileCmd.Add(card, PileType.Hand, skipVisuals: true);
                 var target = card.TargetType == TargetType.AnyEnemy ? combat.Enemies.Single() : null;
-                if (card.Rank != 1 || card.EnergyCost.Canonical != printed || card.Pile != state.Hand || !card.CanPlayTargeting(target))
-                    throw new InvalidOperationException($"Refining waiver: invalid rank-one fixture {card.Id}, rank={card.Rank}, cost={card.EnergyCost.Canonical}");
+                if (card.Rank != rank || card.EnergyCost.Canonical != printed || card.Pile != state.Hand || !card.CanPlayTargeting(target))
+                    throw new InvalidOperationException($"Waiver: invalid fixture {card.Id}, rank={card.Rank}, cost={card.EnergyCost.Canonical}");
                 var before = state.Energy;
                 var (energy, stars) = await card.SpendResources();
                 if (energy != expected || state.Energy != before - expected)
@@ -40,9 +41,13 @@ internal static class RefiningWaiverCheck
                 await card.OnPlayWrapper(context, target, false, paid, skipCardPileVisuals: true).WaitAsync(TimeSpan.FromSeconds(4));
             }
 
-            // All zero-cost fixtures are below the aperture's rank. Add each Moonlight only
-            // after the previous play so neither an upgrade nor a cached preview can help.
-            if (path == "bone")
+            // Add each Moonlight only after the previous play so neither an upgrade nor a cached preview can help.
+            if (path == "metal")
+            {
+                await Play(combat.CreateCard<TongPiGu>(player), 0, 0, rank: 3);
+                await Play(state.Hand.Cards.OfType<ArmorBladeToken>().Single(), 0, 0, rank: 0);
+            }
+            else if (path == "bone")
             {
                 await CardPileCmd.Add(combat.CreateCard<StartStoneSkin>(player), PileType.Draw, skipVisuals: true);
                 await CardPileCmd.Add(combat.CreateCard<StartStoneSkin>(player), PileType.Draw, skipVisuals: true);
@@ -64,6 +69,7 @@ internal static class RefiningWaiverCheck
             await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 1);
             GD.Print(path switch
             {
+                "metal" => "[CombatCheck] Metal waiver: rank 4, Copper + Blade + two Moonlights paid 0/0/0/1",
                 "bone" => "[CombatCheck] Bone waiver: rank 2, both Bamboo cards + two Moonlights paid 0/0/0/1",
                 "earth" => "[CombatCheck] Earth waiver: rank 2, Vital + Pit + Shallow Pit + two Moonlights paid 0/0/0/0/1",
                 _ => "[CombatCheck] Refining waiver: rank 2, Vital + Warm Furnace + two Moonlights paid 0/0/0/1"

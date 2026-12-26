@@ -1,5 +1,7 @@
 {
   "GZR_KZB_OPENING.title": "Starting Deck · Nine Companions",
+  "GZR_KZB_CANON_ARMOR_FORGE.title": "Forge",
+  "GZR_KZB_CANON_ARMOR_FORGE.description": "On your turn, play the original by hand to add a 0-cost [gold]Armor Blade[/gold] to your hand (one per turn, no replacements). If you hold one, upgrade the leftmost instead (once).\nPlay the Blade by hand to spend half your Block (round down, max 10), remove that much enemy Block and deal 2 extra damage per point (3 when upgraded). Auto-plays, copies and replays neither Forge nor spend Block.",
   "GZR_KZB_CANON_BONE_SHELL.title": "Bone Shell",
   "GZR_KZB_CANON_BONE_SHELL.description": "This combat, gain 1 Shard per enemy hit, 2 for 10+ damage before Block (max 5). Full Block counts; zero damage doesn't.\nAfter drawing next turn, gain one 0-cost [gold]Bone Volley[/gold]: 1 hit per Shard for 5 plus current Thorns (up to +5). Full hands defer it. Shells don't stack.",
   "GZR_KZB_CANON_EARTH_GUARD.title": "Earth Guard",

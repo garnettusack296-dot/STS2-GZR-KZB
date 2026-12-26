@@ -105,8 +105,16 @@ public sealed class JinDingNiuMao() : ExtensionShaZhaoCardBase(2, CardType.Attac
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        if (!MetalForge.Live(play) || CombatState is not { } combat) return;
         var hits = Owner.Creature.Block >= 8 ? 5 : 4;
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).TargetingAllOpponents(CombatState!).WithHitCount(hits).Execute(context);
+        foreach (var enemy in combat.HittableEnemies.ToArray())
+        {
+            if (!MetalForge.Live(play) || CombatState != combat) return;
+            if (enemy.IsAlive && combat.HittableEnemies.Contains(enemy))
+                await MetalForge.Sunder(context, play, enemy, 6);
+        }
+        if (!MetalForge.Live(play) || CombatState != combat || !combat.HittableEnemies.Any(e => e.IsAlive)) return;
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).TargetingAllOpponents(combat).WithHitCount(hits).Execute(context);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1);
 }
