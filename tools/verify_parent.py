@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 # Both variants receive 77 common starting cards + 3 specific to their own Enslavement system.
-CARD_COUNTS = {'GuZhenRen': 346, 'MyGuZhenRen': 342}
+CARD_COUNTS = {'GuZhenRen': 347, 'MyGuZhenRen': 343}
 
 
 def check(log, parent=None):
@@ -18,7 +18,7 @@ def check(log, parent=None):
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
     cards, relics = CARD_COUNTS[parent], 63
-    powers, tags = (55, 4) if original else (54, 3)
+    powers, tags = (56, 4) if original else (55, 3)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', relics, 'RelicPool'), ('power', powers, '')]:
@@ -31,11 +31,11 @@ def check(log, parent=None):
                 assert pool.strip() == f'-> {parent}{suffix}', (key, pool)
     for name in ('HunGu', 'DanShiGu', 'MuJiGu', 'GuiJiaoGu', 'JingHunGu', 'HunXiaoGu', 'LangHunGu',
                  'ShengLianGu', 'ChiRenToken', 'YuYiToken', 'YiShuGu', 'JiaFaGu',
-                 'StolenStrike', 'StolenGuard', 'StolenEdge'):
+                 'StolenStrike', 'StolenGuard', 'StolenEdge', 'BoneVolley'):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
     for name in ('LuHuoPower', 'LianDaoHenPower', 'ShengLianPower', 'RuleChainPower', 'RuleFloorPower',
                  'RuleLimitPower', 'RuleSinglePower', 'RuleEchoPower', 'SnatchedHitPower', 'ThiefDenPower',
-                 'WindFlowPower', 'EarthGuardPower'):
+                 'WindFlowPower', 'EarthGuardPower', 'BoneShellPower'):
         assert f'[GZR_KZB] [Content] Registered power: {name} (' in log, name
     for name in ('StartFlurry','StartRelic','StartCutoff','OpeningDelayPower','StartRibsPower','StartFortunePower'):
         assert re.search(rf'Registered (?:card|power): {name} \(', log), name

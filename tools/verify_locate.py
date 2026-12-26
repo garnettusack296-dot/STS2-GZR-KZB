@@ -71,6 +71,9 @@ def check(root):
     assert 'BenMingGuBridge.cs:' in run('find', '奴隶蛊') and 'GuardVitalRewards' in run('find', '反复出现本命蛊')
     assert '魂蛊' in run('find', '魂道') and '魂道/奴道' in run('find', '狼魂蛊')
     assert '常规牌16' in run('find', '魂道') and '衍生8' in run('find', '魂道')
+    bone = run('find', '骨道')
+    assert '常规牌5' in bone and '衍生1' in bone and '衍生 骨道' in run('find', '碎骨反击'), bone
+    assert '衍生 偷道' in run('find', '窃招·还击')
     refining = run('find', '炼道')
     assert '常规牌20' in refining and '升炼专属21' in refining and '合炼杀招7' in refining, refining
     assert '升炼专属 魂道/炼道' in run('find', '冥灯蛊')

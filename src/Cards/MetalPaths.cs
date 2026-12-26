@@ -133,9 +133,11 @@ public sealed class GuZhuGu() : BoneGu(0, R.Common, 1)
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
     protected override async Task OnPlay(C c, CardPlay p)
     {
-        var bone = PileType.Discard.GetPile(Owner).Cards.LastOrDefault(card => GuZhenRenTagRules.HasEffectiveTag(card, GuZhenRenTags.GuDao));
+        var bone = PileType.Discard.GetPile(Owner).Cards.LastOrDefault(card =>
+            card is not BoneVolley && GuZhenRenTagRules.HasEffectiveTag(card, GuZhenRenTags.GuDao));
         if (bone != null) await CardPileCmd.Add(bone, PileType.Hand);
         await CardPileCmd.Draw(c, DynamicVars.Cards.IntValue, Owner);
+        BoneArms.Hone(this);
     }
     protected override void OnUpgrade() => Boost("Cards", 1);
 }
@@ -146,7 +148,12 @@ public sealed class JingTieGuGu() : BoneGu(1, R.Common, 4)
     public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(10), PowerVarWithTip<GuDaoDaoHenPower>(1)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Protect(p); await Grant<GuDaoDaoHenPower>(c); }
+    protected override async Task OnPlay(C c, CardPlay p)
+    {
+        await BoneArms.Equip(c, this);
+        await Protect(p);
+        await Grant<GuDaoDaoHenPower>(c);
+    }
     protected override void OnUpgrade() => Boost("Block", 4);
 }
 
@@ -157,6 +164,7 @@ public sealed class GuYiGu() : BoneGu(1, R.Uncommon, 4)
     protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(6), new CardsVar(2)];
     protected override async Task OnPlay(C c, CardPlay p)
     {
+        await BoneArms.Equip(c, this);
         var bonus = Has<GuDaoDaoHenPower>() ? 4 : 0;
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue + bonus, DynamicVars.Block.Props, p);
         await CardPileCmd.Draw(c, DynamicVars.Cards.IntValue, Owner);
@@ -172,11 +180,13 @@ public sealed class SongGuGu() : ExtensionGuCardBase(1, CardType.Skill, CardRari
     protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<WeakPower>(1), PowerVarWithTip<VulnerablePower>(2)];
     protected override async Task OnPlay(C c, CardPlay p)
     {
+        bool holding = BoneArms.Holding(this);
         foreach (var enemy in CombatState!.HittableEnemies.ToArray())
         {
             await PowerCmd.Apply<WeakPower>(c, enemy, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
             if (enemy.IsAlive) await PowerCmd.Apply<VulnerablePower>(c, enemy, DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
         }
+        if (holding) await CardPileCmd.Draw(c, 1, Owner);
     }
     protected override void OnUpgrade() => DynamicVars["WeakPower"].UpgradeValueBy(1);
 }
@@ -184,9 +194,16 @@ public sealed class SongGuGu() : ExtensionGuCardBase(1, CardType.Skill, CardRari
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class YuGuGu() : BoneGu(2, R.Rare, 5)
 {
+    public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<GuDaoDaoHenPower>(2), PowerVarWithTip<DexterityPower>(2)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Grant<GuDaoDaoHenPower>(c); await Grant<DexterityPower>(c); }
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(8), PowerVarWithTip<GuDaoDaoHenPower>(2), PowerVarWithTip<DexterityPower>(2)];
+    protected override async Task OnPlay(C c, CardPlay p)
+    {
+        await BoneArms.Equip(c, this);
+        await Protect(p);
+        await Grant<GuDaoDaoHenPower>(c);
+        await Grant<DexterityPower>(c);
+    }
     protected override void OnUpgrade() => Boost("DexterityPower", 1);
 }
 

@@ -192,9 +192,11 @@ public sealed class HuiXuanLongYa() : ExtensionShaZhaoCardBase(1, CardType.Attac
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var returning = PileType.Discard.GetPile(Owner).Cards.LastOrDefault(c => GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.GuDao) && c is not HuiXuanLongYa);
+        await BoneArms.Equip(context, this);
+        var returning = PileType.Discard.GetPile(Owner).Cards.LastOrDefault(c =>
+            c is not (HuiXuanLongYa or BoneVolley) && GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.GuDao));
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!).WithHitCount(2).Execute(context);
-        if (returning?.Pile?.Type == PileType.Discard) await CardPileCmd.Add(returning, PileType.Hand);
+        await BoneArms.Return(play, returning);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2);
 }

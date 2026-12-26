@@ -14,7 +14,7 @@ namespace GZR_KZB.Core;
 
 internal static class RefiningWaiverCheck
 {
-    internal static async Task Run(Player player, RunState run, bool earth = false)
+    internal static async Task Run(Player player, RunState run, string path = "refine")
     {
         var aperture = ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable();
         player.AddRelicInternal(aperture, silent: true);
@@ -42,7 +42,14 @@ internal static class RefiningWaiverCheck
 
             // All zero-cost fixtures are below the aperture's rank. Add each Moonlight only
             // after the previous play so neither an upgrade nor a cached preview can help.
-            if (earth)
+            if (path == "bone")
+            {
+                await CardPileCmd.Add(combat.CreateCard<StartStoneSkin>(player), PileType.Draw, skipVisuals: true);
+                await CardPileCmd.Add(combat.CreateCard<StartStoneSkin>(player), PileType.Draw, skipVisuals: true);
+                await Play(combat.CreateCard<GuZhuGu>(player), 0, 0);
+                await Play(combat.CreateCard<StartBamboo>(player), 0, 0);
+            }
+            else if (path == "earth")
             {
                 await Play(combat.CreateCard<DiLiGu>(player), 0, 0);
                 await Play(combat.CreateCard<ShaKengGu>(player), 0, 0);
@@ -55,8 +62,12 @@ internal static class RefiningWaiverCheck
             }
             await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 0);
             await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 1);
-            GD.Print(earth ? "[CombatCheck] Earth waiver: rank 2, Vital + Pit + Shallow Pit + two Moonlights paid 0/0/0/0/1"
-                : "[CombatCheck] Refining waiver: rank 2, Vital + Warm Furnace + two Moonlights paid 0/0/0/1");
+            GD.Print(path switch
+            {
+                "bone" => "[CombatCheck] Bone waiver: rank 2, both Bamboo cards + two Moonlights paid 0/0/0/1",
+                "earth" => "[CombatCheck] Earth waiver: rank 2, Vital + Pit + Shallow Pit + two Moonlights paid 0/0/0/0/1",
+                _ => "[CombatCheck] Refining waiver: rank 2, Vital + Warm Furnace + two Moonlights paid 0/0/0/1"
+            });
         }
         finally { player.RemoveRelicInternal(aperture, silent: true); }
     }

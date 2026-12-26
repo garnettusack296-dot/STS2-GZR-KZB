@@ -1,5 +1,7 @@
 {
   "GZR_KZB_OPENING.title": "本命开局 · 九张搭档",
+  "GZR_KZB_CANON_BONE_SHELL.title": "骨甲",
+  "GZR_KZB_CANON_BONE_SHELL.description": "本战每挨1击攒1枚碎骨，满10伤攒2枚（上限5枚）。全挡也算，0伤不算。\n下回合抽牌后合成1张0费[gold]碎骨反击[/gold]，每枚打1次，每击5点加当时荆棘（至多+5）。手满顺延，骨甲不叠加。",
   "GZR_KZB_CANON_EARTH_GUARD.title": "据守",
   "GZR_KZB_CANON_EARTH_GUARD.description": "本场战斗每个己方回合开始时，若保留了上回合的格挡，额外获得1点能量。新获得的格挡不算。据守不叠加。\n积土只提高格挡保留上限，不提供格挡。",
   "GZR_KZB_CANON_WIND.title": "风势",

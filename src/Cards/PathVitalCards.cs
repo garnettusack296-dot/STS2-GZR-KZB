@@ -118,6 +118,7 @@ public sealed class GuRouTuanYuanGu() : PathVitalGu(1)
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        await BoneArms.Equip(context, this);
         bool paired = PileType.Hand.GetPile(Owner).Cards.Any(card => card != this &&
             GuZhenRenTagRules.HasEffectiveTag(card, GuZhenRenTags.GuDao));
         await Guard(play);

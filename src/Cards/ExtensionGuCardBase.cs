@@ -28,6 +28,8 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
         {
             if (this is RefiningCard or BranchGu) yield return CanonTips.Tip("HEAT");
             if (this is ShaKengGu or PanShiGu or LingTuGu or StartPit) yield return CanonTips.Tip("EARTH_GUARD");
+            if (this is BoneGu or SongGuGu or StartRibs or StartBamboo or StartSpike or StartToss or BoneVolley)
+                yield return CanonTips.Tip("BONE_SHELL");
             if (this is LongJuanGu or FengHuaGu or FengLiGu or ShanFengGu or FengDun or StartTailwind)
                 yield return CanonTips.Tip("WIND");
             if (this is LongJuanGu or FengHuaGu or FengDun or StartTailwind) yield return CanonTips.Tip("CYCLE");

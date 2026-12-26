@@ -19,7 +19,8 @@ internal sealed class Item(string path, Def code)
         "power" => "能力", "relic" when Path.StartsWith("src/Recipes/") => "蛊方", "relic" => "遗物",
         "card" when Path.StartsWith("src/Shazhao/") => "合炼杀招",
         "card" when Chain.Any(d => d.Code.Base is "PathVitalGu" or "AbstractBenMingGuCard") => "本命",
-        "card" when Code.Name.EndsWith("Token") || Code.Base is "SoulOrder" or "SoulDestiny" => "衍生",
+        "card" when Code.Name.EndsWith("Token") || Code.Base is "SoulOrder" or "SoulDestiny" or "StolenMove"
+            || First("构造")?.Contains("CardRarity.Token", StringComparison.Ordinal) == true => "衍生",
         "card" when Chain.Any(d => d.Code.Base == "RefinedGu") => "升炼专属",
         "card" when Code.Base is "OpeningCard" or "OpeningRoll" => "开局基础牌",
         "card" => "常规牌", _ => "代码"

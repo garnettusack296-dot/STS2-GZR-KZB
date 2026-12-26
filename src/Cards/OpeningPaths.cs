@@ -88,19 +88,21 @@ public abstract partial class OpeningCard
                 break;
 
             case StartToss:
-                await Strike(ctx, play, OtherInHandPath(GuZhenRenTags.GuDao) ? 1 : 0);
+                await Strike(ctx, play, BoneArms.Holding(this) ? 3 : OtherInHandPath(GuZhenRenTags.GuDao) ? 1 : 0);
                 break;
             case StartSpike:
-                await Strike(ctx, play, HasStatus<ThornsPower>() ? 2 : 0);
+                await Strike(ctx, play, BoneArms.Holding(this) ? 4 : HasStatus<ThornsPower>() ? 2 : 0);
                 break;
             case StartRibs:
+                await BoneArms.Equip(ctx, this);
                 await Guard(play);
                 await GiveSelf<StartRibsPower>(ctx, 1);
                 break;
             case StartBamboo:
-                await RetrievePath(ctx, c => c.Rarity == CardRarity.Basic &&
+                await RetrievePath(ctx, c => c is not BoneVolley && c.Rarity == CardRarity.Basic &&
                     GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.GuDao));
                 if (IsUpgraded) await Guard(play);
+                BoneArms.Hone(this);
                 break;
 
             case StartCarve:

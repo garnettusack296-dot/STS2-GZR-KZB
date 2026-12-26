@@ -38,6 +38,7 @@ internal static class CanonTips
         if (card is QieXiGu) yield return Tip("SNATCH");
         if (card is FengRenGu) yield return Tip("WIND");
         if (card is DiLiGu) yield return Tip("EARTH_GUARD");
+        if (card is GuRouTuanYuanGu) yield return Tip("BONE_SHELL");
         if (card is HunGu)
         {
             yield return Tip("SOUL");

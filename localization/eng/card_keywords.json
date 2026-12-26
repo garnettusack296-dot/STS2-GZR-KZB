@@ -1,5 +1,7 @@
 {
   "GZR_KZB_OPENING.title": "Starting Deck · Nine Companions",
+  "GZR_KZB_CANON_BONE_SHELL.title": "Bone Shell",
+  "GZR_KZB_CANON_BONE_SHELL.description": "This combat, gain 1 Shard per enemy hit, 2 for 10+ damage before Block (max 5). Full Block counts; zero damage doesn't.\nAfter drawing next turn, gain one 0-cost [gold]Bone Volley[/gold]: 1 hit per Shard for 5 plus current Thorns (up to +5). Full hands defer it. Shells don't stack.",
   "GZR_KZB_CANON_EARTH_GUARD.title": "Earth Guard",
   "GZR_KZB_CANON_EARTH_GUARD.description": "For the rest of combat, gain 1 extra Energy at the start of each of your turns if you carried Block over from last turn. New Block doesn't count. Earth Guard doesn't stack.\nAccumulated Earth only raises the amount of Block you can keep. It grants no Block.",
   "GZR_KZB_CANON_WIND.title": "Wind Flow",
