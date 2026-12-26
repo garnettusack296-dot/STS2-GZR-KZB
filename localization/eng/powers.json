@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_POWER_COURT_WARD_POWER.title": "Court Ward",
+  "GZR_KZB_POWER_COURT_WARD_POWER.description": "During your turn the ward reduces blockable damage taken. Play cards manually to break it. Resets each turn.",
+  "GZR_KZB_POWER_COURT_WARD_POWER.smartDescription": "The icon counts manual plays left to break the ward. Tier II: 2 plays, 35% reduction. Tier III: 3 plays, 50% reduction. Only blockable damage on your turn is reduced. If unbroken, gain [blue]{Amount}[/blue] extra Strength after acting. Autoplay and replays do not count.",
+  "GZR_KZB_POWER_FATE_CLOCK_POWER.title": "Fate's Reckoning",
+  "GZR_KZB_POWER_FATE_CLOCK_POWER.description": "Every 3 turns, then every 2 after the phase change. When the counter reads 1, break the ward to deal more attack damage and halve the pulse.",
+  "GZR_KZB_POWER_FATE_CLOCK_POWER.smartDescription": "[blue]{Amount}[/blue] turns left. At 1, take 24 blockable damage at the end of your turn. Break the ward that turn: your subsequent attacks against the boss deal 50% more and the pulse drops to 12. Repeats every 3 turns; resets to a 2-turn cycle in phase two.",
   "GZR_KZB_POWER_SOUL_BEAST_POWER.title": "Soul Beasts",
   "GZR_KZB_POWER_SOUL_BEAST_POWER.description": "Up to 5 this combat. At the end of your turn the pack strikes ALL enemies for 2 damage per beast, then 1 beast disperses.",
   "GZR_KZB_POWER_SOUL_BEAST_POWER.smartDescription": "[blue]{Amount}[/blue] beasts (max 5). At the end of your turn the pack strikes ALL enemies for 2 damage per beast, then 1 beast disperses.",

@@ -119,8 +119,9 @@ internal static class LineageSmokeCheck
         var ledger = ModelDb.Relic<SoulLedger>();
         Require(!ledger.IsAllowedInShops && ledger.Icon.GetWidth() == 128 && ledger.IconOutline.GetWidth() == 128 &&
             !ledger.DynamicDescription.GetFormattedText().Contains('{'), "Soul Foundation assets or description");
-        foreach (var p in ModelDb.AllPowers.Where(p => p is SoulBuff || p.GetType().Name == "WolfPackPower" && p.GetType().Assembly == typeof(Entry).Assembly))
-            Require(p.Icon != null && p.Icon.GetWidth() == 88, "Soul or Wolf icon " + p.Id);
+        foreach (var p in ModelDb.AllPowers.Where(p => p is SoulBuff or CourtWardPower or FateClockPower ||
+                     p.GetType().Name == "WolfPackPower" && p.GetType().Assembly == typeof(Entry).Assembly))
+            Require(p.Icon != null && p.Icon.GetWidth() == 88, "Soul, Wolf or Court icon " + p.Id);
         var human = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.RenDao)).ToArray();
         var refinement = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.LianDao)).ToArray();
         Require(human.Length == 6 && human.All(c => c is XiWangGu or QingTongSheLiGu or ChiTieSheLiGu or BaiYinSheLiGu or HuangJinSheLiGu or ZiJingSheLiGu), "human tags");

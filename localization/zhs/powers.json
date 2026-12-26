@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_POWER_COURT_WARD_POWER.title": "天庭威压",
+  "GZR_KZB_POWER_COURT_WARD_POWER.description": "你的回合内，破阵前龙公受到的可格挡伤害降低。亲手出牌破阵，自动出牌与重放不计。每回合重置。",
+  "GZR_KZB_POWER_COURT_WARD_POWER.smartDescription": "图标为还须手打的牌数。二档每回合2张，破阵前减伤35%；三档3张，减伤50%。只减玩家回合内可格挡的伤害。未破阵则龙公行动后额外获得[blue]{Amount}[/blue]力量。自动出牌、重放不计。",
+  "GZR_KZB_POWER_FATE_CLOCK_POWER.title": "宿命劫",
+  "GZR_KZB_POWER_FATE_CLOCK_POWER.description": "每3回合一劫，转阶段后重置为每2回合。倒数为1时破阵，后续攻击增伤，劫伤减半。",
+  "GZR_KZB_POWER_FATE_CLOCK_POWER.smartDescription": "还剩[blue]{Amount}[/blue]回合。倒数为1时，你的回合结束受到24点可格挡伤害。该回合破阵后，你对龙公的攻击增伤50%，劫伤降至12。每3回合一劫，转阶段后重新倒数，每2回合一劫。",
   "GZR_KZB_POWER_SOUL_BEAST_POWER.title": "魂兽",
   "GZR_KZB_POWER_SOUL_BEAST_POWER.description": "本战最多5只。你的回合结束时，魂兽合击所有敌人，每只贡献2点伤害，随后散去1只。",
   "GZR_KZB_POWER_SOUL_BEAST_POWER.smartDescription": "现有[blue]{Amount}[/blue]只，上限5只。你的回合结束时，魂兽合击所有敌人，每只贡献2点伤害，随后散去1只。",

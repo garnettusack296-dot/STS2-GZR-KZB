@@ -5,7 +5,7 @@ ALL_FILTERS: tuple[str, ...] = (
     'arts', 'court', 'moves', 'realm', 'comfort', 'soul', 'canon', 'feast',
     'renewal', 'exhaust', 'marks', 'all', 'balance',
     'road', 'tempo', 'wolves', 'crown', 'seal',
-    'soului', 'act4', 'future', 'voice', 'time',
+    'soului', 'act4', 'future', 'voice', 'time', 'duke', 'party', 'slaves',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -17,6 +17,7 @@ FEATURES: dict[str, tuple[str, ...]] = {
     '阎帝': _YAMA,
     '幽魂真传': ('realm', 'soul', 'soului'),
     '天庭': ('act4',),
+    '龙公': ('duke', 'party', 'slaves', 'act4'),
     '未来身': ('future',),
     '篝火': ('future', 'exhaust'),
     '九转': ('voice',),
@@ -57,8 +58,9 @@ def expected(level: str, filters: tuple[str, ...]) -> list[str]:
     if level not in ('L2', 'L3'):
         raise ValueError(f'未知测试级别 {level!r}，请选择 L1、L2 或 L3。')
     groups = ALL_FILTERS if level == 'L3' else filters
+    exclusive = {'wolves': 'GuZhenRen', 'slaves': 'MyGuZhenRen'}
     combat = [f'{parent}/{group}' for parent in _PARENTS for group in groups
-              if group != 'wolves' or parent == 'GuZhenRen']
+              if exclusive.get(group, parent) == parent]
     if level == 'L2':
         return combat
     return [

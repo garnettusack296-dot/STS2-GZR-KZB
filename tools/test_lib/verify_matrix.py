@@ -15,7 +15,7 @@ class MatrixTests(unittest.TestCase):
         self.assertCountEqual(ALL_FILTERS, re.findall(r'''['"]([^'"]+)['"]''', match[1]))
         self.assertEqual(ALL_FILTERS, tuple(
             'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
-            'road tempo wolves crown seal soului act4 future voice time'.split()))
+            'road tempo wolves crown seal soului act4 future voice time duke party slaves'.split()))
         for group in ALL_FILTERS:
             self.assertEqual(select(group), (group,))
         for name, groups in FEATURES.items():
@@ -47,6 +47,7 @@ class MatrixTests(unittest.TestCase):
     def test_l1_and_l2(self):
         self.assertEqual(expected('L1', ALL_FILTERS), [])
         self.assertEqual(expected('L2', ('wolves',)), ['GuZhenRen/wolves'])
+        self.assertEqual(expected('L2', ('slaves',)), ['MyGuZhenRen/slaves'])
         self.assertEqual(expected('L2', select('arts,wolves,all')), [
             'MyGuZhenRen/arts', 'MyGuZhenRen/all',
             'GuZhenRen/arts', 'GuZhenRen/wolves', 'GuZhenRen/all',
@@ -57,12 +58,12 @@ class MatrixTests(unittest.TestCase):
     def test_l3_full_run(self):
         cases = expected('L3', ())
         self.assertEqual(expected('L3', ('wolves',)), cases)
-        self.assertEqual(len(cases), 2 * len(ALL_FILTERS) - 1 + 8)
+        self.assertEqual(len(cases), 2 * len(ALL_FILTERS) - 2 + 8)
         self.assertEqual(len(set(cases)), len(cases))
         self.assertEqual(cases[:2], ['MyGuZhenRen/only', 'GuZhenRen/only'])
         split = 1 + len(ALL_FILTERS)
         self.assertEqual(cases[2:split], [f'MyGuZhenRen/{g}' for g in ALL_FILTERS if g != 'wolves'])
-        self.assertEqual(cases[split:-6], [f'GuZhenRen/{g}' for g in ALL_FILTERS])
+        self.assertEqual(cases[split:-6], [f'GuZhenRen/{g}' for g in ALL_FILTERS if g != 'slaves'])
         self.assertEqual(cases[-6:], [
             'MyGuZhenRen/extension-first', 'MyGuZhenRen/parent-first',
             'GuZhenRen/extension-first', 'GuZhenRen/parent-first',

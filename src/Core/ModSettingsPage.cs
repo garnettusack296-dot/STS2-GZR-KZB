@@ -16,6 +16,7 @@ public sealed class GzrKzbSettings
     public bool EnableMainDaoRecipePriority { get; set; } = true;
     public bool EnableTimeMaterials { get; set; } = true;
     public bool EnableRankNineVoice { get; set; } = true;
+    public string CourtDifficulty { get; set; } = "normal";
 }
 
 /// <summary>
@@ -140,6 +141,18 @@ public static class ModSettingsPage
         Entry.ModId, DataKey, SaveScope.Global, () => EnableTimeMaterials,
         value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.EnableTimeMaterials = value; }), Save);
 
+    private static string SafeTier(string? id) => id is "guard" or "fate" ? id : "normal";
+
+    internal static string CourtDifficulty()
+    {
+        try { return SafeTier(ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>(DataKey).CourtDifficulty); }
+        catch (InvalidOperationException) { return "normal"; }
+    }
+
+    private static readonly ModSettingsCallbackValueBinding<string> CourtBinding = new(
+        Entry.ModId, DataKey, SaveScope.Global, CourtDifficulty,
+        value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.CourtDifficulty = SafeTier(value); }), Save);
+
     private static bool IsChinese =>
         string.Equals(LocManager.Instance?.Language, "zhs", StringComparison.Ordinal);
 
@@ -199,6 +212,20 @@ public static class ModSettingsPage
                             ModSettingsText.Dynamic(() => IsChinese
                                 ? "选定本命蛊后，常规掉落和商店只从共鸣流派、本命蛊或牌组中非初始牌涉及的流派挑选新版专属遗物。其他遗物不受影响。"
                                 : "After choosing a Vital Gu, allow new path relics in normal rewards and shops only for your selected path, Vital Gu or non-Basic deck paths."));
+                })
+                .AddSection("heavenly_court", section =>
+                {
+                    section.WithTitle(ModSettingsText.Dynamic(() => IsChinese ? "天庭挑战" : "Heavenly Court"))
+                        .AddChoice("court_difficulty",
+                            ModSettingsText.Dynamic(() => IsChinese ? "龙公难度（单人）" : "Final battle (solo)"), CourtBinding,
+                            new[]
+                            {
+                                new ModSettingsChoiceOption<string>("normal", ModSettingsText.Dynamic(() => IsChinese ? "一档 · 天庭龙公（原样）" : "I · Original")),
+                                new ModSettingsChoiceOption<string>("guard", ModSettingsText.Dynamic(() => IsChinese ? "二档 · 龙御上宾" : "II · Breaking the Ward")),
+                                new ModSettingsChoiceOption<string>("fate", ModSettingsText.Dynamic(() => IsChinese ? "三档 · 宿命之战" : "III · War of Fate")),
+                            }, ModSettingsText.Dynamic(() => IsChinese
+                                ? "下次进入龙公战生效，不开启天庭。二档每回合手打2张牌破阵，三档需3张并有宿命倒计时。联机维持本体规则。"
+                                : "Applies on entering the battle. Does not unlock the act. Play 2 cards manually each turn in II, or 3 plus a countdown in III. Multiplayer unchanged."));
                 })
                 .AddSection("voice", section =>
                 {

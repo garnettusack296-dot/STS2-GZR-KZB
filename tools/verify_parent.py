@@ -14,7 +14,7 @@ def check(log, parent=None):
     loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
-    cards, powers, tags = (201, 38, 4) if original else (197, 37, 3)
+    cards, powers, tags = (201, 40, 4) if original else (197, 39, 3)
     ops = cards + 57 + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', 57, 'RelicPool'), ('power', powers, '')]:
