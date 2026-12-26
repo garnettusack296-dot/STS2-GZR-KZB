@@ -35,6 +35,7 @@ public static class ModLocalizationLoader
         var patcher = RitsuLibFramework.CreatePatcher(Entry.ModId, "localization-loader");
         patcher.RegisterPatch<LocManagerLoadTablesPatch>();
         patcher.PatchAll();
+        ExpansionDaoHeaders.Initialize();
 
         Entry.Logger.Info($"Localization loader registered (root: {_localizationRoot}).");
     }
@@ -64,6 +65,10 @@ public static class ModLocalizationLoader
             }
             if (tableName == "card_keywords")
             {
+                // CardRankDescriptionPatch prepends the active parent's keyword namespace.
+                foreach (var key in entries.Keys.Where(k => k.StartsWith(ExpansionDaoHeaders.Prefix, StringComparison.Ordinal)).ToArray())
+                    entries[ParentMod.Keyword + key] = entries[key];
+
                 // Preserve real flavor text from the workshop or another translation.
                 foreach (var source in entries.Keys.Where(k => k.StartsWith(ParentMod.OriginalKeyword, StringComparison.Ordinal) && k.EndsWith("_DAO.description", StringComparison.Ordinal)).ToArray())
                 {

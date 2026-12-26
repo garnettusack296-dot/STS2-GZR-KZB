@@ -1,12 +1,16 @@
 #if COMBAT_CHECK
 using Godot;
+using GZR_KZB.Cards;
 using GZR_KZB.Recipes;
 using GZR_KZB.Relics;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
@@ -43,8 +47,47 @@ internal static class SoulSelectionCheck
         return false;
     }
 
+    private static void CheckCardHeaders()
+    {
+        var cards = ModelDb.AllCards.Where(c => c.Tags.Contains(ExpansionDaoTags.HunDao)).ToArray();
+        var failures = new List<string>();
+        var previews = 0;
+        foreach (var model in cards)
+        {
+            var card = model.ToMutable();
+            if (!GuZhenRenTagRules.HasEffectiveTag(card, ExpansionDaoTags.HunDao))
+                throw new InvalidOperationException($"{card.Title} lost its Soul tag");
+            if (card is GuiJiaoGu && card.HoverTips.OfType<HoverTip>().Count(t => t.Title.StartsWith("魂道")) != 1)
+                throw new InvalidOperationException("Expected exactly one Soul Pressure tip");
+            foreach (var mode in new[] { CardPreviewMode.Normal, CardPreviewMode.Upgrade })
+            {
+                if (mode == CardPreviewMode.Upgrade)
+                {
+                    if (!card.IsUpgradable) continue;
+                    card.UpgradePreviewType = CardUpgradePreviewType.Deck;
+                    card.UpgradeInternal();
+                    previews++;
+                }
+                var (title, text) = CombatSmokeCheck.DisplayCard(card, PileType.None, mode);
+                var header = text.Split('\n', 2)[0];
+                if (card is GuiJiaoGu or LangHunGu or LongHunGu or Shazhao.RanHunBaoYun)
+                    GD.Print($"[CombatCheck] {title} ({mode}): {header}");
+                if (header.Split('。').Count(word => word == "魂道") != 1 ||
+                    card is GuiJiaoGu && header != "三转。魂道。" ||
+                    card is LongHunGu && !header.Contains("变化道") ||
+                    card is LangHunGu && card.Tags.Count() == 2 && !header.Contains("奴道") ||
+                    card is Shazhao.RanHunBaoYun && (!header.Contains("运道") || !header.Contains("杀招")))
+                    failures.Add($"{title} ({mode}): {header}");
+            }
+        }
+        GD.Print($"[CombatCheck] Soul headers: {cards.Length} cards, {previews} upgrade previews, {failures.Count} failures");
+        if (!cards.Any(c => c is GuiJiaoGu) || failures.Count != 0)
+            throw new InvalidOperationException("Missing or duplicate Soul header: " + string.Join("; ", failures.Take(3)));
+    }
+
     internal static async Task Run(Player player, CombatState combat)
     {
+        CheckCardHeaders();
         var ledger = await RelicCmd.Obtain<SoulLedger>(player);
         ledger.Sessions = 6;
         player.SyncWithSerializedPlayer(player.ToSerializable());

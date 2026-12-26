@@ -11,7 +11,6 @@ using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
 using MegaCrit.Sts2.Core.Models.Relics;
-using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -93,11 +92,11 @@ internal static class RankVoiceCheck
         var reward = new CardReward(options, 1, player);
         reward.Populate();
         var offer = reward.Cards.OfType<FeiJian>().Single();
-        var shown = Display(offer, PileType.None);
+        var shown = CombatSmokeCheck.DisplayCard(offer, PileType.None);
         selector.PrepareToSelectCardRewardAtIndex(0);
         if (!await reward.SelectUnsynchronized()) throw new InvalidOperationException("FeiJian: reward not taken");
         var deck = player.Deck.Cards.OfType<FeiJian>().Single();
-        var deckShown = Display(deck, PileType.Deck);
+        var deckShown = CombatSmokeCheck.DisplayCard(deck, PileType.Deck);
         await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
         var battle = player.PlayerCombatState!.AllCards.OfType<FeiJian>().Single();
         GD.Print($"[CombatCheck] FeiJian: reward={shown}, deck={deckShown}, battle={battle.Title}/{battle.CurrentUpgradeLevel}/{battle.DynamicVars.Damage.BaseValue}");
@@ -106,26 +105,6 @@ internal static class RankVoiceCheck
             throw new InvalidOperationException("FeiJian: egg did not upgrade exactly once");
         if (shown.Title != upgradedTitle || deckShown.Title != upgradedTitle || !shown.Text.Contains('8') || !deckShown.Text.Contains('8'))
             throw new InvalidOperationException("FeiJian: stale reward/deck visuals");
-    }
-
-    // Use the same live NCard and normal preview as the reward grid, not the upgrade inspector.
-    private static (string Title, string Text) Display(CardModel card, PileType pile)
-    {
-        var previous = TestMode.IsOn;
-        NCard? node = null;
-        try
-        {
-            TestMode.IsOn = false;
-            node = NCard.Create(card)!;
-            ((SceneTree)Engine.GetMainLoop()).Root.AddChild(node);
-            node.UpdateVisuals(pile, CardPreviewMode.Normal);
-            return (node.GetNode<Label>("%TitleLabel").Text, node.GetNode<RichTextLabel>("%DescriptionLabel").GetParsedText());
-        }
-        finally
-        {
-            TestMode.IsOn = previous;
-            node?.QueueFree();
-        }
     }
 }
 #endif

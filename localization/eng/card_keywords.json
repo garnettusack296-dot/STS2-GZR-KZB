@@ -3,6 +3,8 @@
   "GZR_KZB_CANON_BEASTS.description": "Up to 5 this combat. Take no minion slots. At turn end the pack strikes ALL enemies for 2 damage per beast, then 1 beast disperses.",
   "GZR_KZB_CANON_YAMA.title": "Yama Children · Orders",
   "GZR_KZB_CANON_YAMA.description": "Once per round, without taking hand space. Sortie: deal 5 per unwounded Child, then wound 1. Recall: repair all and convert 1 Soul Beast to replenish the ranks. Explosion: sacrifice 1 to deal 14 to ALL enemies. Skip or run out of Soul to gain 2 Block per unwounded Child.",
+  "GZR_KZB_PATH_SOUL.title": "Soul Path",
+  "GZR_KZB_PATH_ENSLAVEMENT.title": "Enslavement Path",
   "GZR_KZB_CANON_SOUL.title": "Soul Path · Pressure",
   "GZR_KZB_CANON_SOUL.description": "Soul lasts this combat. Capacity: 6 plus Soul Marks, up to 12. Pressure activates at 3 Soul in normal fights, 5 in Elites or 7 in Boss fights. It costs no Soul.",
   "GZR_KZB_CANON_SETTLE.title": "Refine · Settle",

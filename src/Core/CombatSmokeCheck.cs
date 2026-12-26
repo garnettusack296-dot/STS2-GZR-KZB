@@ -20,6 +20,7 @@ using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.RestSite;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
@@ -34,6 +35,27 @@ namespace GZR_KZB.Core;
 
 internal static class CombatSmokeCheck
 {
+    // Read the actual reward/inspect labels, not the raw localization or hover tips.
+    internal static (string Title, string Text) DisplayCard(CardModel card, PileType pile,
+        CardPreviewMode mode = CardPreviewMode.Normal)
+    {
+        var previous = TestMode.IsOn;
+        NCard? node = null;
+        try
+        {
+            TestMode.IsOn = false;
+            node = NCard.Create(card)!;
+            ((SceneTree)Engine.GetMainLoop()).Root.AddChild(node);
+            node.UpdateVisuals(pile, mode);
+            return (node.GetNode<Label>("%TitleLabel").Text, node.GetNode<RichTextLabel>("%DescriptionLabel").GetParsedText());
+        }
+        finally
+        {
+            TestMode.IsOn = previous;
+            node?.QueueFree();
+        }
+    }
+
     // TestMode skips VFX. Check the real resource before the engine would play it.
     private static readonly HashSet<string> Missing = [];
 

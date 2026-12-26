@@ -3,6 +3,8 @@
   "GZR_KZB_CANON_BEASTS.description": "只在本场战斗中听令，最多5只，不占随从位置。你的回合结束时合击所有敌人，每只贡献2点伤害，随后散去1只。",
   "GZR_KZB_CANON_YAMA.title": "阎罗子 · 号令",
   "GZR_KZB_CANON_YAMA.description": "每轮至多下令一次，不占手牌。出征时每只完好者造成5点伤害，战后1只受损。归袍修复全部，可炼化1只魂兽补员。魂爆消耗1只，对全体造成14点伤害。跳过或无魂时留守，每只完好者提供2点格挡。",
+  "GZR_KZB_PATH_SOUL.title": "魂道",
+  "GZR_KZB_PATH_ENSLAVEMENT.title": "奴道",
   "GZR_KZB_CANON_SOUL.title": "魂道 · 魂压",
   "GZR_KZB_CANON_SOUL.description": "魂魄在战斗中保留，上限6，每层魂道道痕提高1，最高12。\n普通战有3魂、精英战5魂、首领战7魂时，触发牌上魂压效果，不耗魂。",
   "GZR_KZB_CANON_SETTLE.title": "炼魂 · 安魂",
