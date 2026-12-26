@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_POWER_WIND_FLOW_POWER.title": "Wind Flow",
+  "GZR_KZB_POWER_WIND_FLOW_POWER.description": "For the rest of combat, gain exactly 3 Block per card you discard. Playing cards and end-of-turn cleanup don't count.\nThe first time you shuffle on each of your turns, deal 6 damage to ALL enemies and gain 1 Energy. Does not stack.",
+  "GZR_KZB_POWER_WIND_FLOW_POWER.smartDescription": "For the rest of combat, gain exactly 3 Block per card you discard. Playing cards and end-of-turn cleanup don't count.\nThe first time you shuffle on each of your turns, deal 6 damage to ALL enemies and gain 1 Energy. Does not stack.",
   "GZR_KZB_POWER_SNATCHED_HIT_POWER.title": "Intercepted",
   "GZR_KZB_POWER_SNATCHED_HIT_POWER.description": "Multi-hit attacks lose [blue]{Amount}[/blue] hit(s) this round, minimum 1. Other effects still resolve.",
   "GZR_KZB_POWER_SNATCHED_HIT_POWER.smartDescription": "Multi-hit attacks lose [blue]{Amount}[/blue] hit(s), minimum 1. Expires at the end of the enemy turn.",

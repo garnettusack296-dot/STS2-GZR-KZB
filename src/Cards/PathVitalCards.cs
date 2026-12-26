@@ -63,9 +63,10 @@ public sealed class FengRenGu() : PathVitalGu(1, CardType.Attack)
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        await WindFlow.Start(context, this);
         await Give<FengDaoDaoHenPower>(context);
         await Hit(context, play);
-        await Draw(context);
+        if (WindFlow.Live(this)) await Draw(context);
     }
 
     protected override void Grow(int rank)

@@ -18,7 +18,7 @@ def check(log, parent=None):
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
     cards, relics = CARD_COUNTS[parent], 63
-    powers, tags = (53, 4) if original else (52, 3)
+    powers, tags = (54, 4) if original else (53, 3)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', relics, 'RelicPool'), ('power', powers, '')]:
@@ -34,7 +34,7 @@ def check(log, parent=None):
                  'StolenStrike', 'StolenGuard', 'StolenEdge'):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
     for name in ('LuHuoPower', 'LianDaoHenPower', 'ShengLianPower', 'RuleChainPower', 'RuleFloorPower',
-                 'RuleLimitPower', 'RuleSinglePower', 'RuleEchoPower', 'SnatchedHitPower', 'ThiefDenPower'):
+                 'RuleLimitPower', 'RuleSinglePower', 'RuleEchoPower', 'SnatchedHitPower', 'ThiefDenPower', 'WindFlowPower'):
         assert f'[GZR_KZB] [Content] Registered power: {name} (' in log, name
     for name in ('StartFlurry','StartRelic','StartCutoff','OpeningDelayPower','StartRibsPower','StartFortunePower'):
         assert re.search(rf'Registered (?:card|power): {name} \(', log), name

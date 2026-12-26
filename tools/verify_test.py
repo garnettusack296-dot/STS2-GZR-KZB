@@ -19,6 +19,46 @@ def load_tests(loader, tests, pattern):
     return tests
 
 
+class LocalAcceptance(unittest.TestCase):
+    def setUp(self):
+        with patch.object(sys, 'path', [str(Path(__file__).resolve().parent), *sys.path]):
+            import verify_local
+        self.check = verify_local
+        self.root = Path(self.enterContext(TemporaryDirectory())).resolve()
+        self.enterContext(patch.object(verify_local, 'ROOT', self.root))
+
+    def test_version_change_requires_restore_before_combat(self):
+        with patch.object(self.check, 'check_versions', return_value='1.2.3'):
+            (self.root / 'README.md').write_text('当前版本：**v1.2.3**', encoding='utf8')
+            assets = self.root / 'obj/project.assets.json'
+            assets.parent.mkdir()
+            for version in (None, '1.2.2'):
+                if version:
+                    evidence.write_json(assets, {'project': {'version': version}})
+                with self.assertRaisesRegex(self.check.Stop, 'dotnet restore'):
+                    self.check.versions()
+            evidence.write_json(assets, {'project': {'version': '1.2.3'}})
+            self.assertIn('1.2.3', self.check.versions())
+
+    def test_equal_sizes_are_not_deployment_proof(self):
+        dest = self.root / 'mods/GZR_KZB'
+        for folder in ('assets', 'localization'):
+            (self.root / folder).mkdir()
+        for name in [*self.check.MANIFESTS, 'assets/icon.png', 'localization/zhs/cards.json']:
+            for base in (self.root, dest):
+                path = base / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'new')
+        for dll in evidence.outputs(self.root):
+            for path in (dll, dest / dll.relative_to(self.root / 'bin/Release')):
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(b'dll')
+        self.check.deployed(dest)
+        (dest / 'assets/icon.png').write_bytes(b'old')
+        with self.assertRaisesRegex(self.check.Stop, 'icon.png'):
+            self.check.deployed(dest)
+
+
 class TestDriver(unittest.TestCase):
     def setUp(self):
         self.root = Path(self.enterContext(TemporaryDirectory())).resolve()

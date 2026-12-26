@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_POWER_WIND_FLOW_POWER.title": "风势",
+  "GZR_KZB_POWER_WIND_FLOW_POWER.description": "本场战斗每主动弃1张牌，获得3点固定格挡。出牌和回合末清手不算。\n每个己方回合首次洗牌时，对所有敌人造成6点伤害并获得1点能量。风势不叠加。",
+  "GZR_KZB_POWER_WIND_FLOW_POWER.smartDescription": "本场战斗每主动弃1张牌，获得3点固定格挡。出牌和回合末清手不算。\n每个己方回合首次洗牌时，对所有敌人造成6点伤害并获得1点能量。风势不叠加。",
   "GZR_KZB_POWER_SNATCHED_HIT_POWER.title": "截招",
   "GZR_KZB_POWER_SNATCHED_HIT_POWER.description": "本轮每招多段攻击减少[blue]{Amount}[/blue]段，至少保留1段。附带效果不变。",
   "GZR_KZB_POWER_SNATCHED_HIT_POWER.smartDescription": "本轮多段攻击每招少打[blue]{Amount}[/blue]段，至少保留1段。敌方回合结束时移除。",

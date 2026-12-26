@@ -1,6 +1,6 @@
 param(
     [switch]$Combat,
-    [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad','rule','theft')][string[]]$CombatOnly,
+    [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad','rule','theft','wind')][string[]]$CombatOnly,
     [string]$Game='D:\steam\steamapps\common\Slay the Spire 2',
     [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
     [string]$Python='python',
@@ -51,7 +51,11 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     $p=Start-Process -FilePath "$stage\SlayTheSpire2.exe" -WorkingDirectory $stage -PassThru -ArgumentList "--headless --audio-driver Dummy --force-steam off --clientId $client --max-fps 60 --quit-after $frames --log-file `"$log`""
     if (!$p.WaitForExit(150000)) { $p.Kill(); $p.WaitForExit(); throw "Timeout: $log" }
     $lines=(Select-String -LiteralPath $log -Pattern 'Steam initialization skipped|Finished mod initialization|\[ERROR\]|\[CombatCheck\]|\[GZR_KZB\] (Selected |.*Enable exactly one|\[Content\])').Line
-    if ($p.ExitCode -or !($lines -match 'Steam initialization skipped') -or ($lines -match '\[ERROR\].*GZR_KZB')) { throw "Startup failed: $log" }
+    if ($p.ExitCode -or !($lines -match 'Steam initialization skipped') -or ($lines -match '\[ERROR\].*GZR_KZB')) {
+        $offline = [bool]($lines -match 'Steam initialization skipped')
+        $entered = [bool]($lines -match '\[CombatCheck\] player')
+        throw "Startup failed: exit=$($p.ExitCode), offline=$offline, playerSetup=$entered; $log"
+    }
     if ($Parent -in 'both','none') {
         if (!($lines -match 'Enable exactly one') -or ($lines -match '\[GZR_KZB\] (Selected |\[Content\])|Finished mod initialization.*\(GZR_KZB\.')) { throw "Unsafe parent selection: $log" }
         Write-Output "PASS: $Parent -> expansion inactive"
@@ -102,7 +106,7 @@ try {
         try {
             Build-Expansion -WithTests
             $filters=if ($CombatOnly) { $CombatOnly } else { 'arts','court','moves','realm','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance' }
-            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad','rule','theft') }
+            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad','rule','theft','wind') }
             foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
                 foreach ($filter in $filters) {
                     if ($filter -eq 'wolves' -and $parent -ne 'GuZhenRen') { continue }

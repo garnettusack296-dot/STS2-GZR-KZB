@@ -36,6 +36,7 @@ internal static class CanonTips
     {
         if (card is ShengLianGu) yield return Tip("HEAT");
         if (card is QieXiGu) yield return Tip("SNATCH");
+        if (card is FengRenGu) yield return Tip("WIND");
         if (card is HunGu)
         {
             yield return Tip("SOUL");

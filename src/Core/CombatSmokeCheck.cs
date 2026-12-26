@@ -491,6 +491,31 @@ internal static class CombatSmokeCheck
         return room.CombatState;
     }
 
+    private static void WindPanels()
+    {
+        var cards = ModelDb.AllCards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly && c.Tags.Contains(GuZhenRenTags.FengDao)).ToArray();
+        if (cards.Count(MainDaoResonanceSystem.IsStandardDroppableCard) != 10 || ModelDb.Power<WindFlowPower>().Icon?.GetWidth() != 88)
+            throw new InvalidOperationException("Wind pool or missing icon");
+        foreach (var model in cards)
+        {
+            var card = model.ToMutable();
+            for (var i = 0; i <= card.MaxUpgradeLevel; i++)
+            {
+                if (i > 0) { card.UpgradeInternal(silent: true); card.FinalizeUpgradeInternal(); }
+                var (title, text) = DisplayCard(card, PileType.None);
+                if (string.IsNullOrWhiteSpace(title) || string.IsNullOrWhiteSpace(text) || text.Contains('{') ||
+                    text.Contains("GZR_KZB_") || card.Portrait.GetWidth() <= 0) throw new InvalidOperationException($"{model.Id}: {text}");
+                bool Tip(string key) => card.HoverTips.OfType<MegaCrit.Sts2.Core.HoverTips.HoverTip>().Any(t =>
+                    t.Id.Contains($"GZR_KZB_CANON_{key}.title") && !t.Description.Contains('{'));
+                if (card is FengRenGu or StartTailwind or FengLiGu or ShanFengGu or LongJuanGu or FengHuaGu or FengDun or GangRouFengKui && !Tip("WIND"))
+                    throw new InvalidOperationException($"Wind tip: {model.Id}");
+                if (card is StartTailwind or LongJuanGu or FengHuaGu or FengDun && !Tip("CYCLE"))
+                    throw new InvalidOperationException($"Cycle tip: {model.Id}");
+            }
+        }
+        GD.Print($"[CombatCheck] Wind: {cards.Length} panels, upgrades, cycle and wind tips, icon and reward pool passed");
+    }
+
     private static async Task Check(string filter)
     {
         if (filter == "act4") { await ActFourCheck.Run(); return; }
@@ -513,6 +538,13 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "wind")
+        {
+            WindPanels();
+            await WindCheck.Run(player, combat, run);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "theft")
         {
             await TheftCheck.Run(player, combat, run);

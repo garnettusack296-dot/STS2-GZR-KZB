@@ -72,15 +72,16 @@ public abstract partial class OpeningCard
             case StartGust:
                 var drew = CombatManager.Instance.History.Entries.OfType<CardDrawnEntry>()
                     .Any(e => e.Actor == body && !e.FromHandDraw && e.HappenedThisTurn(CombatState));
-                await Strike(ctx, play, drew ? 1 : 0);
+                await Strike(ctx, play, WindFlow.Discarded(this) ? 3 : drew ? 1 : 0);
                 break;
             case StartForest:
                 await Guard(play);
                 await DrawOne(ctx);
                 break;
             case StartTailwind:
-                await DrawOne(ctx);
-                await Guard(play);
+                await WindFlow.Start(ctx, this);
+                await WindFlow.Cycle(ctx, this, 1);
+                if (WindFlow.Live(this)) await Guard(play);
                 break;
 
             case StartToss:

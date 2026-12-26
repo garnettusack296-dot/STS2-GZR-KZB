@@ -34,9 +34,12 @@ public sealed class GangRouFengKui() : ExtensionShaZhaoCardBase(2, CardType.Atta
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9, ValueProp.Move), new CardsVar(3)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        await WindFlow.Start(context, this);
+        await WindFlow.Shuffle(context, this);
+        if (!WindFlow.Live(this)) return;
         // Three supporting wind puppets draw; the other three strike.
         await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue, Owner);
-        if (play.Target is { IsAlive: true } target)
+        if (WindFlow.Live(this) && play.Target is { IsAlive: true } target && target.CombatState == CombatState)
             await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(target).WithHitCount(3).Execute(context);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2);

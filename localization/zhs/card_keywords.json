@@ -1,5 +1,9 @@
 {
   "GZR_KZB_OPENING.title": "本命开局 · 九张搭档",
+  "GZR_KZB_CANON_WIND.title": "风势",
+  "GZR_KZB_CANON_WIND.description": "本场战斗每主动弃1张牌，获得3点固定格挡。出牌和回合末清手不算。\n每个己方回合首次洗牌时，对所有敌人造成6点伤害并获得1点能量。风势不叠加。",
+  "GZR_KZB_CANON_CYCLE.title": "换气",
+  "GZR_KZB_CANON_CYCLE.description": "从手牌右侧起，自动弃掉1张基础攻击牌或基础防御牌，跳过已升级或保留的牌。计为主动弃牌。无牌可弃也照常抽牌。",
   "GZR_KZB_CANON_SNATCH.title": "窃招 · 看意图下手",
   "GZR_KZB_CANON_SNATCH.description": "手打原牌时获得一张0费、虚无、消耗牌。普通攻击：偷一段（只剩一段则本轮减2力量），还击打4～12。无攻击但防守：借甲。其他：夺势。复制、重放不另偷。",
   "GZR_KZB_CANON_BEASTS.title": "魂兽 · 合击",

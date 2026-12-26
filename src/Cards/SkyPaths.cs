@@ -40,9 +40,10 @@ public sealed class LongJuanGu : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        await WindFlow.Start(choiceContext, this);
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
             .TargetingAllOpponents(CombatState!).Execute(choiceContext);
-        await CardPileCmd.Draw(choiceContext, 1m, Owner);
+        if (WindFlow.Live(this)) await WindFlow.Cycle(choiceContext, this, 1);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
@@ -54,13 +55,12 @@ public sealed class ZhuiFengGu : ExtensionGuCardBase
     public ZhuiFengGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => 4;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.FengDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var drawn = await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        if (drawn.Any(c => GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.FengDao)))
-            await CardPileCmd.Draw(choiceContext, 1m, Owner);
+        await WindFlow.Recall(choiceContext, this);
+        if (WindFlow.Live(this)) await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
     }
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
@@ -77,8 +77,10 @@ public sealed class ShanFengGu : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        await WindFlow.Start(choiceContext, this);
         await PowerCmd.Apply<FengDaoDaoHenPower>(choiceContext, Owner.Creature, DynamicVars["FengDaoDaoHenPower"].BaseValue, Owner.Creature, this);
-        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+        await WindFlow.Shuffle(choiceContext, this);
+        if (WindFlow.Live(this)) await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
     }
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
@@ -111,7 +113,7 @@ public sealed class XuanFengGu : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var hits = PileType.Hand.GetPile(Owner).Cards.Count >= 5 ? 3 : 2;
+        var hits = PileType.Hand.GetPile(Owner).Cards.Count >= 5 || WindFlow.Discarded(this) ? 3 : 2;
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
             .Targeting(cardPlay.Target!).WithHitCount(hits).Execute(choiceContext);
     }
@@ -130,8 +132,9 @@ public sealed class FengLiGu : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        await WindFlow.Start(choiceContext, this);
         await PowerCmd.Apply<FengDaoDaoHenPower>(choiceContext, Owner.Creature, DynamicVars["FengDaoDaoHenPower"].BaseValue, Owner.Creature, this);
-        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+        if (WindFlow.Live(this)) await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
     }
 
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
@@ -144,13 +147,13 @@ public sealed class FengHuaGu : ExtensionGuCardBase
     public override int Rank => 3;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.FengDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(9m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var drawn = await CardPileCmd.Draw(choiceContext, 1m, Owner);
-        var bonus = drawn.Any(c => c.Type == CardType.Skill) ? 4m : 0m;
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block.BaseValue + bonus, DynamicVars.Block.Props, cardPlay);
+        await WindFlow.Start(choiceContext, this);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
+        if (WindFlow.Live(this)) await WindFlow.Cycle(choiceContext, this, 2);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
@@ -167,7 +170,10 @@ public sealed class FengDun : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
+        await WindFlow.Start(choiceContext, this);
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
+        await WindFlow.Shed(choiceContext, this, 2);
+        if (!WindFlow.Live(this)) return;
         var missing = 5 - PileType.Hand.GetPile(Owner).Cards.Count;
         if (missing > 0) await CardPileCmd.Draw(choiceContext, missing, Owner);
     }
