@@ -374,18 +374,22 @@ public static class MainDaoResonanceSystem
 
         var ownedImmortals = OwnedImmortals(player);
         var pool = new List<CardModel>(candidates.Count);
+        var time = TimeMaterialFocus.Enabled(player, mainDaoTags);
+        // Prefer an already rolled rare slot; never promote a white/blue slot
+        // or overwrite a naturally offered wildcard to manufacture a material.
+        IEnumerable<CardCreationResult> slots = Enumerable.Reverse(results);
+        if (time) slots = slots.Where(s => s.Card is not FangWeiGu).OrderByDescending(s => s.Card.Rarity == CardRarity.Rare);
 
         // 先同稀有度；普通战斗的普通/罕见槽才允许按原规则回退。空池不掷骰。
         for (var pass = 0; pass < 2; pass++)
         {
             bool fallback = pass == 1;
-            if (fallback && (options.RarityOdds == CardRarityOddsType.BossEncounter ||
+            if (fallback && (time || options.RarityOdds == CardRarityOddsType.BossEncounter ||
                 options.Flags.HasFlag(CardCreationFlags.NoRarityModification) ||
                 options.TryGetSingleRarityInPool() != null)) return;
 
-            for (var i = results.Count - 1; i >= 0; i--)
+            foreach (var slot in slots)
             {
-                var slot = results[i];
                 if (!CanReplace(slot) || (fallback && slot.Card.Rarity == CardRarity.Rare)) continue;
                 foreach (var candidate in candidates)
                 {
@@ -393,6 +397,7 @@ public static class MainDaoResonanceSystem
                     if (CanTakeSlot(candidate, slot.Card.IsUpgraded, ownedImmortals)) pool.Add(candidate);
                 }
                 if (pool.Count == 0) continue;
+                if (time && pool.Count > 1) new TimeMaterialFocus(player).WeightPool(pool);
                 // In the small Soul pool, favor variety without replacing natural
                 // offers, changing rarity, or preventing a second copy of a common.
                 if (pool.Count > 1 && mainDaoTags.SetEquals([Cards.ExpansionDaoTags.HunDao]))
@@ -455,6 +460,8 @@ public static class MainDaoResonanceSystem
         }
 
         var originalCard = result.Card;
+        var time = TimeMaterialFocus.Enabled(player, mainDaoTags);
+        if (time && originalCard is FangWeiGu) return;
         if (MatchesMainDao(originalCard, mainDaoTags))
         {
             return;
@@ -467,6 +474,7 @@ public static class MainDaoResonanceSystem
         var ownedImmortals = OwnedImmortals(player);
         candidates.RemoveAll(card => !CanTakeSlot(card, originalCard.IsUpgraded, ownedImmortals));
         if (candidates.Count == 0 || player.PlayerRng.Shops.NextFloat() >= ShopResonanceChance) return;
+        if (time && candidates.Count > 1) new TimeMaterialFocus(player).WeightPool(candidates);
         if (player.PlayerRng.Shops.NextItem(candidates) is { } chosen) ReplaceCard(player, result, chosen);
     }
 }

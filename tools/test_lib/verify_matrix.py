@@ -15,7 +15,7 @@ class MatrixTests(unittest.TestCase):
         self.assertCountEqual(ALL_FILTERS, re.findall(r'''['"]([^'"]+)['"]''', match[1]))
         self.assertEqual(ALL_FILTERS, tuple(
             'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
-            'road tempo wolves crown seal soului act4 future voice'.split()))
+            'road tempo wolves crown seal soului act4 future voice time'.split()))
         for group in ALL_FILTERS:
             self.assertEqual(select(group), (group,))
         for name, groups in FEATURES.items():

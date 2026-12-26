@@ -14,6 +14,7 @@ public sealed class GzrKzbSettings
     public bool FilterHeirlooms { get; set; } = true;
     public bool EnableMainDaoCardResonance { get; set; } = true;
     public bool EnableMainDaoRecipePriority { get; set; } = true;
+    public bool EnableTimeMaterials { get; set; } = true;
     public bool EnableRankNineVoice { get; set; } = true;
 }
 
@@ -126,6 +127,19 @@ public static class ModSettingsPage
         Entry.ModId, DataKey, SaveScope.Global, () => EnableRankNineVoice,
         value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.EnableRankNineVoice = value; }), Save);
 
+    internal static bool EnableTimeMaterials
+    {
+        get
+        {
+            try { return ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>(DataKey).EnableTimeMaterials; }
+            catch (InvalidOperationException) { return true; }
+        }
+    }
+
+    private static readonly ModSettingsCallbackValueBinding<bool> TimeMaterialsBinding = new(
+        Entry.ModId, DataKey, SaveScope.Global, () => EnableTimeMaterials,
+        value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.EnableTimeMaterials = value; }), Save);
+
     private static bool IsChinese =>
         string.Equals(LocManager.Instance?.Language, "zhs", StringComparison.Ordinal);
 
@@ -168,6 +182,12 @@ public static class ModSettingsPage
                             ModSettingsText.Dynamic(GetCardResonanceLabel),
                             CardResonanceBinding,
                             ModSettingsText.Dynamic(GetCardResonanceDescription))
+                        .AddToggle("time_materials",
+                            ModSettingsText.Dynamic(() => IsChinese ? "宙道蛊方共鸣（单人）" : "Time recipe resonance (solo)"),
+                            TimeMaterialsBinding,
+                            ModSettingsText.Dynamic(() => IsChinese
+                                ? "开启卡牌共鸣并主修宙道时，优先补缺少的蛊方主材、刻蛊和未持有牌。只替换同稀有度的牌，不增加金卡。关闭可恢复原权重。"
+                                : "With card resonance on, favor missing Time ingredients, Moment Gu and unowned cards in matching rarity slots. Turn off for the original weights."))
                         .AddToggle(
                             "enable_main_dao_recipe_priority",
                             ModSettingsText.Dynamic(GetRecipePriorityLabel),

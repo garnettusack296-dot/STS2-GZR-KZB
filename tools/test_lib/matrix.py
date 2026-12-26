@@ -5,7 +5,7 @@ ALL_FILTERS: tuple[str, ...] = (
     'arts', 'court', 'moves', 'realm', 'comfort', 'soul', 'canon', 'feast',
     'renewal', 'exhaust', 'marks', 'all', 'balance',
     'road', 'tempo', 'wolves', 'crown', 'seal',
-    'soului', 'act4', 'future', 'voice',
+    'soului', 'act4', 'future', 'voice', 'time',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -21,6 +21,7 @@ FEATURES: dict[str, tuple[str, ...]] = {
     '篝火': ('future', 'exhaust'),
     '九转': ('voice',),
     '飞剑': ('voice',),
+    '宙道': ('time', 'future', 'exhaust'),
     '奴道': ('exhaust', 'soul', 'moves', 'comfort', 'wolves'),
     '食道': ('feast',),
     '木道': ('renewal',),

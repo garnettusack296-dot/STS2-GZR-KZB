@@ -483,6 +483,7 @@ internal static class CombatSmokeCheck
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
         if (filter == "soului") { await SoulSelectionCheck.Run(player, combat); return; }
+        if (filter == "time") { TimeOffersCheck.Run(); return; }
         if (filter == "future") { await FutureCampCheck.Run(player, combat, run); return; }
         if (filter == "voice") { await RankVoiceCheck.Run(player, combat, run); return; }
         if (filter is "crown" or "seal")
