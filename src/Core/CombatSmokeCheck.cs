@@ -494,6 +494,8 @@ internal static class CombatSmokeCheck
     private static async Task Check(string filter)
     {
         if (filter == "act4") { await ActFourCheck.Run(); return; }
+        if (filter == "opening") { await OpeningDeckCheck.Run(); return; }
+        if (filter == "openroad") { await OpeningRoadCheck.Run(); return; }
         if (filter is "refine" or "refinecamp" or "refineevents" or "refinepool" or "refinemoves" or "refinepaths" or "refineroad")
         {
             GD.Print($"[CombatCheck] {filter}");
@@ -511,6 +513,12 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "openplay")
+        {
+            await OpeningPlayCheck.Run(player, combat);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "soului") { await SoulSelectionCheck.Run(player, combat); return; }
         if (filter == "time") { TimeOffersCheck.Run(); return; }
         if (filter is "duke" or "party" or "slaves")

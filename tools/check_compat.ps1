@@ -1,6 +1,6 @@
 param(
     [switch]$Combat,
-    [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad')][string[]]$CombatOnly,
+    [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad')][string[]]$CombatOnly,
     [string]$Game='D:\steam\steamapps\common\Slay the Spire 2',
     [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
     [string]$Python='python',
@@ -44,7 +44,7 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     $env:GZR_KZB_CHECK_COMBAT=$Filter
     $env:GZR_KZB_CHECK_CARDS=if ($Cards) { $names } else { $null }
     $env:GZR_KZB_CHECK_POWERS=if ($Cards) { $powers } else { $null }
-    $frames=if ($Filter) { 1500 } elseif ($Cards) { 280 } else { 12 }
+    $frames=if ($Filter -eq 'openroad') { 5400 } elseif ($Filter) { 1500 } elseif ($Cards) { 280 } else { 12 }
     $case=if ($Only) { 'only' } elseif ($Filter) { $Filter } elseif ($First) { 'extension-first' } else { 'parent-first' }
     $log="$stage-$Parent-$case.log"
     Write-Output $log
@@ -102,7 +102,7 @@ try {
         try {
             Build-Expansion -WithTests
             $filters=if ($CombatOnly) { $CombatOnly } else { 'arts','court','moves','realm','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance' }
-            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad') }
+            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad') }
             foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
                 foreach ($filter in $filters) {
                     if ($filter -eq 'wolves' -and $parent -ne 'GuZhenRen') { continue }

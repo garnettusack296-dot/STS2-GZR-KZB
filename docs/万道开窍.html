@@ -15,15 +15,16 @@ header svg{right:128px}header .wrap{position:relative}header p{text-shadow:0 1px
 @media(max-width:1150px){header svg{right:0;opacity:.33}}
 @media(max-width:650px){header svg{right:-120px;opacity:.22}.logo .seal{font-weight:bold}}
 @media print{#print .page .item{padding:5px 0}#print .page{font-size:10.5pt;line-height:1.5}}
+.iconbox{width:69px;display:grid;justify-items:center;gap:3px}.iconbox .tag{margin:0;display:block;width:100%;text-align:center}.crop{display:block;width:100%;border:0;padding:0;overflow:hidden;cursor:zoom-in}.crop img{display:block;width:100%;aspect-ratio:25/19}.crop:hover img{filter:brightness(1.13)}dialog{padding:12px;max-width:min(94vw,530px);width:100%;color:inherit;border:none;border-radius:10px;background:var(--paper)}dialog img{width:100%;border-radius:5px;display:block;margin:8px 0}dialog::backdrop{background:#081d1acc}dialog strong{font-size:18px}dialog p{margin-top:6px}#artTitle{margin-left:3px}#artClose{padding:3px 11px}.item p{margin-top:2px}@media(max-width:450px){.iconbox{width:61px}}@media print{.crop,dialog{display:none}.iconbox{width:65px}}
 </style>
 </head>
 <body>
 <header id="top">
 <svg aria-hidden="true" viewBox="0 0 790 142" xmlns="http://www.w3.org/2000/svg"><circle cx="553" cy="56" r="41" fill="#cbb580"/><g fill="none" stroke="#c6d4b0" opacity=".23"><circle cx="553" cy="56" r="53"/><circle cx="553" cy="56" r="61"/><path d="M322 68H676M413 34h250M475 25h151"/></g><path fill="#517365" d="M0 142 120 72 172 89 264 47 310 68 385 32 495 85 534 69 613 93 735 18 790 53V142Z"/><path fill="#2d584b" d="M0 142 120 100 217 116 340 66 394 92 438 80 545 121 634 49 720 87 790 47V142Z"/><path fill="#10352f" d="M127 142 302 107 362 122 494 78 572 116 644 80 680 102 790 66V142Z"/></svg>
-<div class="wrap spread"><div><div class="logo"><h1>万道开窍</h1><span class="seal">牌谱<br>二稿</span></div><p>二十二门入门传承　·　九张搭档跟着最后选定的本命走，不跟共鸣设置走。</p></div><div class="line"><a href="#all">全谱速览 ↓</a><a href="#rules">配牌规则 ↓</a></div></div>
+<div class="wrap spread"><div><div class="logo"><h1>万道开窍</h1><span class="seal">本命<br>牌谱</span></div><p>二十二门入门传承　·　九张搭档跟着最后选定的本命走，不跟共鸣设置走。</p></div><div class="line"><a href="#all">全谱速览 ↓</a><a href="#rules">配牌规则 ↓</a></div></div>
 </header>
 <main class="wrap">
-<div class="tools"><div class="line"><strong>本体</strong><div class="switch" role="group" aria-label="本体版本" id="versions"><button data-v="0" aria-pressed="true">原版</button><button data-v="1" aria-pressed="false">Kai 版</button></div></div><span class="muted">单人新局设计　/　一转未升级　/　仅预览，不接入游戏</span><div class="spot"><button class="navbtn" id="prev">‹ 上一套</button><button class="navbtn" id="next">下一套 ›</button></div></div>
+<div class="tools"><div class="line"><strong>本体</strong><div class="switch" role="group" aria-label="本体版本" id="versions"><button data-v="0" aria-pressed="true">原版</button><button data-v="1" aria-pressed="false">Kai 版</button></div></div><span class="muted">单人标准新局　/　一转未升级　/　点新卡插画可放大</span><div class="spot"><button class="navbtn" id="prev">‹ 上一套</button><button class="navbtn" id="next">下一套 ›</button></div></div>
 <noscript>请在浏览器打开本文件并启用 JavaScript，或者打开同目录的《本命开局牌谱》文字版。</noscript>
 <div class="grid"><aside class="paper side"><div class="spread"><h3>选中哪只本命？</h3><small>22 门</small></div><nav id="picker" class="picker" aria-label="本命蛊列表"></nav><p class="muted">模拟最后点下的选择，不代表游戏同时给出 22 张候选。<br>切换本体可比较奴道的两种打法。</p></aside>
 <select id="mobile" class="mobile" aria-label="按本命选牌组"></select>
@@ -35,13 +36,14 @@ header svg{right:128px}header .wrap{position:relative}header p{text-shadow:0 1px
 <section class="paper study"><div class="spread"><h3>本命没来，还能不能打？</h3><small>首轮纸面均值 · 不是游戏实测</small></div><div class="figs" id="figs"></div><p id="summary" class="keynote"></p><details><summary>怎么算的？有哪些没算？</summary><p id="method" class="muted"></p><p id="limits" class="muted"></p></details></section>
 </article></div>
 <details class="paper" id="all" open><summary>全谱速览　·　点本命查看完整牌组</summary><div class="spread"><p class="muted" id="indexTitle"></p><button id="printAll" class="navbtn">打印此版本 22 套</button></div><div class="tablebox"><table><thead><tr><th>本命 / 流派</th><th>另外九张</th><th>第一手看点 / 下一张</th></tr></thead><tbody id="catalogue"></tbody></table></div></details>
-<details class="paper" id="rules" open><summary>配牌规则与落地边界</summary><div class="rules" id="rulesText"></div></details>
+<details class="paper" id="rules" open><summary>配牌规则与适用范围</summary><div class="rules" id="rulesText"></div></details>
 </main>
-<footer><div class="wrap spread"><div class="muted">蛊真人扩展包　·　v0.13.0 策划基线　/　原版 0.8.3-beta.6　/　Kai 0.1.0（含奴隶蛊）　·　无联网、无存档写入</div><a href="#top">回到顶部 ↑</a></div></footer>
+<dialog id="artDialog" aria-labelledby="artTitle"><div class="spread"><strong id="artTitle"></strong><button id="artClose">关闭</button></div><img id="artImage" alt=""><p id="artText"></p><p class="muted" id="artUpgrade"></p></dialog>
+<footer><div class="wrap spread"><div class="muted">蛊真人扩展包　·　v0.14.0　/　原版 0.8.3-beta.6　/　Kai 0.1.0（含奴隶蛊）　·　离线查阅，不修改存档</div><a href="#top">回到顶部 ↑</a></div></footer>
 <div id="print"></div>
 <script id="plans">
 'use strict';
-// 牌谱只记录策划，不加载游戏。前两种基础牌每张 1 费，第三种每张 0 费。
+// 离线牌谱不加载游戏。前两种基础牌每张 1 费，第三种每张 0 费。
 const cards = Object.create(null);
 function card(name,tag,kind,value,extra='',plus='',origin='招式'){
  if(cards[name])throw Error('重名：'+name);
@@ -292,10 +294,10 @@ kit('XiWangGu','蛊虫组','希望蛊','先把手里的一张平牌养好',0,'�
 const habits=[
  ['由最后点中的本命决定','三选一时先看搭配，确认入组才换原来的九张。共鸣只影响候选和后续奖励，重掷只认最后的选择。比如设置选风，最后拿魂蛊，开局是魂道，后续指定共鸣仍是风道。'],
  ['保留十张，不另送礼包','本命 1 张按原效果成长；其余是四张 1 费攻击、四张 1 费防守和一张 0 费起式。防守和起式都算技能，起式只是用途，不是先天。升级只改写明的部分。新起式均消耗，原有小光蛊照旧。'],
- ['哪些是新牌','沿用＝真实旧牌。新蛊＝取原著名字设计的基础牌。入门版＝有独立身份的简化版。招式＝游戏拟设的用蛊手法。流派标签和效果均按游戏设计，并非小说原方。入门版不顶替真蛊。'],
+ ['哪些是新牌','沿用＝真实旧牌。新蛊＝取原著名字设计的基础牌。入门版＝有独立身份的简化版。招式＝游戏中的用蛊手法。流派标签和效果均按游戏设计，并非小说原方。入门版不顶替真蛊。'],
  ['学成之后还有得拿','新基础牌可升级、可移除，不进常规奖励或商店，不算合炼主辅材。真实月光、玉皮、小光保留原本升炼关系。每套的“下一张”是选牌建议，不随开局发放。新升炼分支另议。'],
- ['改开局，不改旧局','拟先用于单人标准方源新局。首选、随机选、Kai 重掷都按最终本命的身份匹配，只换一次。旧档、后取本命、换设置不重发，额外诅咒不动。多人、特殊起手或本命无法识别时沿用原规则。'],
- ['别让兼修绑架后续','新基础牌要能参与战斗联动，但不当作玩家已主动兼修、拿到蛊方材料或补足常规攻击的证据。尤其要复核宙道刻蛊、炼道补位、遗物筛选；这些是落地要求，不是已经生效的修改。']
+ ['改开局，不改旧局','用于单人标准方源新局。首选、随机选、Kai 重掷都按最终本命的身份匹配，只换一次。旧档、后取本命、换设置不重发，额外诅咒不动。多人、特殊起手或本命无法识别时沿用原规则。'],
+ ['兼修和后续奖励','新基础牌参与战斗联动，但不当作主动兼修、拿到蛊方材料或补足常规攻击。力量蛊和智慧蛊仍有本体的生命上限代价。新局存档请保留兼容版本的扩展及原有本体。']
 ];
 const currentVital = {FengRenGu:'消耗',HunGu:'消耗',ShengLianGu:'消耗',YuLangGu:'消耗',GuangYinGu:'能力',ZhiHuiGu:'能力',BianXing:'能力',XinXue:'能力'};
 function parse(s){return s.split(' ').map(t=>{const name=t.replace(/[0-9]$/,''),q=name===t?1:+t.slice(-1);if(!cards[name]||!(q>0))throw Error('牌名或数量：'+t);return {...cards[name],q}})}
@@ -422,9 +424,9 @@ function prepare(f,mode,rng=Math.random){
 }
 function lane(c){return c.tag.endsWith('组')?c.tag:c.tag+'道'}
 function textEdition(){
- const lines=['# 万道开窍 · 本命开局牌谱（二稿）','','**选定哪只本命，就配哪九张牌。** 这是 22 门传承的完整策划，不是已发布功能。原版和 Kai 各 22 套，奴道按本体分成两套。其余同一门共用九张搭档，本命有差异时另列。','','[离线选本命、看升级、试抽](万道开窍.html)　·　[原著依据与旧牌对照](初始卡组调研.md)　·　[本命池](../src/Core/BenMingGuBridge.cs#L60-L120)　·　[原作者玩法入门](https://cdn.jsdelivr.net/gh/miku332/STS2-GuZhenRen@beta/GUIDE.md)','','## 用法与边界',''];
+ const lines=['# 万道开窍 · 本命开局牌谱（v0.14.0）','','**选定哪只本命，就配哪九张牌。** 原版和 Kai 各 22 套，奴道按本体分成两套。其余同一门共用九张搭档，本命有差异时另列。','','[离线选本命、看升级、试抽](万道开窍.html)　·　[原著依据与旧牌对照](初始卡组调研.md)　·　[实装配组](../src/Core/OpeningDecks.cs)　·　[原作者玩法入门](https://cdn.jsdelivr.net/gh/miku332/STS2-GuZhenRen@beta/GUIDE.md)','','## 用法与边界',''];
  for(const [title,p] of habits)lines.push(`- **${title}。** ${p}`);
- lines.push('','## 按本命查牌','','每行的本命只放一张，表中另列九张。按本命实际身份匹配，不凭流派标签猜。全谱共用 '+Object.keys(cards).length+' 种非本命牌：'+[old,gu,school,'招式'].map(o=>o+' '+Object.values(cards).filter(c=>c.origin===o).length+' 种').join('、')+'。牌名和数值供评审，未制作新卡图。','','| 本命 | 流派 | 另外九张 | 首战选择 |','| --- | --- | --- | --- |');
+ lines.push('','## 按本命查牌','','每行的本命只放一张，表中另列九张。按本命实际身份匹配，不凭流派标签猜。全谱共用 '+Object.keys(cards).length+' 种非本命牌：'+[old,gu,school,'招式'].map(o=>o+' '+Object.values(cards).filter(c=>c.origin===o).length+' 种').join('、')+'。83 张新牌附原创插图，两版本体各使用其中 80 张。','','| 本命 | 流派 | 另外九张 | 首战选择 |','| --- | --- | --- | --- |');
  const index=[];
  for(let n=0;n<list.length;n++){
   const original=resolve(n),kai=resolve(n,true);
@@ -444,7 +446,7 @@ function textEdition(){
  }
  lines.push('','## 数值校对：本命没来时','','这组数字只比较搭档，不计本命。不能从这里推断两版本命同强，也不能用它代替实战。','',method,'',limits,'','| 流派 | 抢攻伤害 | 先守 12 再攻击的伤害 | 先守 12 挨打掉血 | 贪攻挨 12 掉血 | 先守 16 挨打掉血 | 另计自损 |','| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
   for(const [f,_,which] of [[null,null,''],...index]){const r=stats(f);lines.push(`| ${f?f.path+(which?' · '+which:''):'旧九张'} | ${[r.attack,r.defend,r.hurt,r.risk,r.heavy,r.self].map(x=>x.toFixed(2)).join(' | ')} |`)}
- lines.push('','**为何调整。** 力道把旧试排的一张玉皮换成铁皮，保留玉皮的题材，降低重击下的损失。运道取签平打从 6 提到 7，不拿好运贴补底伤；蛊虫组破茧从 7 回到 6，保留升级和消耗的收益。新套牌都不依赖多摸一张本命，仍有两种极端起手：四防加起式、四攻加起式。','','**实装前要测。** 同种子、同本命对比整轮洗牌与前两场普通战和首个精英。检查手牌真实费用、二转免单、先天、跨回合、过牌与牌堆重洗、蛊方进度、旧档、重掷和死亡目标。优先观察炎道的焚烧连锁、剑痕多段、光道减费、两版奴道相反的收尾需求。纸面均值没有验证这些组合。','','**材料与版本。** 取材和改编边界见[调研第二节](初始卡组调研.md#lore)，尤其是花豕、石皮、龙丸蛐蛐、魂盾、单窍火炭、察运、忆念与凡级年蛊。入门牌的费用、等级、归道与战斗招式均为设计；一年蛊的年份不等于小说转数。原本命首阶效果以工坊原版 0.8.3-beta.6、Kai 0.1.0（有奴隶蛊）和本扩展 v0.13.0 为基线。[月光升炼](万道升炼谱.md#L23-L41) · [奴道收服](Kai奴道更新核对.md#L17-L22) · [升炼蛊](炼道手册.md#L11-L40) · [魂道](魂道手册.md)');
+ lines.push('','**为何调整。** 力道把旧试排的一张玉皮换成铁皮，保留玉皮的题材，降低重击下的损失。运道取签平打从 6 提到 7，不拿好运贴补底伤；蛊虫组破茧从 7 回到 6，保留升级和消耗的收益。新套牌仍有两种极端起手：四防加起式、四攻加起式。','','**实测另看。** 以上仅是纸面比较。新旧开局的实际首战可按[测试说明](测试说明书.md)中的 openroad 复跑；不代表高进阶或整局胜率。','','**材料与版本。** 取材和改编边界见[调研第二节](初始卡组调研.md#lore)，尤其是花豕、石皮、龙丸蛐蛐、魂盾、单窍火炭、察运、忆念与凡级年蛊。入门牌的费用、等级、归道与战斗招式均为设计；一年蛊的年份不等于小说转数。原本命首阶效果以工坊原版 0.8.3-beta.6、Kai 0.1.0（有奴隶蛊）和本扩展 v0.14.0 为基线。[月光升炼](万道升炼谱.md#L23-L41) · [奴道收服](Kai奴道更新核对.md#L17-L22) · [升炼蛊](炼道手册.md#L11-L40) · [魂道](魂道手册.md)');
  lines.push('','## 另一面：抽到本命时，最值得盯的几手','','以下是挑选的好手，条件为一转、未升级、3 费、无其他增益，单个无挡目标且血量充足。只算所列牌和指明的抽牌，不代表平均表现或最高纪录。','','- **力量蛊**：原版先开本命和花豕，共 +3 力量。石皮挡 7，短打 6×2，贯拳 7+2+3，共打 24 挡 7。Kai 同手本命花 1 费，石皮后只能选一张攻击；这时贯拳打 11，短打打 10。','- **光源蛊**：示例起手含本命、小光蛊、凝光与两张月光，抽 2 后若补到第二张凝光，折扣落在攻击上。两层闪耀交给凝光，四击合计 16+7+6+6=35；代价是没有格挡。需要关注额外抽牌与减费能否稳定重复。','- **希望蛊**：手里按砺锋、结茧、破茧、初修排好，本命先升砺锋，再打初修升破茧。此时先结茧再出两攻，共打 11+10=21、挡 5+3+8=16。两张零费牌本战都消耗，下一轮不再给免费防守。这是最值得盯的攻防同得样例。','- **光阴蛊**：迟刃、借晷、瞬息这条线合计 6+3+6=15 伤、6+5=11 挡。延迟触发额外伤害为随机目标；群战不保证都打在同一只身上。');
  return lines.join('\n')+'\n';
 }
@@ -455,7 +457,12 @@ function textEdition(){
 const el=id=>document.getElementById(id);
 const state={version:0,i:0,up:false,mode:'example',page:0,pack:[],deck:null};
 const versionName=()=>state.version?'Kai 版':'原版';
-function drawRows(f,up){return f.rows.slice(1).map(c=>`<div class="item kind${c.kind}"><span class="tag">${c.kind}<br>${c.cost} 费</span><div><div class="spread"><div class="line"><strong>${c.name}</strong><em>×${c.q}</em></div><small>${lane(c)} · ${c.origin}</small></div><p>${c.text}</p>${up?`<p class="up">升级：${c.plus}</p>`:''}</div></div>`).join('')}
+const paintKeys='Flurry Charge StoneSkin IronSkin Cricket Fist Boar Edge Stab Parry Point Finish Press Focus Resolve Vendetta Bind Prick Ignite Stoke Ash Charcoal Retort Think Recall Claw Scale Shift Rend Knock Shield Gather Hunt Cutoff Pack Whistle Spare Watch Snare Delay Haste Dial Year Hammer Hearth Beam Prism Rivet Assay Lining Branch Root Sprout Bud Rammer Rock Bank Pit Gust Forest Tailwind Toss Spike Ribs Bamboo Carve Chew Brew Purse Exploit Hide Dust DrawLot TakeLot SmallBet Fortune Square Circle Straighten Hatch Hone Cocoon Relic'.split(' ');
+const paint=Object.fromEntries(Object.values(cards).filter(c=>c.origin!==old).map((c,i)=>[c.name,'../assets/images/cards/Start'+paintKeys[i]+'.png']));
+function picture(c){return paint[c.name]?`<button class="crop" data-art="${c.name}" aria-label="放大${c.name}插画"><img alt="" src="${paint[c.name]}" onerror="this.parentNode.hidden=true;this.parentNode.style.display='none'"></button>`:''}
+function drawRows(f,up){return f.rows.slice(1).map(c=>`<div class="item kind${c.kind}"><div class="iconbox">${picture(c)}<span class="tag">${c.kind} ${c.cost}费</span></div><div><div class="spread"><div class="line"><strong>${c.name}</strong><em>×${c.q}</em></div><small>${lane(c)} · ${c.origin}</small></div><p>${c.text}</p>${up?`<p class="up">升级：${c.plus}</p>`:''}</div></div>`).join('')}
+el('rows').onclick=e=>{const b=e.target.closest('[data-art]');if(!b)return;const c=cards[b.dataset.art];el('artImage').src=paint[c.name];el('artImage').alt=c.name;el('artTitle').textContent=c.name+' · '+lane(c);el('artText').textContent=c.cost+' 费　'+c.text;el('artUpgrade').textContent='升级：'+c.plus;el('artDialog').showModal()};
+el('artClose').onclick=()=>el('artDialog').close();
 function detail(n){
  const c=state.pack[state.page*5+n];el('detail').innerHTML=`<b>${c.name} · ${c.cost} 费</b>　${c.text}${state.up?'　升级：'+c.plus:''}`;
  el('hand').querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)));
@@ -493,7 +500,7 @@ function version(n){
  el('indexTitle').textContent=versionName()+' · 每行另加所选本命一张。切换版本可查看另一套奴道。';choose(state.i);
 }
 function printDecks(){
- el('print').innerHTML=list.map((_,i)=>{const f=resolve(i,state.version);return `<section class="page"><small>万道开窍　/　${versionName()}　/　${i+1} · 22　/　未实装设计稿</small><h2>${f.path} · ${f.name}</h2><h3>${f.tagline}</h3><p><b>本命 ×1 · ${f.fee} 费</b>　${f.description}</p>${drawRows(f,true)}<p><b>示例：</b>${f.example.map(c=>c.name).join('、')}。</p><p>${f.guide}</p><p><b>没摸到本命：</b>${f.solo}</p><p><b>战后：</b>${f.next}</p><div class="note">${f.watch}</div></section>`}).join('');
+ el('print').innerHTML=list.map((_,i)=>{const f=resolve(i,state.version);return `<section class="page"><small>万道开窍　/　${versionName()}　/　${i+1} · 22　/　v0.14.0</small><h2>${f.path} · ${f.name}</h2><h3>${f.tagline}</h3><p><b>本命 ×1 · ${f.fee} 费</b>　${f.description}</p>${drawRows(f,true)}<p><b>示例：</b>${f.example.map(c=>c.name).join('、')}。</p><p>${f.guide}</p><p><b>没摸到本命：</b>${f.solo}</p><p><b>战后：</b>${f.next}</p><div class="note">${f.watch}</div></section>`}).join('');
 }
 function useIndex(ev){const b=ev.target.closest('button[data-i]');if(b){choose(+b.dataset.i);el('top').scrollIntoView()}}
 el('picker').onclick=useIndex;el('catalogue').onclick=useIndex;

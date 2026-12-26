@@ -60,6 +60,9 @@ def check(root):
     output = run('balance', '吃苦')
     assert '源码解析=0' in output and '同费同类' in output and '吞食天地' in output, output
     assert '继承标签 MetalGu' in run('find', '金针蛊')
+    assert '开局基础牌 奴道' in run('find', '留活口')
+    assert '开局基础牌 运道' in run('find', '投签')
+    assert '每段伤害7' in run('balance', '贯拳') and 'openplay' in run('find', '贯拳')
     assert '杀道/光道' in run('find', '七杀虹光')
     assert 'PiercingHit src/Shazhao/ExtensionShaZhaoCardBase.cs:' in run('find', '春剪')
     assert 'MainDaoResonanceSystem.cs:' in run('find', '共鸣')

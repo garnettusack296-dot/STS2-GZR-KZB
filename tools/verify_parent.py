@@ -3,8 +3,8 @@ import argparse
 from pathlib import Path
 import re
 
-# Both parents receive the same 60 Refinement cards, six recipes and three powers.
-CARD_COUNTS = {'GuZhenRen': 261, 'MyGuZhenRen': 257}
+# Both variants receive 77 common starting cards + 3 specific to their own Enslavement system.
+CARD_COUNTS = {'GuZhenRen': 341, 'MyGuZhenRen': 337}
 
 
 def check(log, parent=None):
@@ -18,7 +18,7 @@ def check(log, parent=None):
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
     cards, relics = CARD_COUNTS[parent], 63
-    powers, tags = (43, 4) if original else (42, 3)
+    powers, tags = (46, 4) if original else (45, 3)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', relics, 'RelicPool'), ('power', powers, '')]:
@@ -34,7 +34,11 @@ def check(log, parent=None):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
     for name in ('LuHuoPower', 'LianDaoHenPower', 'ShengLianPower'):
         assert f'[GZR_KZB] [Content] Registered power: {name} (' in log, name
-    for name in ('YuLangGu','LangGuGu','LangHaoGu','LangYanGu','WolfPackPower'):
+    for name in ('StartFlurry','StartRelic','StartCutoff','OpeningDelayPower','StartRibsPower','StartFortunePower'):
+        assert re.search(rf'Registered (?:card|power): {name} \(', log), name
+    for name in ('StartWatch','StartSpare','StartSnare'):
+        assert (f'Registered card: {name} (' in log) == (not original), name
+    for name in ('YuLangGu','LangGuGu','LangHaoGu','LangYanGu','WolfPackPower','StartHunt','StartPack','StartWhistle'):
         assert bool(re.search(rf'\[GZR_KZB\] \[Content\] Registered (card|power): {name} \(', log)) == original, name
     print(f'PASS: {parent}: {cards} cards, {relics} relics, {powers} powers, unique IDs and correct path isolation')
     return parent

@@ -57,7 +57,9 @@ for path in (root / 'src').rglob('*.cs'):
         rank = rank_of(base, body)
         expected = review[title].lstrip('设创')
         assert rank == expected, (title, rank, expected)
-        adapted = base in ('KillingGu', 'BranchGu') or bool(re.search(r'\b' + name + r'\b', source.split('var original =')[1].split('var tips =')[0]))
+        adapted = (base in ('KillingGu', 'BranchGu') or
+                   (base in ('OpeningCard', 'OpeningRoll') and rank != '—') or
+                   bool(re.search(r'\b' + name + r'\b', source.split('var original =')[1].split('var tips =')[0])))
         assert review[title].startswith(('设', '创')) == adapted, title
         if '仙蛊' in title or path.name == 'ZhouDaoXianGuCards.cs':
             assert all(int(n) >= 6 for n in rank.split('→')), title

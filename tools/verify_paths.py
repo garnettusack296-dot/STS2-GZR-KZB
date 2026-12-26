@@ -62,6 +62,45 @@ for file in sorted((root / 'src/Cards').glob('*Paths.cs')):
             assert digest not in pictures and im.getbbox(), name
             pictures.add(digest)
 assert counts == expected, counts
+
+# Starters are separate from the ordinary path cards above. Cross-check the actual
+# class lists against the player's chart, not just two copies of a registration count.
+def check_openings():
+    catalog = (root / 'src/Cards/OpeningCatalog.cs').read_text('utf-8-sig')
+    recipes = (root / 'src/Core/OpeningDecks.cs').read_text('utf-8-sig')
+    chart = (root / 'docs/本命开局牌谱.md').read_text('utf-8-sig')
+    models = re.findall(r'public sealed class (Start\w+)\(\) : Opening(?:Card|Roll)\(', catalog)
+    assert len(models) == len(set(models)) == 83, 'expected 77 shared starters and 6 version-specific starters'
+    titles = {'Gu.YueGuangGu': '月光蛊', 'Gu.YuPiGu': '玉皮蛊', 'Gu.XiaoGuangGu': '小光蛊'}
+    for name in models:
+        key = 'GZR_KZB_CARD_' + re.sub(r'(?<!^)(?=[A-Z])', '_', name).upper()
+        assert all(t[key + '.title'].strip() and t[key + '.description'].strip() for t in tables), name
+        titles[name] = tables[0][key + '.title']
+        img = checked(root / 'assets/images/cards' / (name + '.png'))
+        with Image.open(img) as im:
+            assert im.size == (500,380) and im.format == 'PNG', name
+            art = im.convert('RGBA')
+            assert art.getchannel('A').getextrema() == (255,255), name
+            digest = hashlib.sha256(art.tobytes()).digest()
+            assert digest not in pictures, name
+            pictures.add(digest)
+        if args.log:
+            excluded = {'StartPack','StartHunt','StartWhistle'} if parent == 'MyGuZhenRen' else {'StartWatch','StartSpare','StartSnare'}
+            assert (f'{name} (id={key}) -> {parent}CardPool' in log) == (name not in excluded), key
+    expected_decks = unique(re.findall(r'^\| \[([^\]]+)\]\(#[a-z]+\) \| [^|]+ \| ([^|]+?) \|',chart,re.M))
+    rows = re.findall(r'=> // [^\n]+ · (\S+)\s+\[([^\]]+)\]', recipes)
+    assert len(rows) == len(expected_decks) == 23, 'missing Vital Gu starting deck'
+    used = set()
+    for vital,body in rows:
+        ids = re.findall(r'C<([\w.]+)>\(\)',body)
+        assert len(ids) == 9, vital
+        used.update(ids)
+        actual = Counter(titles[name] for name in ids)
+        written = Counter({name: int(n) for name,n in re.findall(r'([^、×]+)×(\d+)',expected_decks.pop(vital))})
+        assert actual == written, (vital,actual,written)
+    assert used == set(titles), 'orphaned starter'
+
+check_openings()
 if args.log:
     assert f'[CardCheck] {len(names)}/{len(names)} loaded, formatted, upgraded and illustrated.' in log
     assert "Tooltip factory failed for 'TouDaoDaoHenPower'" not in log
@@ -75,5 +114,5 @@ if args.log:
                   f'{path_count} heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check
 if args.names: print(','.join(names))
-else: print('PASS:',len(names),'cards,',len(counts),'paths, bilingual text,',len(pictures),'unique portraits',
+else: print('PASS:',len(names),'regular cards, 83 starters / 23 decks,',len(counts),'regular paths, bilingual text,',len(pictures),'unique portraits',
             '+ deployment' if args.deployed else '', '+ runtime' if args.log else '')

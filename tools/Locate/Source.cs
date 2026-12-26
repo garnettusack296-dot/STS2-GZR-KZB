@@ -88,6 +88,18 @@ internal static class Source
                 cost = value.ToString();
             type = args.Arguments.Select(a => a.Expression).OfType<MemberAccessExpressionSyntax>()
                 .FirstOrDefault(m => m.Expression.ToString() is "CardType" or "T")?.Name.Identifier.ValueText;
+            if (parent is "OpeningCard" or "OpeningRoll" && args.Arguments.Count == 4 &&
+                args.Arguments[1].Expression is MemberAccessExpressionSyntax role)
+            {
+                var slot = role.Name.Identifier.ValueText;
+                cost = slot is "Support" or "Trick" ? "0" : "1";
+                type = slot == "Attack" ? "Attack" : "Skill";
+                var printed = args.Arguments[2].Expression.ToString();
+                var step = args.Arguments[3].Expression.ToString();
+                var stat = slot == "Attack" ? "每段伤害" : name == "StartBrew" ? "活力" : "格挡";
+                marks.Add(new("基础", Line(args), printed == "0" ? "起式效果见牌面" : stat + printed));
+                marks.Add(new("升级", Line(args), step == "0" ? "保留" : $"{stat}+{step}"));
+            }
         }
         if (baseType?.Type is GenericNameSyntax gen && parent == "PathRecipe")
         {
@@ -109,6 +121,8 @@ internal static class Source
             if (member is PropertyDeclarationSyntax p)
             {
                 SyntaxNode expr = (SyntaxNode?)p.ExpressionBody?.Expression ?? p;
+                if (key == "Tags" && expr is InvocationExpressionSyntax { Expression: IdentifierNameSyntax { Identifier.ValueText: "EnslavementTags" } })
+                    tags.Add("NuDao");
                 if (key is "Tags" or "PathTag")
                     foreach (var access in expr.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>())
                         if (access.Name.Identifier.ValueText.EndsWith("Dao")) tags.Add(access.Name.Identifier.ValueText);

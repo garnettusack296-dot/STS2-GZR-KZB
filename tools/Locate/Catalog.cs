@@ -21,6 +21,7 @@ internal sealed class Item(string path, Def code)
         "card" when Chain.Any(d => d.Code.Base is "PathVitalGu" or "AbstractBenMingGuCard") => "本命",
         "card" when Code.Name.EndsWith("Token") || Code.Base is "SoulOrder" or "SoulDestiny" => "衍生",
         "card" when Chain.Any(d => d.Code.Base == "RefinedGu") => "升炼专属",
+        "card" when Code.Base is "OpeningCard" or "OpeningRoll" => "开局基础牌",
         "card" => "常规牌", _ => "代码"
     };
     public IEnumerable<Item> Chain

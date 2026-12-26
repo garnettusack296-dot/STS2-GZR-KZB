@@ -56,9 +56,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 257, vitalCount = 13;
+        const int count = 337, vitalCount = 13;
 #else
-        const int count = 261, vitalCount = 14;
+        const int count = 341, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -72,6 +72,11 @@ internal static class LineageSmokeCheck
             Require(!string.IsNullOrWhiteSpace(upgraded) && !upgraded.Contains('{'), "upgrade " + model.Id);
         }
         Entry.Logger.Info($"[Lineage] {expansion.Length} extension cards loaded with portraits and formatted text.");
+        var starters = expansion.OfType<OpeningCard>().ToArray();
+        Require(starters.Length == 80 && starters.All(c => c.Rarity == CardRarity.Basic &&
+            !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers && !MainDaoResonanceSystem.IsStandardDroppableCard(c)),
+            "opening card registration or reward leak");
+        foreach (var card in starters) CheckCard(card, 500, 380, 1);
         var vitals = cards.OfType<PathVitalGu>().ToArray();
         var heirlooms = ModelDb.AllRelics.OfType<PathHeirloom>().ToArray();
         Require(vitals.Length == vitalCount && heirlooms.Length == 16 && heirlooms.Select(r => r.PathTag).Distinct().Count() == 13, "missing lineages");
@@ -96,7 +101,8 @@ internal static class LineageSmokeCheck
 #endif
         Require(ModSettingsPage.ResolvePath("soul") == ExpansionDaoTags.HunDao, "Soul preference missing");
         var soulCards = expansion.Where(c => c.Tags.Contains(ExpansionDaoTags.HunDao)).ToArray();
-        Require(soulCards.Length == 34 && soulCards.All(c => GuZhenRenTagRules.HasEffectiveTag(c, ExpansionDaoTags.HunDao)), "Soul tag registration");
+        Require(soulCards.Length == 38 && soulCards.OfType<OpeningCard>().Count() == 4 &&
+            soulCards.All(c => GuZhenRenTagRules.HasEffectiveTag(c, ExpansionDaoTags.HunDao)), "Soul tag registration");
         Require(soulCards.Count(MainDaoResonanceSystem.IsStandardDroppableCard) == 16 &&
             soulCards.OfType<ExtensionShaZhaoCardBase>().Count() == 7, "Soul reward split");
         foreach (var c in soulCards.OfType<SoulCard>()) CheckCard(c,500,380,1);

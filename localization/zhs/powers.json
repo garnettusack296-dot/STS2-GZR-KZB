@@ -1,4 +1,11 @@
 {
+  "GZR_KZB_POWER_OPENING_DELAY_POWER.title": "迟刃",
+  "GZR_KZB_POWER_OPENING_DELAY_POWER.description": "倒计时结束时，受到3点延迟伤害。",
+  "GZR_KZB_POWER_OPENING_DELAY_POWER.smartDescription": "还剩[blue]{Amount}[/blue]回合，倒计时结束时受到3点延迟伤害。",
+  "GZR_KZB_POWER_START_RIBS_POWER.title": "护肋",
+  "GZR_KZB_POWER_START_RIBS_POWER.description": "敌方回合结束时，失去[blue]{Amount}[/blue]层荆棘。",
+  "GZR_KZB_POWER_START_FORTUNE_POWER.title": "察运·初识",
+  "GZR_KZB_POWER_START_FORTUNE_POWER.description": "抽牌堆顶是[gold]{TopCard}[/gold]，直到它离开牌顶为止。",
   "GZR_KZB_POWER_LU_HUO_POWER.title": "炉火",
   "GZR_KZB_POWER_LU_HUO_POWER.description": "当前[blue]{Amount}[/blue]/3。每满3点，消耗3点。最后添火的是攻击牌时，将1张[gold]赤刃[/gold]加入手牌，否则加入[gold]玉衣[/gold]。手满则入弃牌堆。余火保留到本场战斗结束。",
   "GZR_KZB_POWER_LU_HUO_POWER.smartDescription": "当前[blue]{Amount}[/blue]/3。每满3点，消耗3点。最后添火的是攻击牌时，将1张[gold]赤刃[/gold]加入手牌，否则加入[gold]玉衣[/gold]。手满则入弃牌堆。余火保留到本场战斗结束。",

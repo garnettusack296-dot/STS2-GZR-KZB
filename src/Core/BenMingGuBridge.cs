@@ -33,6 +33,7 @@ public static class BenMingGuBridge
         }
 
         var harmony = new Harmony($"{Entry.ModId}.BenMingGuBridge");
+        OpeningDeckBridge.Initialize(coordinatorType);
 
         // Kai exposes the same pool to both the initial draft and the reroll.
         // The original parent builds its seven choices inline in GetChoices.

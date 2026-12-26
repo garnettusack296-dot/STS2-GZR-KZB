@@ -41,7 +41,7 @@ internal sealed class TimeMaterialFocus
     {
         var deck = player.Deck.Cards;
         _owned = deck.Select(c => c.Id).ToHashSet();
-        _hasAttack = deck.Any(c => c.Type == CardType.Attack && c is not (AbstractBenMingGuCard or AbstractShaZhaoCard) &&
+        _hasAttack = deck.Any(c => c.Type == CardType.Attack && c is not (AbstractBenMingGuCard or AbstractShaZhaoCard or OpeningCard) &&
             GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.ZhouDao));
         foreach (var relic in player.Relics)
         {

@@ -54,7 +54,7 @@ def tree(path):
 
 
 def inputs(root, game, workshop, live):
-    for name in ('GZR_KZB.csproj', 'GZR_KZB.json', '逐卡校勘.md', 'docs/蛊虫原著对照.md',
+    for name in ('GZR_KZB.csproj', 'GZR_KZB.json', '逐卡校勘.md', 'docs/蛊虫原著对照.md', 'docs/本命开局牌谱.md',
                  'tools/test.ps1', 'tools/check_compat.ps1', 'tools/verify_parent.py', 'obj/project.assets.json'):
         yield root / name
     for name in STATIC:

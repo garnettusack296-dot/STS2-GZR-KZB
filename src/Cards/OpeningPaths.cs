@@ -1,0 +1,211 @@
+using GZR_KZB.Powers;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History.Entries;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
+
+namespace GZR_KZB.Cards;
+
+public abstract partial class OpeningCard
+{
+    private async Task PlayPaths(PlayerChoiceContext ctx, CardPlay play)
+    {
+        var body = Owner.Creature;
+        var hand = PileType.Hand.GetPile(Owner).Cards;
+        switch (this)
+        {
+            case StartBeam:
+                // Shining multiplies powered Light attacks and consumes itself after play.
+                await Strike(ctx, play, HasStatus<ShanYaoPower>() ? 1 : 0);
+                break;
+            case StartPrism:
+                var shining = HasStatus<ShanYaoPower>();
+                await Guard(play);
+                if (shining) await DrawOne(ctx);
+                break;
+
+            case StartRivet:
+                await Strike(ctx, play, body.Block >= 5 ? 2 : 0);
+                break;
+            case StartAssay:
+                if (play.Target is { Block: > 0 } armored)
+                    await CreatureCmd.LoseBlock(ctx, armored, Math.Min(3, armored.Block), body);
+                await Strike(ctx, play);
+                break;
+            case StartLining:
+                await Guard(play);
+                break;
+
+            case StartBranch:
+                await Strike(ctx, play, OtherInHandPath(GuZhenRenTags.MuDao) ? 1 : 0);
+                break;
+            case StartRoot:
+            case StartSprout:
+                var spring = this is StartSprout && HasStatus<HuiChunPower>();
+                await Guard(play);
+                await GiveSelf<BlockNextTurnPower>(ctx, 2);
+                if (spring) await DrawOne(ctx);
+                break;
+            case StartBud:
+                await Guard(play);
+                await GiveSelf<DrawCardsNextTurnPower>(ctx, 1);
+                break;
+
+            case StartRammer:
+                var retained = _retainedTurnPath > 0 && _retainedTurnPath == Owner.PlayerCombatState?.TurnNumber;
+                await Strike(ctx, play, retained ? 3 : 0);
+                break;
+            case StartRock:
+                await Strike(ctx, play, HasStatus<JiTuPower>() ? 1 : 0);
+                break;
+            case StartBank:
+            case StartPit:
+                await Guard(play);
+                if (this is StartPit || !HasStatus<JiTuPower>()) await GiveSelf<JiTuPower>(ctx, 2);
+                break;
+
+            case StartGust:
+                var drew = CombatManager.Instance.History.Entries.OfType<CardDrawnEntry>()
+                    .Any(e => e.Actor == body && !e.FromHandDraw && e.HappenedThisTurn(CombatState));
+                await Strike(ctx, play, drew ? 1 : 0);
+                break;
+            case StartForest:
+                await Guard(play);
+                await DrawOne(ctx);
+                break;
+            case StartTailwind:
+                await DrawOne(ctx);
+                await Guard(play);
+                break;
+
+            case StartToss:
+                await Strike(ctx, play, OtherInHandPath(GuZhenRenTags.GuDao) ? 1 : 0);
+                break;
+            case StartSpike:
+                await Strike(ctx, play, HasStatus<ThornsPower>() ? 2 : 0);
+                break;
+            case StartRibs:
+                await Guard(play);
+                await GiveSelf<StartRibsPower>(ctx, 1);
+                break;
+            case StartBamboo:
+                await RetrievePath(ctx, c => c.Rarity == CardRarity.Basic &&
+                    GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.GuDao));
+                if (IsUpgraded) await Guard(play);
+                break;
+
+            case StartCarve:
+                var bitter = hand.Any(c => c is ChiKu or ChiKui);
+                await Strike(ctx, play);
+                if (bitter) await FixedBlock(play, 2);
+                break;
+            case StartChew:
+                await Guard(play, OtherInHandPath(GuZhenRenTags.ShiDao) ? 2 : 0);
+                break;
+            case StartBrew:
+                await GiveSelf<VigorPower>(ctx, DynamicVars["Vigor"].IntValue);
+                break;
+
+            case StartPurse:
+                await StealBlock(ctx, play);
+                await Strike(ctx, play);
+                break;
+            case StartExploit:
+                await Strike(ctx, play, ExposedPath(play.Target!) ? 2 : 0);
+                break;
+            case StartHide:
+                await Guard(play, CombatState!.Enemies.Any(ExposedPath) ? 2 : 0);
+                break;
+            case StartDust:
+                await Inflict<WeakPower>(ctx, play, 1);
+                if (IsUpgraded) await Guard(play);
+                break;
+
+            case StartDrawLot:
+                await Strike(ctx, play);
+                if (play.Target is { IsAlive: true } enemy && ((OpeningRoll)this).Roll())
+                    await CreatureCmd.Damage(ctx, enemy, 4, ValueProp.Unpowered, this, play);
+                break;
+            case StartTakeLot:
+                await Strike(ctx, play);
+                await DrawOne(ctx);
+                break;
+            case StartSmallBet:
+                await Guard(play);
+                if (((OpeningRoll)this).Roll()) await FixedBlock(play, 4);
+                break;
+            case StartFortune:
+                await Guard(play);
+                if (!PileType.Draw.GetPile(Owner).IsEmpty && !HasStatus<StartFortunePower>())
+                    await GiveSelf<StartFortunePower>(ctx, 1);
+                if (body.GetPower<StartFortunePower>()?.TopCardPath is { } revealed) CardCmd.Preview(revealed);
+                break;
+
+            case StartSquare:
+                await Strike(ctx, play, PairedPath<StartCircle>() ? 2 : 0);
+                break;
+            case StartCircle:
+                await Guard(play, PairedPath<StartSquare>() ? 2 : 0);
+                break;
+            case StartStraighten:
+                await RetrievePath(ctx, c => c is StartSquare or StartCircle);
+                if (IsUpgraded) await Guard(play);
+                break;
+
+            case StartHatch:
+                var spent = PileType.Exhaust.GetPile(Owner).Cards.Any(c =>
+                    GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.GuChongDao));
+                await Strike(ctx, play, spent ? 2 : 0);
+                break;
+            case StartHone:
+                await Strike(ctx, play);
+                break;
+            case StartCocoon:
+                await Guard(play, hand.Any(c => c != this && c.IsUpgraded) ? 2 : 0);
+                break;
+            case StartRelic:
+                await Guard(play);
+                var attack = hand.FirstOrDefault(c => c.Rarity == CardRarity.Basic && c.Type == CardType.Attack && c.IsUpgradable);
+                if (attack != null) CardCmd.Upgrade(attack);
+                break;
+            default:
+                throw new InvalidOperationException($"Unknown path opening card: {Id}");
+        }
+    }
+
+    private bool OtherInHandPath(CardTag tag) => PileType.Hand.GetPile(Owner).Cards
+        .Any(c => c != this && GuZhenRenTagRules.HasEffectiveTag(c, tag));
+
+    private static bool ExposedPath(Creature enemy) => enemy.IsAlive &&
+        (enemy.GetPower<WeakPower>() is { Amount: > 0 } || enemy.GetPower<VulnerablePower>() is { Amount: > 0 });
+
+    private bool PairedPath<T>() where T : OpeningCard =>
+        CardPile.GetCards(Owner, PileType.Hand, PileType.Discard).Any(c => c is T);
+
+    private async Task RetrievePath(PlayerChoiceContext ctx, Func<CardModel, bool> matches)
+    {
+        var card = PileType.Discard.GetPile(Owner).Cards.LastOrDefault(matches);
+        if (card != null) await CardPileCmd.Add(card, PileType.Hand);
+        else await DrawOne(ctx);
+    }
+
+    private int _retainedTurnPath;
+
+    // Powers run before cards in this hook: BlockNextTurnPower may have paid out already.
+    // Subtract this turn's actual grants once, not when playing Rammer (old Block may be gone by then).
+    public override Task AfterBlockCleared(Creature creature)
+    {
+        if (this is StartRammer && creature == Owner.Creature && Owner.PlayerCombatState is { TurnNumber: > 1 } turn)
+        {
+            var newBlock = CombatManager.Instance.History.Entries.OfType<BlockGainedEntry>()
+                .Where(e => e.Receiver == creature && e.HappenedThisTurn(CombatState)).Sum(e => e.Amount);
+            _retainedTurnPath = creature.Block > newBlock ? turn.TurnNumber : 0;
+        }
+        return base.AfterBlockCleared(creature);
+    }
+}

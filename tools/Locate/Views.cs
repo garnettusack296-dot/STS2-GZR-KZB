@@ -128,6 +128,8 @@ internal sealed class Views(Catalog db, Index index)
 
     static string Filter(Item test, Link link) => (test.Code.Name, link.Member) switch
     {
+        ("OpeningDeckCheck", _) => "-Feature opening", ("OpeningPlayCheck", _) => "-Feature openplay",
+        ("OpeningRoadCheck", _) => "-Feature openroad",
         ("RefinementCheck" or "RefinePickerCheck", _) => "-Feature refinecamp",
         ("RefineVitalCheck", _) => "-Feature refine", ("RefineRoadCheck", _) => "-Feature refineroad",
         ("RefinePoolCheck", _) => "-Feature refinepool", ("RefineMovesCheck", _) => "-Feature refinemoves",

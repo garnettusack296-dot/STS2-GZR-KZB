@@ -1,4 +1,11 @@
 {
+  "GZR_KZB_POWER_OPENING_DELAY_POWER.title": "Delayed Blade",
+  "GZR_KZB_POWER_OPENING_DELAY_POWER.description": "Takes 3 delayed damage when the countdown ends.",
+  "GZR_KZB_POWER_OPENING_DELAY_POWER.smartDescription": "Takes 3 delayed damage in [blue]{Amount}[/blue] turns.",
+  "GZR_KZB_POWER_START_RIBS_POWER.title": "Rib Guard",
+  "GZR_KZB_POWER_START_RIBS_POWER.description": "Lose [blue]{Amount}[/blue] Thorns at the end of the enemy turn.",
+  "GZR_KZB_POWER_START_FORTUNE_POWER.title": "Reveal",
+  "GZR_KZB_POWER_START_FORTUNE_POWER.description": "[gold]{TopCard}[/gold] is on top of your draw pile until it leaves that position.",
   "GZR_KZB_POWER_LU_HUO_POWER.title": "Heat",
   "GZR_KZB_POWER_LU_HUO_POWER.description": "[blue]{Amount}[/blue]/3 Heat. Every 3 Heat is spent to add a [gold]Crimson Blade[/gold] to your hand if an Attack supplied the last Heat, or a [gold]Jade Robe[/gold] otherwise. Excess cards go to your discard pile. Unspent Heat lasts this combat.",
   "GZR_KZB_POWER_LU_HUO_POWER.smartDescription": "[blue]{Amount}[/blue]/3 Heat. Every 3 Heat is spent to add a [gold]Crimson Blade[/gold] to your hand if an Attack supplied the last Heat, or a [gold]Jade Robe[/gold] otherwise. Excess cards go to your discard pile. Unspent Heat lasts this combat.",
