@@ -25,16 +25,17 @@ def report(*, pilot=False, stop=None):
 
 
 def check_model():
+    expected = 'gpt-image-2.6-sunburst'
     rows = {n: {'title': n, 'sha256': 'fixture'} for n in repaint.PILOT}
     with (TemporaryDirectory() as folder, patch.object(repaint, 'OUT', Path(folder)),
           patch.object(repaint, 'plan', return_value=rows), patch.dict('os.environ', {'ZHINIU_API_KEY': 'fixture-only'}),
           patch.object(repaint, 'edit', side_effect=lambda n, *_: (repaint.SOURCE / f'{n}.png').read_bytes()) as edit):
-        assert 'gpt-image-2.5-sunburst' in report(pilot=True)
+        assert expected in report(pilot=True)
         assert edit.call_count == len(rows)
-        assert all(call.args[2] == 'gpt-image-2.5-sunburst' for call in edit.call_args_list)
+        assert all(call.args[2] == expected for call in edit.call_args_list)
         manifest = repaint.OUT / 'plan.json'
         snapshot = json.loads(manifest.read_text('utf8'))
-        assert snapshot == {'model': 'gpt-image-2.5-sunburst', 'cards': rows}
+        assert snapshot == {'model': expected, 'cards': rows}
         with patch.object(repaint, 'MODEL', 'future-model'):
             report(pilot=True, stop='旧批次')
         assert edit.call_count == len(rows)

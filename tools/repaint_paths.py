@@ -25,7 +25,7 @@ from PIL import Image, ImageOps
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / 'assets/images/cards'
 OUT = ROOT / 'obj/repaint'
-MODEL = 'gpt-image-2.5-sunburst'
+MODEL = 'gpt-image-2.6-sunburst'
 ENDPOINT = 'https://ai.apizn.com/v1/images/edits'
 PILOT = ['GuYiGu', 'ChaYunGu', 'FengHuaGu']
 STYLE = '''请对输入的原创草图进行彻底重绘，只输出一幅完整横向插画。保留蛊虫或法器的物种、标志性部位与主色，但放弃矢量图标般的几何对称、平面渐变、机械金线圆环和均匀星屑。目标是《杀戮尖塔2》卡牌插画的手绘暗奇幻气质，不复制任何现有卡图或角色。用有粗细变化的深色轮廓、夸张有趣的造型、硬朗的两三层明暗色块和少量干刷纹理；冷暖对撞，单一主光源，轮廓光只落在局部。近景主体约占画面三分之二，动态斜构图，简洁背景与主体明度拉开。让观众看清蛊虫正在施展效果的那一瞬。务必在缩至150像素宽时仍能一眼认出主体。主体关键部分避开左右各10%和底部15%。不要卡框、文字、数字、印章、UI、分镜、摄影质感、3D塑料材质或任何水印。'''

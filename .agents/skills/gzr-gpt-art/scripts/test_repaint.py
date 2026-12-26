@@ -30,7 +30,7 @@ class SkillTests(unittest.TestCase):
 
     def mock_edit(self, name, row, model, endpoint, key):
         self.assertEqual(key, 'fixture-only')
-        self.assertEqual(model, 'gpt-image-2.5-sunburst')
+        self.assertEqual(model, runner.art.MODEL)
         self.assertEqual(endpoint, 'https://ai.apizn.com/v1/images/edits')
         self.assertIn(self.scenes[name], row['prompt'])
         self.assertIn(runner.art.STYLE, row['prompt'])
@@ -42,7 +42,7 @@ class SkillTests(unittest.TestCase):
     def test_limits_and_resume(self):
         self.invoke()
         self.edit.assert_not_called()
-        self.assertEqual(json.loads((self.folder / 'plan.json').read_text('utf8'))['model'], 'gpt-image-2.5-sunburst')
+        self.assertEqual(json.loads((self.folder / 'plan.json').read_text('utf8'))['model'], 'gpt-image-2.6-sunburst')
         with self.assertRaisesRegex(SystemExit, '试绘结果'):
             self.invoke(4, True)
         self.invoke(1)
@@ -55,7 +55,7 @@ class SkillTests(unittest.TestCase):
         self.assertNotIn('fixture-only', (self.folder / 'plan.json').read_text('utf8'))
 
     def test_model_change_does_not_resend(self):
-        with patch.object(runner.art, 'MODEL', 'gpt-image-2'):
+        with patch.object(runner.art, 'MODEL', 'gpt-image-2.5-sunburst'):
             self.invoke()
         plan = self.folder / 'plan.json'
         original = plan.read_bytes()
