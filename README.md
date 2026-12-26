@@ -213,7 +213,7 @@ dotnet build GZR_KZB.csproj -c Release ^
 
 编译完成后会自动将产物部署到 `mods\GZR_KZB\` 目录。分发时保留 `GZR_KZB.dll`、`GZR_KZB.json` 和 `compat`、`localization`、`assets` 三个目录。`compat` 必须包含两套同名 DLL 与 JSON 清单；游戏原生加载器按清单加载匹配的组件，符合[工坊规则第 3 条](https://megacrit.com/sts2-mod-rules/)。不要附带本体或 RitsuLib。工坊页面的必需物品只列共同前置 RitsuLib；两个本体的链接和二选一说明放在描述里。
 
-关闭游戏后执行 `./tools/check_compat.ps1`，可在独立离线账号和临时游戏副本中检查两个加载顺序、卡池、文案、贴图及两个本体都开/都关的情况。加 `-Combat` 再跑两边的 `canon`、`feast`、`renewal`、`exhaust`、`marks`、`all`、`balance` 战斗用例。只验原效可用 `./tools/check_compat.ps1 -CombatOnly canon`，只验食木可用 `./tools/check_compat.ps1 -CombatOnly feast,renewal`。需约 4 GB 临时空间、Python 和 Pillow；不切换玩家账号的模组或存档。日志保留在 `obj/compat-*.log`。
+开发验证见[分级测试说明书](docs/测试说明书.md)。`./tools/test.ps1` 做快速检查；关闭游戏后可用 `-Feature 魂道` 定向测试，或 `-Level L3` 跑双本体完整回归。游戏测试沿用独立离线账号与临时副本，不切换玩家存档或模组。跨模块分工、交接和重试见[子代理协作手册](docs/子代理协作手册.md)。
 
 维护者打包、推送或查工坊审核，请用[统一发布工具与说明书](docs/发布说明书.md)。默认只检查，不会自动发布。
 

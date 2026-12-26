@@ -1,0 +1,69 @@
+"""纯离线核对分级场景，不启动游戏，也不执行兼容脚本。"""
+import re
+import unittest
+from pathlib import Path
+
+from .matrix import ALL_FILTERS, FEATURES, expected, select
+
+
+class MatrixTests(unittest.TestCase):
+    def test_combat_only_contract(self):
+        script = Path(__file__).resolve().parents[1] / 'check_compat.ps1'
+        match = re.search(r'\[ValidateSet\(([^)]*)\)\]\s*\[string\[\]\]\s*\$CombatOnly\b',
+                          script.read_text(encoding='utf-8-sig'), re.IGNORECASE)
+        self.assertIsNotNone(match, '未找到 -CombatOnly 的 ValidateSet')
+        self.assertCountEqual(ALL_FILTERS, re.findall(r'''['"]([^'"]+)['"]''', match[1]))
+        self.assertEqual(ALL_FILTERS, tuple(
+            'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
+            'road tempo wolves crown seal'.split()))
+        for group in ALL_FILTERS:
+            self.assertEqual(select(group), (group,))
+        for name, groups in FEATURES.items():
+            with self.subTest(name=name):
+                self.assertTrue(groups)
+                self.assertLessEqual(set(groups), set(ALL_FILTERS))
+                self.assertEqual(select(name), groups)
+
+    def test_features(self):
+        self.assertEqual(select('阎帝'), ('court', 'moves', 'arts', 'realm', 'exhaust'))
+        self.assertEqual(select('魂道'), ('soul', *select('阎帝')))
+        self.assertLessEqual({'soul', 'exhaust', 'wolves'}, set(select('奴道')))
+        self.assertEqual(select('合炼,蛊方'), ('exhaust', 'realm', 'all'))
+        self.assertLessEqual({'balance', 'comfort', 'road', 'tempo', 'wolves'}, set(select('平衡')))
+
+    def test_mixed_names_preserve_first_occurrence(self):
+        self.assertEqual(select(' 食道，木道,FEAST, 道痕，原效,canon '),
+                         ('feast', 'renewal', 'marks', 'canon'))
+        self.assertEqual(select('soul,阎帝，魂道'), select('魂道'))
+
+    def test_unknown_or_blank_is_not_silently_skipped(self):
+        for name in ('', '  ', 'wood', '未覆盖'):
+            with self.subTest(name=name), self.assertRaises(ValueError) as error:
+                select('arts，' + name)
+            self.assertIn(repr(name.strip()), str(error.exception))
+            self.assertIn('木道', str(error.exception))
+            self.assertIn('renewal', str(error.exception))
+
+    def test_l1_and_l2(self):
+        self.assertEqual(expected('L1', ALL_FILTERS), [])
+        self.assertEqual(expected('L2', ('wolves',)), ['GuZhenRen/wolves'])
+        self.assertEqual(expected('L2', select('arts,wolves,all')), [
+            'MyGuZhenRen/arts', 'MyGuZhenRen/all',
+            'GuZhenRen/arts', 'GuZhenRen/wolves', 'GuZhenRen/all',
+        ])
+        with self.assertRaises(ValueError):
+            expected('L4', ())
+
+    def test_l3_full_run(self):
+        cases = expected('L3', ())
+        self.assertEqual(expected('L3', ('wolves',)), cases)
+        self.assertEqual(len(cases), 43)
+        self.assertEqual(len(set(cases)), 43)
+        self.assertEqual(cases[:2], ['MyGuZhenRen/only', 'GuZhenRen/only'])
+        self.assertEqual(cases[2:19], [f'MyGuZhenRen/{g}' for g in ALL_FILTERS if g != 'wolves'])
+        self.assertEqual(cases[19:37], [f'GuZhenRen/{g}' for g in ALL_FILTERS])
+        self.assertEqual(cases[37:], [
+            'MyGuZhenRen/extension-first', 'MyGuZhenRen/parent-first',
+            'GuZhenRen/extension-first', 'GuZhenRen/parent-first',
+            'none/extension-first', 'both/extension-first',
+        ])

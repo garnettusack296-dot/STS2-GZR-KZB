@@ -1,0 +1,63 @@
+"""把功能名映射到 check_compat.ps1 已有的战斗组，并列出应完成的场景。"""
+
+# 旧版 -Combat 的 13 组，后接 -IncludeRoutes 的 5 组。all 只是历史综合组。
+ALL_FILTERS: tuple[str, ...] = (
+    'arts', 'court', 'moves', 'realm', 'comfort', 'soul', 'canon', 'feast',
+    'renewal', 'exhaust', 'marks', 'all', 'balance',
+    'road', 'tempo', 'wolves', 'crown', 'seal',
+)
+_PARENTS = ('MyGuZhenRen', 'GuZhenRen')
+_YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
+_RECIPES = ('exhaust', 'realm', 'all')  # 分栏和营火、阎帝实炼、材料消耗
+
+# 只列有现成断言或实战样例的组合，不代表覆盖整个流派。
+FEATURES: dict[str, tuple[str, ...]] = {
+    '魂道': ('soul', *_YAMA),
+    '阎帝': _YAMA,
+    '幽魂真传': ('realm', 'soul'),
+    '奴道': ('exhaust', 'soul', 'moves', 'comfort', 'wolves'),
+    '食道': ('feast',),
+    '木道': ('renewal',),
+    '道痕': ('marks',),
+    '合炼': _RECIPES,
+    '蛊方': _RECIPES,
+    '消耗': ('exhaust',),
+    '平衡': ('balance', 'comfort', 'road', 'tempo', 'wolves', 'soul'),
+    '原效': ('canon',),
+}
+
+
+def select(feature: str) -> tuple[str, ...]:
+    """按输入顺序展开功能或原始组名，重叠的组只跑一次。"""
+    groups = []
+    for part in feature.replace('，', ',').split(','):
+        name = part.strip().lower()
+        if name in FEATURES:
+            groups.extend(FEATURES[name])
+        elif name in ALL_FILTERS:
+            groups.append(name)
+        else:
+            raise ValueError(f'未知功能或战斗组 {part.strip()!r}。可选功能：{"、".join(FEATURES)}；'
+                             f'组名：{", ".join(ALL_FILTERS)}。多项用逗号分隔。')
+    return tuple(dict.fromkeys(groups))
+
+
+def expected(level: str, filters: tuple[str, ...]) -> list[str]:
+    """按脚本执行顺序列出场景；L3 不受局部选组影响。"""
+    level = level.upper()
+    if level == 'L1':
+        return []
+    if level not in ('L2', 'L3'):
+        raise ValueError(f'未知测试级别 {level!r}，请选择 L1、L2 或 L3。')
+    groups = ALL_FILTERS if level == 'L3' else filters
+    combat = [f'{parent}/{group}' for parent in _PARENTS for group in groups
+              if group != 'wolves' or parent == 'GuZhenRen']
+    if level == 'L2':
+        return combat
+    return [
+        'MyGuZhenRen/only', 'GuZhenRen/only',
+        *combat,
+        'MyGuZhenRen/extension-first', 'MyGuZhenRen/parent-first',
+        'GuZhenRen/extension-first', 'GuZhenRen/parent-first',
+        'none/extension-first', 'both/extension-first',
+    ]

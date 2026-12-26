@@ -3,11 +3,14 @@ param(
     [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance')][string[]]$CombatOnly,
     [string]$Game='D:\steam\steamapps\common\Slay the Spire 2',
     [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
-    [string]$Python='python'
+    [string]$Python='python',
+    [switch]$IncludeRoutes,
+    [switch]$ReportCases
 )
 # Run the real loader in a disposable game copy. Never switch Workshop mods or
 # player settings. Only the per-case logs under obj/ survive the test.
 $ErrorActionPreference='Stop'
+if ($IncludeRoutes -and (!$Combat -or $CombatOnly)) { throw '-IncludeRoutes requires -Combat without -CombatOnly.' }
 if (Get-Process SlayTheSpire2 -ErrorAction Ignore) { throw 'Close Slay the Spire 2 first.' }
 $root=(Resolve-Path "$PSScriptRoot\..").Path
 $run=[guid]::NewGuid().ToString('N').Substring(0,10)
@@ -52,6 +55,7 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     if ($Parent -in 'both','none') {
         if (!($lines -match 'Enable exactly one') -or ($lines -match '\[GZR_KZB\] (Selected |\[Content\])|Finished mod initialization.*\(GZR_KZB\.')) { throw "Unsafe parent selection: $log" }
         Write-Output "PASS: $Parent -> expansion inactive"
+        if ($ReportCases) { Write-Output "GZR_TEST_PASS|$Parent|$case|$log" }
         return
     }
     $order=($lines -match 'Finished mod initialization.*\((GZR_KZB|(?:My)?GuZhenRen)\)')
@@ -66,6 +70,8 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
             if ($LASTEXITCODE) { throw "$test failed: $log" }
         }
     }
+    # Emit a receipt only after all checks for this exact case have passed.
+    if ($ReportCases) { Write-Output "GZR_TEST_PASS|$Parent|$case|$log" }
 }
 
 Push-Location $root
@@ -96,6 +102,7 @@ try {
         try {
             Build-Expansion -WithTests
             $filters=if ($CombatOnly) { $CombatOnly } else { 'arts','court','moves','realm','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance' }
+            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal') }
             foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
                 foreach ($filter in $filters) {
                     if ($filter -eq 'wolves' -and $parent -ne 'GuZhenRen') { continue }
