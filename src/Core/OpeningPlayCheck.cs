@@ -144,7 +144,8 @@ internal static class OpeningPlayCheck
         await Reset();
         await CreatureCmd.GainBlock(enemy, 1, ValueProp.Unpowered, null);
         await Play<StartPurse>(); await Play<StartDust>(); await Play<StartExploit>();
-        Check(Damage()==16 && me.Block==1,"theft copied missing Block or missed Weak");
+        Check(Damage()==18 && me.Block==1 && state.Hand.Cards.OfType<StolenMove>().Count()==1,
+            "theft copied missing Block or failed to use the held move instead of Weak");
         await Reset();
         await Play<StartFortune>();
         Check(me.GetPower<StartFortunePower>()?.TopCardPath == state.DrawPile.Cards[0],"wrong card revealed");

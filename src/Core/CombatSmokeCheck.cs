@@ -513,6 +513,12 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "theft")
+        {
+            await TheftCheck.Run(player, combat, run);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "rule")
         {
             await RulePathCheck.Run(player, combat, run);

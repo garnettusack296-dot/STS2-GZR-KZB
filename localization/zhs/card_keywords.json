@@ -1,5 +1,7 @@
 {
   "GZR_KZB_OPENING.title": "本命开局 · 九张搭档",
+  "GZR_KZB_CANON_SNATCH.title": "窃招 · 看意图下手",
+  "GZR_KZB_CANON_SNATCH.description": "手打原牌时获得一张0费、虚无、消耗牌。普通攻击：偷一段（只剩一段则本轮减2力量），还击打4～12。无攻击但防守：借甲。其他：夺势。复制、重放不另偷。",
   "GZR_KZB_CANON_BEASTS.title": "魂兽 · 合击",
   "GZR_KZB_CANON_BEASTS.description": "只在本场战斗中听令，最多5只，不占随从位置。你的回合结束时合击所有敌人，每只贡献2点伤害，随后散去1只。",
   "GZR_KZB_CANON_YAMA.title": "阎罗子 · 号令",

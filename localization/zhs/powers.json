@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_POWER_SNATCHED_HIT_POWER.title": "截招",
+  "GZR_KZB_POWER_SNATCHED_HIT_POWER.description": "本轮每招多段攻击减少[blue]{Amount}[/blue]段，至少保留1段。附带效果不变。",
+  "GZR_KZB_POWER_SNATCHED_HIT_POWER.smartDescription": "本轮多段攻击每招少打[blue]{Amount}[/blue]段，至少保留1段。敌方回合结束时移除。",
+  "GZR_KZB_POWER_THIEF_DEN_POWER.title": "贼巢 · 销赃",
+  "GZR_KZB_POWER_THIEF_DEN_POWER.description": "每个己方回合首次手打窃招牌后，获得1点能量并抽1张牌。复制、重放不计。",
+  "GZR_KZB_POWER_THIEF_DEN_POWER.smartDescription": "每个己方回合首次手打窃招牌后，获得1点能量并抽1张牌。复制、重放不计。",
   "GZR_KZB_POWER_RULE_CHAIN_POWER.title": "连击",
   "GZR_KZB_POWER_RULE_CHAIN_POWER.description": "连续手打同名攻击，每次每段多打[blue]{Amount}[/blue]点，最多累加3次。可跨回合，换攻击才重新算。自动、复制、重放不计。",
   "GZR_KZB_POWER_RULE_CHAIN_POWER.smartDescription": "上招：[gold]{LastCard}[/gold]。再打同名攻击，每段+[blue]{Bonus}[/blue]。每次递增[blue]{Amount}[/blue]，最多3次。技能和换回合不断连，自动、复制、重放不计。",

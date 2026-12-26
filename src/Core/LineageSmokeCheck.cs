@@ -56,9 +56,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 339, vitalCount = 13;
+        const int count = 342, vitalCount = 13;
 #else
-        const int count = 343, vitalCount = 14;
+        const int count = 346, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -76,6 +76,10 @@ internal static class LineageSmokeCheck
         Require(rules.Length == 10 && rules.All(c => MainDaoResonanceSystem.IsStandardDroppableCard(c) &&
             GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.LuDao)), "wrong Rule Path pool");
         foreach (var rule in rules) CheckCard(rule, 500, 380, 1);
+        var stolen = expansion.OfType<StolenMove>().ToArray();
+        Require(stolen.Length == 3 && stolen.All(c => c.Rarity == CardRarity.Token && !c.CanBeGeneratedInCombat &&
+            !c.CanBeGeneratedByModifiers && !MainDaoResonanceSystem.IsStandardDroppableCard(c)), "stolen move leaked");
+        foreach (var move in stolen) CheckCard(move, 500, 380, 0);
         var starters = expansion.OfType<OpeningCard>().ToArray();
         Require(starters.Length == 80 && starters.All(c => c.Rarity == CardRarity.Basic &&
             !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers && !MainDaoResonanceSystem.IsStandardDroppableCard(c)),

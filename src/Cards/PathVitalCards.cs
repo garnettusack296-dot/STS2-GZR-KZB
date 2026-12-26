@@ -260,26 +260,28 @@ public sealed class DiLiGu() : PathVitalGu(1)
     }
 }
 
-// Original technique: steal a breath from an enemy whose defenses have already faltered.
+// Snapshot the enemy's move before the first hit. A stolen strike may be turned on a different enemy.
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class QieXiGu() : PathVitalGu(1, CardType.Attack)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TouDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<TouDaoDaoHenPower>(1m), new DamageVar(6m, ValueProp.Move), new EnergyVar(1)];
+        [new PowerVar<TouDaoDaoHenPower>(1m), new DamageVar(4m, ValueProp.Move), new EnergyVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
-        bool opening = play.Target.GetPower<WeakPower>() != null || play.Target.GetPower<VulnerablePower>() != null;
+        bool opening = play.Target.GetPower<WeakPower>() != null || play.Target.GetPower<VulnerablePower>() != null ||
+            play.Target.GetPowerAmount<StrengthPower>() < 0;
         await Give<TouDaoDaoHenPower>(context);
-        await Hit(context, play, 2);
+        await Theft.Snatch(context, play);
+        if (play.Target.IsAlive && Owner.Creature.IsAlive) await Hit(context, play, 2);
         if (opening) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
 
     protected override void Grow(int rank)
     {
-        SetValue("Damage", 6 + rank / 2);
+        SetValue("Damage", 4 + rank / 2);
         SetPower<TouDaoDaoHenPower>(1 + (rank - 1) / 2);
         SetValue("Energy", rank >= 7 ? 2 : 1);
     }

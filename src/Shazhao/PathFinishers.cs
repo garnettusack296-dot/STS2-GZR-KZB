@@ -47,24 +47,14 @@ public sealed class ImmortalGhostHand() : ExtensionShaZhaoCardBase(1, CardType.S
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TouDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, CanonTips.Tip("SNATCH")];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Steal", 20), new PowerVar<StrengthPower>(3)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var enemy = play.Target!;
-        var before = enemy.Block;
-        var amount = Math.Min(before, DynamicVars["Steal"].IntValue);
-        if (amount > 0)
-        {
-            await CreatureCmd.LoseBlock(context, enemy, amount, Owner.Creature);
-            var stolen = Math.Clamp(before - enemy.Block, 0, amount);
-            if (stolen > 0) await CreatureCmd.GainBlock(Owner.Creature, stolen, ValueProp.Unpowered, play);
-        }
-        if (!enemy.IsAlive) return;
-        var strength = enemy.GetPower<StrengthPower>()?.Amount ?? 0;
-        await PowerCmd.Apply<StrengthPower>(context, enemy, -DynamicVars["StrengthPower"].BaseValue, Owner.Creature, this);
-        var gain = Math.Clamp(strength - (enemy.GetPower<StrengthPower>()?.Amount ?? 0), 0, DynamicVars["StrengthPower"].IntValue);
-        if (gain > 0) await PowerCmd.Apply<StrengthPower>(context, Owner.Creature, gain, Owner.Creature, this);
+        await Theft.TakeBlock(context, play, DynamicVars["Steal"].IntValue);
+        await Theft.TakeStrength(context, play, DynamicVars[nameof(StrengthPower)].IntValue);
+        await Theft.Snatch(context, play);
     }
     protected override void OnUpgrade() => DynamicVars["StrengthPower"].UpgradeValueBy(1);
 }

@@ -45,6 +45,7 @@ def check(table,key,conditional=False):
 files = {'Cards/PathVitalCards':11,'Cards/ChiTieSheLiGu':1,'Shazhao/PathFinishers':12,
          'Relics/PathHeirlooms':12,'Recipes/PathRecipes':12,'Powers/LinkedLuckPower':1,
          'Powers/RuleLimits':2,'Powers/RuleOffense':3,
+         'Cards/StolenMoves':3,'Powers/SnatchedHitPower':1,'Powers/ThiefDenPower':1,
          'Relics/ShiDaoDiYun':1,'Powers/HuiChunPower':1,'Powers/SingleTriggerPowers':2,
          'Cards/SoulArts':9,'Cards/SoulBeasts':4,'Cards/SoulDestinies':5,'Shazhao/SoulFinishers':4,
          'Shazhao/SoulBeastMoves':3,'Recipes/SoulRecipes':7,'Relics/SoulSanctuaries':4,

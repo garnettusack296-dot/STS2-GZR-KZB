@@ -1,5 +1,7 @@
 {
   "GZR_KZB_OPENING.title": "Starting Deck · Nine Companions",
+  "GZR_KZB_CANON_SNATCH.title": "Snatch · Stolen Move",
+  "GZR_KZB_CANON_SNATCH.description": "Play the original manually for a 0-cost Ethereal move that Exhausts. Attack: take a hit (last hit: -2 Strength this round instead) and gain Riposte (4–12). Defend without attacking: Borrow Armor. Otherwise: Seize Momentum. No extra steals from copies or replays.",
   "GZR_KZB_CANON_BEASTS.title": "Soul Beasts · Pack Strike",
   "GZR_KZB_CANON_BEASTS.description": "Up to 5 this combat. Take no minion slots. At turn end the pack strikes ALL enemies for 2 damage per beast, then 1 beast disperses.",
   "GZR_KZB_CANON_YAMA.title": "Yama Children · Orders",

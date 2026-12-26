@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_POWER_SNATCHED_HIT_POWER.title": "Intercepted",
+  "GZR_KZB_POWER_SNATCHED_HIT_POWER.description": "Multi-hit attacks lose [blue]{Amount}[/blue] hit(s) this round, minimum 1. Other effects still resolve.",
+  "GZR_KZB_POWER_SNATCHED_HIT_POWER.smartDescription": "Multi-hit attacks lose [blue]{Amount}[/blue] hit(s), minimum 1. Expires at the end of the enemy turn.",
+  "GZR_KZB_POWER_THIEF_DEN_POWER.title": "Thieves' Den · Fence",
+  "GZR_KZB_POWER_THIEF_DEN_POWER.description": "Each turn, gain 1 Energy and draw 1 card after playing your first Stolen Move manually. Copies and replays do not count.",
+  "GZR_KZB_POWER_THIEF_DEN_POWER.smartDescription": "Each turn, gain 1 Energy and draw 1 card after playing your first Stolen Move manually. Copies and replays do not count.",
   "GZR_KZB_POWER_RULE_CHAIN_POWER.title": "Combo",
   "GZR_KZB_POWER_RULE_CHAIN_POWER.description": "Repeat a manual Attack by name to add [blue]{Amount}[/blue] damage per hit each time, up to 3 times. Only changing Attacks resets it. Auto-plays, copies and replays do not count.",
   "GZR_KZB_POWER_RULE_CHAIN_POWER.smartDescription": "Last: [gold]{LastCard}[/gold]. Repeat for +[blue]{Bonus}[/blue] per hit. Builds by [blue]{Amount}[/blue], up to 3 times. Skills and turn changes keep the chain. Auto-plays, copies and replays do not count.",

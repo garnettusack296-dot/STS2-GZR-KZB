@@ -27,6 +27,8 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
         get
         {
             if (this is RefiningCard or BranchGu) yield return CanonTips.Tip("HEAT");
+            if (this is DaDaoXianGu or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ZeiChao)
+                yield return CanonTips.Tip("SNATCH");
             if (this is RefinedGu) yield return CanonTips.Tip("REFINED");
             if (this is SoulCard or SoulOrder || this is RefinedGu && Tags.Contains(ExpansionDaoTags.HunDao))
                 yield return CanonTips.Tip("SOUL");
@@ -71,17 +73,8 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
     }
 
     // Match the real loss, including partial blocks; a failed theft cannot create Block.
-    protected async Task<int> StealBlock(PlayerChoiceContext context, CardPlay play)
-    {
-        var target = play.Target!;
-        var before = target.Block;
-        var cap = Math.Min(before, DynamicVars["Steal"].IntValue);
-        if (cap <= 0) return 0;
-        await CreatureCmd.LoseBlock(context, target, cap, Owner.Creature);
-        var stolen = Math.Clamp(before - target.Block, 0, cap);
-        if (stolen > 0) await CreatureCmd.GainBlock(Owner.Creature, stolen, ValueProp.Unpowered, play);
-        return stolen;
-    }
+    protected Task<int> StealBlock(PlayerChoiceContext context, CardPlay play) =>
+        Theft.TakeBlock(context, play, DynamicVars["Steal"].IntValue);
 
     protected static PowerVar<TPower> PowerVarWithTip<TPower>(decimal amount)
         where TPower : PowerModel

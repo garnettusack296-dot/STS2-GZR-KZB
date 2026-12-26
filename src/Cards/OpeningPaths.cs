@@ -112,16 +112,18 @@ public abstract partial class OpeningCard
                 break;
 
             case StartPurse:
-                await StealBlock(ctx, play);
+                var taken = await StealBlock(ctx, play);
                 await Strike(ctx, play);
+                if (taken == 0) await Theft.TakeStrength(ctx, play, 1, temporary: true);
                 break;
             case StartExploit:
-                await Strike(ctx, play, ExposedPath(play.Target!) ? 2 : 0);
+                await Strike(ctx, play, Theft.Holding(this) ? 4 : ExposedPath(play.Target!) ? 2 : 0);
                 break;
             case StartHide:
-                await Guard(play, CombatState!.Enemies.Any(ExposedPath) ? 2 : 0);
+                await Guard(play, Theft.Holding(this) ? 4 : CombatState!.Enemies.Any(ExposedPath) ? 2 : 0);
                 break;
             case StartDust:
+                await Theft.Snatch(ctx, play);
                 await Inflict<WeakPower>(ctx, play, 1);
                 if (IsUpgraded) await Guard(play);
                 break;
