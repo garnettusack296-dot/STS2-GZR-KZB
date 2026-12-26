@@ -1,0 +1,17 @@
+{
+  "name": "@local/gzr-image-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Blind comparison of five Zhiniu image routes for the GZR card project",
+  "type": "module",
+  "engines": { "dsh": "^0.3.0-rc.4" },
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": ["index.js", "cordis.patch.yml", "locale/*.json", "icon.svg", "bench.py", "scene.json"],
+  "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }
+}

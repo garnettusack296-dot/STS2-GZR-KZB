@@ -4,6 +4,8 @@
 
 原 91 张由本机脚本以 `gpt-image-2` 走智纽 **Images 编辑**，这是历史记录，不是新批次选型。DSH 能选择图片模型只说明模型名已授权；曾用 `OpenAI Responses` 的子智能体调用返回 404，切换对话模型不能证明能返回图片。以真实 `.original` 和验收图为准。智纽的型号是服务商标识，不据此断言上游实际引擎。
 
+**DSH 双渠道仅限已授权的金龙蛊盲测。** 本批五个型号已经各请求一次。对话保持原配置，`gzr_image_lab` 使用 DSH 托管的 `tupian` 图片凭据。只用 `status` 查状态和 `python -X utf8 -B tools/zhiniu-image-lab/bench.py` 离线复核 `obj/dragon-five/`；先展示盲选图，另附揭晓入口。保留原清单与 `.sent`，不清空、不重发。该工具不能直接画别的牌，也不能把 DSH 的密钥传给 Python。
+
 新请求复用 `tools/repaint_paths.py` 的 `MODEL`、`ENDPOINT`、`edit`、`image_bytes`、`save_result`、`batch_lock`。向 `ENDPOINT` 发送 POST，Bearer 认证，`multipart/form-data`：`model` 取 `MODEL`，另传 `prompt`、`response_format=b64_json`、`image`（一张 PNG）。未传 `quality` 或强制高分辨率；不要多拼一次 `/v1`。先解 `data[0].b64_json`；仅有 `url` 时用单独请求下载，禁止把认证头带到图片地址。保持 HTTPS、禁止重定向及本地地址，勿打印带签名的链接或完整返回。
 
 定方案前查 [智纽模型库](https://ai.apizn.com/pricing?search=gpt-image-2) 与 [图像接口说明](https://ai.apizn.com/docs/guides/image-api-skill)。确认支持**参考图编辑**、分组和余额；按计划请求数 × 当前分组单价估算，最终以账单为准。不要把过去的基础单价或耗时当作承诺。无参考图时先准备底稿，不要悄悄切到文生图。
