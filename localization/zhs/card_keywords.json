@@ -1,5 +1,7 @@
 {
   "GZR_KZB_OPENING.title": "本命开局 · 九张搭档",
+  "GZR_KZB_CANON_EARTH_GUARD.title": "据守",
+  "GZR_KZB_CANON_EARTH_GUARD.description": "本场战斗每个己方回合开始时，若保留了上回合的格挡，额外获得1点能量。新获得的格挡不算。据守不叠加。\n积土只提高格挡保留上限，不提供格挡。",
   "GZR_KZB_CANON_WIND.title": "风势",
   "GZR_KZB_CANON_WIND.description": "本场战斗每主动弃1张牌，获得3点固定格挡。出牌和回合末清手不算。\n每个己方回合首次洗牌时，对所有敌人造成6点伤害并获得1点能量。风势不叠加。",
   "GZR_KZB_CANON_CYCLE.title": "换气",

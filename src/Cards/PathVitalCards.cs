@@ -236,7 +236,7 @@ public sealed class QiXiangJiuChong() : PathVitalGu(0)
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class DiLiGu() : PathVitalGu(1)
+public sealed class DiLiGu() : PathVitalGu(0)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     public override bool GainsBlock => true;
@@ -250,6 +250,7 @@ public sealed class DiLiGu() : PathVitalGu(1)
         await Give<TuDaoDaoHenPower>(context);
         await Guard(play);
         await Give<JiTuPower>(context);
+        await EarthGuard.Start(context, this);
         if (planted) await PowerCmd.Apply<HuiChunPower>(context, Owner.Creature, 1, Owner.Creature, this);
     }
 

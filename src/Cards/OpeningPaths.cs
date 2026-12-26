@@ -61,12 +61,15 @@ public abstract partial class OpeningCard
                 await Strike(ctx, play, retained ? 3 : 0);
                 break;
             case StartRock:
-                await Strike(ctx, play, HasStatus<JiTuPower>() ? 1 : 0);
+                var fortified = HasStatus<JiTuPower>();
+                await Strike(ctx, play, fortified ? 1 : 0);
+                if (fortified) await GiveSelf<JiTuPower>(ctx, 2);
                 break;
             case StartBank:
             case StartPit:
-                await Guard(play);
-                if (this is StartPit || !HasStatus<JiTuPower>()) await GiveSelf<JiTuPower>(ctx, 2);
+                await Guard(play, this is StartBank && body.Block == 0 ? 3 : 0);
+                await GiveSelf<JiTuPower>(ctx, 2);
+                if (this is StartPit) await EarthGuard.Start(ctx, this);
                 break;
 
             case StartGust:
@@ -196,16 +199,11 @@ public abstract partial class OpeningCard
 
     private int _retainedTurnPath;
 
-    // Powers run before cards in this hook: BlockNextTurnPower may have paid out already.
-    // Subtract this turn's actual grants once, not when playing Rammer (old Block may be gone by then).
+    // Match Stand Firm's snapshot even if the old Block is spent before this card is played.
     public override Task AfterBlockCleared(Creature creature)
     {
         if (this is StartRammer && creature == Owner.Creature && Owner.PlayerCombatState is { TurnNumber: > 1 } turn)
-        {
-            var newBlock = CombatManager.Instance.History.Entries.OfType<BlockGainedEntry>()
-                .Where(e => e.Receiver == creature && e.HappenedThisTurn(CombatState)).Sum(e => e.Amount);
-            _retainedTurnPath = creature.Block > newBlock ? turn.TurnNumber : 0;
-        }
+            _retainedTurnPath = EarthGuard.KeptBlock(creature) ? turn.TurnNumber : 0;
         return base.AfterBlockCleared(creature);
     }
 }

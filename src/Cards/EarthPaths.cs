@@ -230,6 +230,7 @@ public sealed class ShaKengGu : ExtensionGuCardBase
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await PowerCmd.Apply<JiTuPower>(choiceContext, Owner.Creature,
             DynamicVars["JiTuPower"].BaseValue, Owner.Creature, this);
+        await EarthGuard.Start(choiceContext, this);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
@@ -242,12 +243,16 @@ public sealed class PanShiGu : ExtensionGuCardBase
     public override int Rank => 2;
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10m, ValueProp.Move), new CardsVar(1)];
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new BlockVar(10m, ValueProp.Move), PowerVarWithTip<JiTuPower>(3m), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var fortified = Owner.Creature.GetPower<JiTuPower>() is { Amount: > 0 };
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
+        await PowerCmd.Apply<JiTuPower>(choiceContext, Owner.Creature,
+            DynamicVars["JiTuPower"].BaseValue, Owner.Creature, this);
+        await EarthGuard.Start(choiceContext, this);
         if (fortified) await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
     }
 
@@ -259,9 +264,10 @@ public sealed class LingTuGu : ExtensionGuCardBase
 {
     public LingTuGu() : base(1, CardType.Power, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => IsUpgraded ? 8 : 7;
+    public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [PowerVarWithTip<TuDaoDaoHenPower>(2m), PowerVarWithTip<JiTuPower>(6m)];
+        [PowerVarWithTip<TuDaoDaoHenPower>(2m), PowerVarWithTip<JiTuPower>(6m), new BlockVar(4m, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -269,6 +275,8 @@ public sealed class LingTuGu : ExtensionGuCardBase
             DynamicVars["TuDaoDaoHenPower"].BaseValue, Owner.Creature, this);
         await PowerCmd.Apply<JiTuPower>(choiceContext, Owner.Creature,
             DynamicVars["JiTuPower"].BaseValue, Owner.Creature, this);
+        await EarthGuard.Start(choiceContext, this);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
     }
 
     protected override void OnUpgrade() => DynamicVars["TuDaoDaoHenPower"].UpgradeValueBy(1m);
@@ -277,11 +285,11 @@ public sealed class LingTuGu : ExtensionGuCardBase
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class TuBaWangGu : ExtensionGuCardBase
 {
-    public TuBaWangGu() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
+    public TuBaWangGu() : base(1, CardType.Power, CardRarity.Rare, TargetType.Self) { }
     public override int Rank => 5;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<RitualPower>(2m), new PowerVar<StrengthPower>(2m)];
+        [new PowerVar<RitualPower>(1m), new PowerVar<StrengthPower>(2m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -304,13 +312,15 @@ public sealed class ShanQiuJuKuiGu : ExtensionGuCardBase
     public override bool GainsBlock => true;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(14m, ValueProp.Move), new BlockVar(10m, ValueProp.Move)];
+        [new DamageVar(14m, ValueProp.Move), new BlockVar(10m, ValueProp.Move), PowerVarWithTip<JiTuPower>(4m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target);
         var hits = Owner.Creature.Block >= 7 ? 2 : 1;
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
+        await PowerCmd.Apply<JiTuPower>(choiceContext, Owner.Creature,
+            DynamicVars["JiTuPower"].BaseValue, Owner.Creature, this);
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
             .Targeting(cardPlay.Target).WithHitCount(hits).Execute(choiceContext);
     }
@@ -331,7 +341,7 @@ public sealed class ShiQiaoGu : ExtensionGuCardBase
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(8m, ValueProp.Move), new EnergyVar(1)];
+        [new BlockVar(8m, ValueProp.Move), new EnergyVar(1), PowerVarWithTip<JiTuPower>(4m)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -339,6 +349,8 @@ public sealed class ShiQiaoGu : ExtensionGuCardBase
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
         // 先给巅峰真元，再封住后续回能；不影响下一回合的能量重置。
         await PowerCmd.Apply<NoEnergyGainPower>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
+        await PowerCmd.Apply<JiTuPower>(choiceContext, Owner.Creature,
+            DynamicVars["JiTuPower"].BaseValue, Owner.Creature, this);
     }
 
     protected override void OnUpgrade() => DynamicVars.Energy.UpgradeValueBy(1m);

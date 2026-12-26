@@ -172,10 +172,14 @@ public sealed class GuMuQiuLong() : ExtensionShaZhaoCardBase(2, CardType.Skill, 
 public sealed class TianJiangSanShan() : ExtensionShaZhaoCardBase(2, CardType.Attack, TargetType.AnyEnemy, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(11, ValueProp.Move), PowerVarWithTip<JiTuPower>(8)];
+    public override bool GainsBlock => true;
+    protected override IEnumerable<DynamicVar> CanonicalVars =>
+        [new DamageVar(11, ValueProp.Move), PowerVarWithTip<JiTuPower>(8), new BlockVar(9, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await PowerCmd.Apply<JiTuPower>(context, Owner.Creature, DynamicVars["JiTuPower"].BaseValue, Owner.Creature, this);
+        await EarthGuard.Start(context, this);
+        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!).WithHitCount(3).Execute(context);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2);

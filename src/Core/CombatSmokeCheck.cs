@@ -491,11 +491,11 @@ internal static class CombatSmokeCheck
         return room.CombatState;
     }
 
-    private static void WindPanels()
+    private static void CheckPathPanels(CardTag path, int regularCount, PowerModel power, string label)
     {
-        var cards = ModelDb.AllCards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly && c.Tags.Contains(GuZhenRenTags.FengDao)).ToArray();
-        if (cards.Count(MainDaoResonanceSystem.IsStandardDroppableCard) != 10 || ModelDb.Power<WindFlowPower>().Icon?.GetWidth() != 88)
-            throw new InvalidOperationException("Wind pool or missing icon");
+        var cards = ModelDb.AllCards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly && c.Tags.Contains(path)).ToArray();
+        if (cards.Count(MainDaoResonanceSystem.IsStandardDroppableCard) != regularCount || power.Icon?.GetWidth() != 88)
+            throw new InvalidOperationException($"{label} pool or missing icon");
         foreach (var model in cards)
         {
             var card = model.ToMutable();
@@ -511,9 +511,11 @@ internal static class CombatSmokeCheck
                     throw new InvalidOperationException($"Wind tip: {model.Id}");
                 if (card is StartTailwind or LongJuanGu or FengHuaGu or FengDun && !Tip("CYCLE"))
                     throw new InvalidOperationException($"Cycle tip: {model.Id}");
+                if (card is DiLiGu or ShaKengGu or PanShiGu or LingTuGu or StartPit or TianJiangSanShan && !Tip("EARTH_GUARD"))
+                    throw new InvalidOperationException($"Earth Guard tip: {model.Id}");
             }
         }
-        GD.Print($"[CombatCheck] Wind: {cards.Length} panels, upgrades, cycle and wind tips, icon and reward pool passed");
+        GD.Print($"[CombatCheck] {label}: {cards.Length} panels, upgrades, tips, icon and reward pool passed");
     }
 
     private static async Task Check(string filter)
@@ -538,9 +540,17 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "earth")
+        {
+            CheckPathPanels(GuZhenRenTags.TuDao, 6, ModelDb.Power<EarthGuardPower>(), "Earth");
+            await EarthCheck.Run(player, combat, run);
+            await RefiningWaiverCheck.Run(player, run, earth: true);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "wind")
         {
-            WindPanels();
+            CheckPathPanels(GuZhenRenTags.FengDao, 10, ModelDb.Power<WindFlowPower>(), "Wind");
             await WindCheck.Run(player, combat, run);
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;

@@ -8,7 +8,7 @@ ALL_FILTERS: tuple[str, ...] = (
     'renewal', 'exhaust', 'marks', 'all', 'balance',
     'road', 'tempo', 'wolves', 'crown', 'seal',
     'soului', 'act4', 'future', 'voice', 'time', 'duke', 'party', 'slaves',
-    *_REFINEMENT, 'opening', 'openplay', 'openroad', 'rule', 'theft', 'wind',
+    *_REFINEMENT, 'opening', 'openplay', 'openroad', 'rule', 'theft', 'wind', 'earth',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -27,6 +27,7 @@ FEATURES: dict[str, tuple[str, ...]] = {
     '飞剑': ('voice',),
     '宙道': ('time', 'future', 'exhaust'),
     '炼道': _REFINEMENT,
+    '土道': ('earth', 'openplay', 'balance', 'canon', 'exhaust', 'opening', 'openroad', 'refine', 'refinepool', 'refinepaths', 'wind'),
     '风道': ('wind', 'balance', 'marks', 'openplay', 'opening', 'openroad', 'exhaust', 'refinepaths', 'refinepool'),
     '律道': ('rule', 'canon', 'balance', 'opening', 'openplay', 'openroad', 'exhaust'),
     '偷道': ('theft', 'rule', 'openplay', 'balance', 'canon', 'exhaust', 'opening', 'openroad', 'refinepool', 'refinepaths'),

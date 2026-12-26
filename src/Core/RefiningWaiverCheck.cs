@@ -14,7 +14,7 @@ namespace GZR_KZB.Core;
 
 internal static class RefiningWaiverCheck
 {
-    internal static async Task Run(Player player, RunState run)
+    internal static async Task Run(Player player, RunState run, bool earth = false)
     {
         var aperture = ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable();
         player.AddRelicInternal(aperture, silent: true);
@@ -40,13 +40,23 @@ internal static class RefiningWaiverCheck
                 await card.OnPlayWrapper(context, target, false, paid, skipCardPileVisuals: true).WaitAsync(TimeSpan.FromSeconds(4));
             }
 
-            // Both zero-cost cards are below the aperture's rank. Add each Moonlight only
+            // All zero-cost fixtures are below the aperture's rank. Add each Moonlight only
             // after the previous play so neither an upgrade nor a cached preview can help.
-            await Play(combat.CreateCard<ShengLianGu>(player), 0, 0);
-            await Play(combat.CreateCard<WenLuGu>(player), 0, 0);
+            if (earth)
+            {
+                await Play(combat.CreateCard<DiLiGu>(player), 0, 0);
+                await Play(combat.CreateCard<ShaKengGu>(player), 0, 0);
+                await Play(combat.CreateCard<StartPit>(player), 0, 0);
+            }
+            else
+            {
+                await Play(combat.CreateCard<ShengLianGu>(player), 0, 0);
+                await Play(combat.CreateCard<WenLuGu>(player), 0, 0);
+            }
             await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 0);
             await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 1);
-            GD.Print("[CombatCheck] Refining waiver: rank 2, Vital + Warm Furnace + two Moonlights paid 0/0/0/1");
+            GD.Print(earth ? "[CombatCheck] Earth waiver: rank 2, Vital + Pit + Shallow Pit + two Moonlights paid 0/0/0/0/1"
+                : "[CombatCheck] Refining waiver: rank 2, Vital + Warm Furnace + two Moonlights paid 0/0/0/1");
         }
         finally { player.RemoveRelicInternal(aperture, silent: true); }
     }
