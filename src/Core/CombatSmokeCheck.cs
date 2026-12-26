@@ -471,6 +471,7 @@ internal static class CombatSmokeCheck
 
     private static async Task Check(string filter)
     {
+        if (filter == "act4") { await ActFourCheck.Run(); return; }
         GD.Print("[CombatCheck] player");
         var player = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1);
         MegaCrit.Sts2.Core.Context.LocalContext.NetId = player.NetId;
@@ -481,6 +482,9 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "soului") { await SoulSelectionCheck.Run(player, combat); return; }
+        if (filter == "future") { await FutureCampCheck.Run(player, combat, run); return; }
+        if (filter == "voice") { await RankVoiceCheck.Run(player, combat, run); return; }
         if (filter is "crown" or "seal")
         {
             await new ComfortSmokeCheck(player, combat).Capstone(run, filter == "crown");

@@ -1,4 +1,8 @@
+using System.Reflection;
 using GZR_KZB.Relics;
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Entities.RestSite;
@@ -6,6 +10,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Saves.Runs;
+using STS2RitsuLib.Interactions.RightClick;
 
 namespace GZR_KZB.Recipes;
 
@@ -20,8 +25,15 @@ public sealed record ExtensionRecipeIngredient(
 /// Base class for all GZR_KZB ShaZhao recipe relics.
 /// Works seamlessly with ExtensionRecipeCraftSystem at campfires and ExtensionRecipeDropPatch in combat rewards.
 /// </summary>
-public abstract class ExtensionRecipeRelicBase : ExtensionRelicBase
+public abstract class ExtensionRecipeRelicBase : ExtensionRelicBase, IModRightClickableRelic
 {
+    // Never maintain a parallel charge: this also checks expiration and return-in-progress.
+    private static readonly Func<Parent.Relics.WeiLaiShenRelic, bool>? TryBorrow =
+        typeof(Parent.Relics.WeiLaiShenRelic).GetMethod("TryUseRecipeBorrow",
+            BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public, Type.EmptyTypes)
+            is { ReturnType: var result } method && result == typeof(bool)
+                ? method.CreateDelegate<Func<Parent.Relics.WeiLaiShenRelic, bool>>() : null;
+
     private bool _isCrafted;
 
     public override RelicRarity Rarity => RelicRarity.Event;
@@ -51,6 +63,30 @@ public abstract class ExtensionRecipeRelicBase : ExtensionRelicBase
             Status = value ? RelicStatus.Disabled : RelicStatus.Normal;
         }
     }
+
+    private Parent.Relics.WeiLaiShenRelic? BorrowSource(Player player) =>
+        TryBorrow != null && !IsCrafted && CombatManager.Instance.IsInProgress &&
+        player.Relics.Contains(this) && Owner == player ? player.GetRelic<Parent.Relics.WeiLaiShenRelic>() : null;
+
+    public bool CanHandleRightClickLocal(ModRightClickContext context) =>
+        context.Model == this && BorrowSource(context.Player) != null;
+
+    public async Task OnRightClick(ModRightClickExecutionContext context)
+    {
+        // RitsuLib already queued and synchronized this exact relic for each peer.
+        // The parent's second message would look up only its own AbstractRecipeRelic.
+        var player = context.Player;
+        if (context.Model != this || BorrowSource(player) is not { } future ||
+            player.Creature.CombatState is not { } combat || TryBorrow?.Invoke(future) != true) return;
+
+        Flash();
+        await CardPileCmd.AddGeneratedCardToCombat(combat.CreateCard(RewardCard, player), PileType.Hand, player);
+    }
+
+#if MY_GUZHENREN
+    public override bool ShouldDisableRemainingRestSiteOptions(Player player) =>
+        player != Owner || IsCrafted || !KaiCampfireBridge.KeepCrafting(player);
+#endif
 
     public override bool TryModifyRestSiteOptions(Player player, ICollection<RestSiteOption> options)
     {

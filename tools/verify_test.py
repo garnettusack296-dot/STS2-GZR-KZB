@@ -140,7 +140,7 @@ class TestDriver(unittest.TestCase):
         for _ in range(2):
             self.step.reset_mock()
             self.assertEqual(runner.main(['--level', 'L3']), 0)
-            self.assertEqual(len(evidence.latest(self.store)[1]['passed']), 43)
+            self.assertEqual(len(evidence.latest(self.store)[1]['passed']), len(runner.matrix.expected('L3', ())))
             self.assertEqual(sum(c.args[1] == 'compat' for c in self.step.call_args_list), 1)
             self.assertIn('IncludeRoutes', self.step.call_args.args[2][-1])
 

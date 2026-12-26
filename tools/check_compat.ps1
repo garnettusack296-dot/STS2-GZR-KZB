@@ -1,6 +1,6 @@
 param(
     [switch]$Combat,
-    [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance')][string[]]$CombatOnly,
+    [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance','soului','act4','future','voice')][string[]]$CombatOnly,
     [string]$Game='D:\steam\steamapps\common\Slay the Spire 2',
     [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
     [string]$Python='python',
@@ -102,7 +102,7 @@ try {
         try {
             Build-Expansion -WithTests
             $filters=if ($CombatOnly) { $CombatOnly } else { 'arts','court','moves','realm','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance' }
-            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal') }
+            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal','soului','act4','future','voice') }
             foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
                 foreach ($filter in $filters) {
                     if ($filter -eq 'wolves' -and $parent -ne 'GuZhenRen') { continue }

@@ -1,8 +1,11 @@
 #if MY_GUZHENREN
+using System.Reflection;
 using System.Reflection.Emit;
 using GZR_KZB.Core;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
+using MegaCrit.Sts2.Core.Runs;
 using ParentOption = MyGuZhenRen.RestSite.AssembleShaZhaoRestSiteOption;
 
 namespace GZR_KZB.Recipes;
@@ -11,26 +14,70 @@ namespace GZR_KZB.Recipes;
 // button alongside theirs, without granting another rest or changing sync.
 internal static class KaiCampfireBridge
 {
+    private static Action<Player>? _setPruneActive;
+
+    internal static bool KeepCrafting(Player player) => _setPruneActive != null &&
+        RunManager.Instance.RestSiteSynchronizer.GetOptionsForPlayer(player)
+            .OfType<AssembleExtensionShaZhaoRestSiteOption>().Any();
+
     internal static void Initialize()
     {
         var type = ParentMod.FindType("Patches.RestSiteOptionPrunePatch");
-        if (type == null) return;
+        var sync = ParentMod.FindType("Patches.RestSiteChoiceSyncPatch");
+        if (type == null || sync == null) return;
         var harmony = new Harmony(Entry.ModId + ".Campfire");
         try
         {
             var prune = AccessTools.DeclaredMethod(type, "Postfix");
-            if (prune == null || PatchProcessor.GetOriginalInstructions(prune).Count(IsOptionCheck) != 1)
+            var guard = type.GetNestedTypes(BindingFlags.NonPublic).SelectMany(AccessTools.GetDeclaredMethods)
+                .SingleOrDefault(m => m.Name.StartsWith("<Postfix>", StringComparison.Ordinal) &&
+                    m.ReturnType == typeof(bool) && PatchProcessor.GetOriginalInstructions(m).Count(IsOptionCheck) == 1);
+            var chosen = AccessTools.DeclaredMethod(sync, "OnAfterPlayerOptionChosen");
+            var activate = AccessTools.DeclaredMethod(type, "SetPruneActive", [typeof(Player)]);
+            if (prune == null || guard == null || chosen == null || activate == null ||
+                PatchProcessor.GetOriginalInstructions(prune).Count(IsOptionCheck) != 1 ||
+                PatchProcessor.GetOriginalInstructions(chosen).Count(IsRecipeQuery) != 1)
             {
                 Entry.Logger.Warn("Campfire filter changed; keeping the parent rules.");
                 return;
             }
-            harmony.Patch(prune, transpiler: new HarmonyMethod(typeof(KaiCampfireBridge), nameof(IncludeExpansion)));
+            // Both the initial Any(button) and the removal loop must recognize an extension-only camp.
+            var include = new HarmonyMethod(typeof(KaiCampfireBridge), nameof(IncludeExpansion));
+            harmony.Patch(prune, transpiler: include);
+            harmony.Patch(guard, transpiler: include);
+            harmony.Patch(chosen, transpiler: new HarmonyMethod(typeof(KaiCampfireBridge), nameof(IncludeOnChoice)));
+            _setPruneActive = activate.CreateDelegate<Action<Player>>();
         }
         catch (Exception ex)
         {
             harmony.UnpatchAll(harmony.Id);
             Entry.Logger.Warn($"Campfire integration unavailable: {ex.Message}");
         }
+    }
+
+    private static bool IsRecipeQuery(CodeInstruction code) => code.opcode == OpCodes.Call &&
+        code.operand is MethodInfo { Name: "GetAvailableRecipes" } query &&
+        query.DeclaringType == ParentMod.FindType("Systems.ShaZhaoRecipeSystem") &&
+        query.GetParameters() is [{ ParameterType: var player }] && player == typeof(Player);
+
+    private static IEnumerable<CodeInstruction> IncludeOnChoice(IEnumerable<CodeInstruction> instructions)
+    {
+        foreach (var code in instructions)
+        {
+            // This point is reached only after Kai's success, smith-bonus, tent, action and local-owner checks.
+            if (IsRecipeQuery(code))
+            {
+                yield return new CodeInstruction(OpCodes.Dup).MoveLabelsFrom(code);
+                yield return CodeInstruction.Call(typeof(KaiCampfireBridge), nameof(CheckExpansion));
+            }
+            yield return code;
+        }
+    }
+
+    private static void CheckExpansion(Player player)
+    {
+        if (ExtensionRecipeCraftSystem.GetAvailableRecipes(player).Any() && KeepCrafting(player))
+            _setPruneActive!(player);
     }
 
     private static bool IsOptionCheck(CodeInstruction code) =>

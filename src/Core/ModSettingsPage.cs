@@ -14,6 +14,7 @@ public sealed class GzrKzbSettings
     public bool FilterHeirlooms { get; set; } = true;
     public bool EnableMainDaoCardResonance { get; set; } = true;
     public bool EnableMainDaoRecipePriority { get; set; } = true;
+    public bool EnableRankNineVoice { get; set; } = true;
 }
 
 /// <summary>
@@ -112,6 +113,19 @@ public static class ModSettingsPage
         Entry.ModId, DataKey, SaveScope.Global, () => FilterHeirlooms,
         value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.FilterHeirlooms = value; }), Save);
 
+    internal static bool EnableRankNineVoice
+    {
+        get
+        {
+            try { return ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>(DataKey).EnableRankNineVoice; }
+            catch (InvalidOperationException) { return true; }
+        }
+    }
+
+    private static readonly ModSettingsCallbackValueBinding<bool> RankNineVoiceBinding = new(
+        Entry.ModId, DataKey, SaveScope.Global, () => EnableRankNineVoice,
+        value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.EnableRankNineVoice = value; }), Save);
+
     private static bool IsChinese =>
         string.Equals(LocManager.Instance?.Language, "zhs", StringComparison.Ordinal);
 
@@ -165,6 +179,16 @@ public static class ModSettingsPage
                             ModSettingsText.Dynamic(() => IsChinese
                                 ? "选定本命蛊后，常规掉落和商店只从共鸣流派、本命蛊或牌组中非初始牌涉及的流派挑选新版专属遗物。其他遗物不受影响。"
                                 : "After choosing a Vital Gu, allow new path relics in normal rewards and shops only for your selected path, Vital Gu or non-Basic deck paths."));
+                })
+                .AddSection("voice", section =>
+                {
+                    section.WithTitle(ModSettingsText.Dynamic(() => IsChinese ? "语音" : "Voice"))
+                        .AddToggle("enable_rank_nine_voice",
+                            ModSettingsText.Dynamic(() => IsChinese ? "九转自动念诗" : "Recite the poem at Rank 9"),
+                            RankNineVoiceBinding,
+                            ModSettingsText.Dynamic(() => IsChinese
+                                ? "关闭后，升至九转时本机不再自动念诗。其他语音和音效不变。"
+                                : "Turn off to skip the poem when you reach Rank 9 on this device. Other voices and sounds are unchanged."));
                 });
         });
     }

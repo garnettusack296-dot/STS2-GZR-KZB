@@ -1,10 +1,11 @@
 """把功能名映射到 check_compat.ps1 已有的战斗组，并列出应完成的场景。"""
 
-# 旧版 -Combat 的 13 组，后接 -IncludeRoutes 的 5 组。all 只是历史综合组。
+# 旧版 -Combat 的 13 组，后接 -IncludeRoutes 的专测。all 只是历史综合组。
 ALL_FILTERS: tuple[str, ...] = (
     'arts', 'court', 'moves', 'realm', 'comfort', 'soul', 'canon', 'feast',
     'renewal', 'exhaust', 'marks', 'all', 'balance',
     'road', 'tempo', 'wolves', 'crown', 'seal',
+    'soului', 'act4', 'future', 'voice',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -12,9 +13,14 @@ _RECIPES = ('exhaust', 'realm', 'all')  # 分栏和营火、阎帝实炼、材�
 
 # 只列有现成断言或实战样例的组合，不代表覆盖整个流派。
 FEATURES: dict[str, tuple[str, ...]] = {
-    '魂道': ('soul', *_YAMA),
+    '魂道': ('soul', *_YAMA, 'soului'),
     '阎帝': _YAMA,
-    '幽魂真传': ('realm', 'soul'),
+    '幽魂真传': ('realm', 'soul', 'soului'),
+    '天庭': ('act4',),
+    '未来身': ('future',),
+    '篝火': ('future', 'exhaust'),
+    '九转': ('voice',),
+    '飞剑': ('voice',),
     '奴道': ('exhaust', 'soul', 'moves', 'comfort', 'wolves'),
     '食道': ('feast',),
     '木道': ('renewal',),

@@ -102,9 +102,25 @@ public sealed class SoulLedger : ExtensionRelicBase
 
     private async Task<CardModel?> Choose(PlayerChoiceContext context, IReadOnlyList<CardModel> cards, string prompt)
     {
-        var prefs = new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SOUL_" + prompt), 1)
-            { RequireManualConfirmation = true, Cancelable = false };
-        return (await CardSelectCmd.FromSimpleGrid(context, cards, Owner, prefs)).FirstOrDefault();
+        if (Owner.Creature.CombatState is not { } combat || cards.Count == 0) return null;
+        // Confirming nothing leaves this milestone pending until the next turn.
+        var prefs = new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SOUL_" + prompt), 0, 1)
+            { RequireManualConfirmation = true, Cancelable = true };
+        // The in-combat grid binds its pile widgets to the first card's owner.
+        // Canonical recipe/destiny models have no owner. Keep the synchronized
+        // ordering, and never put the temporary display cards in any pile.
+        var previews = new List<CardModel>(cards.Count);
+        try
+        {
+            foreach (var card in cards) previews.Add(combat.CreateCard(card, Owner));
+            var picked = (await CardSelectCmd.FromSimpleGrid(context, previews, Owner, prefs)).FirstOrDefault();
+            var index = picked == null ? -1 : previews.IndexOf(picked);
+            return index < 0 ? null : cards[index];
+        }
+        finally
+        {
+            foreach (var card in previews) combat.RemoveCard(card);
+        }
     }
 
     private async Task GrantForm(PlayerChoiceContext context)

@@ -15,7 +15,7 @@ class MatrixTests(unittest.TestCase):
         self.assertCountEqual(ALL_FILTERS, re.findall(r'''['"]([^'"]+)['"]''', match[1]))
         self.assertEqual(ALL_FILTERS, tuple(
             'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
-            'road tempo wolves crown seal'.split()))
+            'road tempo wolves crown seal soului act4 future voice'.split()))
         for group in ALL_FILTERS:
             self.assertEqual(select(group), (group,))
         for name, groups in FEATURES.items():
@@ -26,7 +26,7 @@ class MatrixTests(unittest.TestCase):
 
     def test_features(self):
         self.assertEqual(select('阎帝'), ('court', 'moves', 'arts', 'realm', 'exhaust'))
-        self.assertEqual(select('魂道'), ('soul', *select('阎帝')))
+        self.assertEqual(select('魂道'), ('soul', *select('阎帝'), 'soului'))
         self.assertLessEqual({'soul', 'exhaust', 'wolves'}, set(select('奴道')))
         self.assertEqual(select('合炼,蛊方'), ('exhaust', 'realm', 'all'))
         self.assertLessEqual({'balance', 'comfort', 'road', 'tempo', 'wolves'}, set(select('平衡')))
@@ -57,12 +57,13 @@ class MatrixTests(unittest.TestCase):
     def test_l3_full_run(self):
         cases = expected('L3', ())
         self.assertEqual(expected('L3', ('wolves',)), cases)
-        self.assertEqual(len(cases), 43)
-        self.assertEqual(len(set(cases)), 43)
+        self.assertEqual(len(cases), 2 * len(ALL_FILTERS) - 1 + 8)
+        self.assertEqual(len(set(cases)), len(cases))
         self.assertEqual(cases[:2], ['MyGuZhenRen/only', 'GuZhenRen/only'])
-        self.assertEqual(cases[2:19], [f'MyGuZhenRen/{g}' for g in ALL_FILTERS if g != 'wolves'])
-        self.assertEqual(cases[19:37], [f'GuZhenRen/{g}' for g in ALL_FILTERS])
-        self.assertEqual(cases[37:], [
+        split = 1 + len(ALL_FILTERS)
+        self.assertEqual(cases[2:split], [f'MyGuZhenRen/{g}' for g in ALL_FILTERS if g != 'wolves'])
+        self.assertEqual(cases[split:-6], [f'GuZhenRen/{g}' for g in ALL_FILTERS])
+        self.assertEqual(cases[-6:], [
             'MyGuZhenRen/extension-first', 'MyGuZhenRen/parent-first',
             'GuZhenRen/extension-first', 'GuZhenRen/parent-first',
             'none/extension-first', 'both/extension-first',
