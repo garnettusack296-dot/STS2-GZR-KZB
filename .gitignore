@@ -12,3 +12,6 @@ Thumbs.db
 
 # Short-lived local session handoff, not part of the distributed mod.
 /AGENTS.local.md
+
+# Local release plans, immutable packages and Steam receipts (keep across builds).
+/.release/

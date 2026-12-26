@@ -215,6 +215,8 @@ dotnet build GZR_KZB.csproj -c Release ^
 
 关闭游戏后执行 `./tools/check_compat.ps1`，可在独立离线账号和临时游戏副本中检查两个加载顺序、卡池、文案、贴图及两个本体都开/都关的情况。加 `-Combat` 再跑两边的 `canon`、`feast`、`renewal`、`exhaust`、`marks`、`all`、`balance` 战斗用例。只验原效可用 `./tools/check_compat.ps1 -CombatOnly canon`，只验食木可用 `./tools/check_compat.ps1 -CombatOnly feast,renewal`。需约 4 GB 临时空间、Python 和 Pillow；不切换玩家账号的模组或存档。日志保留在 `obj/compat-*.log`。
 
+维护者打包、推送或查工坊审核，请用[统一发布工具与说明书](docs/发布说明书.md)。默认只检查，不会自动发布。
+
 ## 开发说明与开源协议
 
 - **开发说明**：本 Mod 在设计与代码实现过程中使用了 AI 进行开发。
