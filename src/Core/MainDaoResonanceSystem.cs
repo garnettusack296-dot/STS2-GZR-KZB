@@ -135,6 +135,7 @@ public static class MainDaoResonanceSystem
         if (player.RunState.Players.Count != 1 || !ModSettingsPage.FilterHeirlooms) return;
         var paths = GetPlayerMainDaoTags(player);
         if (paths == null) return;
+        if (Ascension.Secondary(player) is { } secondary) paths.Add(secondary);
         foreach (var card in player.Deck.Cards)
             if (card is GuZhenRenCardTemplate && card.Rarity != CardRarity.Basic)
                 paths.UnionWith(card.Tags);
@@ -212,6 +213,7 @@ public static class MainDaoResonanceSystem
         }
 
         var mainDaoTags = GetPlayerMainDaoTags(player);
+        if (mainDaoTags != null && Ascension.Secondary(player) is { } secondary) mainDaoTags.Add(secondary);
         if (mainDaoTags is not { Count: > 0 })
         {
             return;
@@ -268,14 +270,14 @@ public static class MainDaoResonanceSystem
 
     // Natural drops only, in either direction. ChiJi also matches Luck; ChiLi
     // belongs to the parent. Do not remove them from the actual draw pools.
-    private static bool IsPermanentMeal(CardModel card) =>
+    internal static bool IsPermanentMeal(CardModel card) =>
         card is Cards.ChiKu or Cards.ChiKui or Cards.ChiJi or Gu.ChiLi;
 
-    private static bool CanReplace(CardCreationResult result) =>
+    internal static bool CanReplace(CardCreationResult result) =>
         !result.HasBeenModified && result.Card.CurrentUpgradeLevel <= 1 &&
         IsStandardDroppableCard(result.Card) && !IsPermanentMeal(result.Card);
 
-    private static HashSet<ModelId> OwnedImmortals(Player player) =>
+    internal static HashSet<ModelId> OwnedImmortals(Player player) =>
         player.Deck.Cards.Where(IsUniqueImmortalGu).Select(c => c.Id).ToHashSet();
 
     internal static List<CardModel> GetCandidates(Player player, IEnumerable<CardModel> options,
@@ -318,7 +320,7 @@ public static class MainDaoResonanceSystem
         return !IsUniqueImmortalGu(preview);
     }
 
-    private static void ReplaceCard(Player player, CardCreationResult result, CardModel canonicalCard)
+    internal static void ReplaceCard(Player player, CardCreationResult result, CardModel canonicalCard)
     {
         var newCard = player.RunState.CreateCard(canonicalCard, player);
         if (result.Card.IsUpgraded)
@@ -333,7 +335,8 @@ public static class MainDaoResonanceSystem
         card is Cards.RefinedGu or Cards.RefinementToken;
 
     private static bool IsCombatToken(CardModel card) =>
-        card is Cards.StolenMove or Cards.BoneVolley or Cards.ArmorBladeToken or Cards.YanDiHaoLing;
+        card is Cards.StolenMove or Cards.BoneVolley or Cards.ArmorBladeToken or Cards.YanDiHaoLing or
+            Cards.PilgrimageChoice or Cards.SpentGuMaterial;
 
     private static void ExcludeRefiningProducts(CardModel card, ref bool __result) =>
         __result |= IsRefiningProduct(card) || IsCombatToken(card) || card is Cards.ShengLianGu or Cards.OpeningCard or Cards.RetiredKillCard;
@@ -367,6 +370,9 @@ public static class MainDaoResonanceSystem
         CardCreationOptions options,
         ref IEnumerable<CardCreationResult> __result)
     {
+        // A paid lead is independent of the setting. Never immediately
+        // replace its target with a different resonance pick.
+        if (MarketRumors.FulfillCardOffer(player, options, ref __result)) return;
         if (player.RunState.Players.Count == 1 && !ModSettingsPage.EnableMainDaoCardResonance)
         {
             return;
@@ -379,11 +385,7 @@ public static class MainDaoResonanceSystem
         }
 
         var mainDaoTags = GetPlayerMainDaoTags(player);
-        if (mainDaoTags is not { Count: > 0 })
-        {
-            return;
-        }
-
+        if (mainDaoTags == null) return;
         var results = __result as List<CardCreationResult> ?? __result.ToList();
         __result = results;
         if (results.Count < 2)
@@ -391,10 +393,16 @@ public static class MainDaoResonanceSystem
             return;
         }
 
-        if (results.Any(r => MatchesMainDao(r.Card, mainDaoTags)) || !results.Exists(CanReplace))
+        // Always give the primary path first refusal. Only a roll that already
+        // has a main-path offer (or Killing, which has none) can seek a second.
+        var seekSecond = mainDaoTags.Count == 0 || results.Any(r => MatchesMainDao(r.Card, mainDaoTags));
+        if (seekSecond)
         {
-            return;
+            if (Ascension.Secondary(player) is not { } branch ||
+                results.Any(r => GuZhenRenTagRules.HasEffectiveTag(r.Card, branch))) return;
+            mainDaoTags = [branch];
         }
+        if (!results.Exists(CanReplace)) return;
 
         var existingIds = results.Select(r => r.Card.Id).ToHashSet();
         var candidates = GetCandidates(player, options.GetPossibleCards(player), mainDaoTags, existingIds);
@@ -412,6 +420,11 @@ public static class MainDaoResonanceSystem
         // Prefer an already rolled rare slot; never promote a white/blue slot
         // or overwrite a naturally offered wildcard to manufacture a material.
         IEnumerable<CardCreationResult> slots = Enumerable.Reverse(results);
+        if (seekSecond)
+        {
+            var protectedTags = Pilgrimage.Primary(player);
+            slots = slots.Where(s => s.Card is not FangWeiGu && !MatchesMainDao(s.Card, protectedTags));
+        }
         if (time || refining || food) slots = slots.Where(s => s.Card is not FangWeiGu);
         if (time) slots = slots.OrderByDescending(s => s.Card.Rarity == CardRarity.Rare);
 
@@ -419,7 +432,7 @@ public static class MainDaoResonanceSystem
         for (var pass = 0; pass < 2; pass++)
         {
             bool fallback = pass == 1;
-            if (fallback && (time || refining || food || options.RarityOdds == CardRarityOddsType.BossEncounter ||
+            if (fallback && (seekSecond || time || refining || food || options.RarityOdds == CardRarityOddsType.BossEncounter ||
                 options.Flags.HasFlag(CardCreationFlags.NoRarityModification) ||
                 options.TryGetSingleRarityInPool() != null)) return;
 
@@ -490,6 +503,7 @@ public static class MainDaoResonanceSystem
         }
 
         var mainDaoTags = GetPlayerMainDaoTags(player);
+        if (mainDaoTags != null && Ascension.Secondary(player) is { } branch) mainDaoTags.Add(branch);
         if (mainDaoTags is not { Count: > 0 })
         {
             return;

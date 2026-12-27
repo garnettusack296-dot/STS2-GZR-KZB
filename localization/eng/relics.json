@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_RELIC_ASCENSION_SEAL.title": "Beyond Mortality",
+  "GZR_KZB_RELIC_ASCENSION_SEAL.description": "At rank 6+, the first original Vital Gu, Immortal Gu or killer move you manually play each turn refunds [blue]1[/blue] Energy if you paid Energy, or draws [blue]1[/blue] otherwise.\nConsult Heaven once after ascension.{ChosenPath}",
+  "GZR_KZB_RELIC_ASCENSION_SEAL.flavor": "Heaven and earth draw close enough to hear a question.",
+  "GZR_KZB_RELIC_MARKET_LETTER.title": "Treasure Yellow Heaven Letter",
+  "GZR_KZB_RELIC_MARKET_LETTER.description": "One lead per shop. Resolve it before buying another. Leads not delivered this act are refunded.{Contract}",
+  "GZR_KZB_RELIC_MARKET_LETTER.flavor": "Goods have treasure light. Rumors must be weighed by hand.",
   "GZR_KZB_RELIC_RECIPE_JING_MIAN_DIAN_MANG.title": "Recipe: Slumbering Lightning Python",
   "GZR_KZB_RELIC_RECIPE_JING_MIAN_DIAN_MANG.description": "Refine [gold]Slumbering Lightning Python[/gold] at a Rest Site.\nCore: Stoke Flame Gu or Lightning Refinement Fragment.\nAdd a separate upgraded Refinement Path regular card (no Vital Gu, Gu Houses or killer moves).",
   "GZR_KZB_RELIC_RECIPE_JING_MIAN_DIAN_MANG.flavor": "The coils slid by without a sound. The mountain was dust.",

@@ -42,8 +42,11 @@ internal static class RefiningRestSite
 
         public static void Postfix(Player player, List<RestSiteOption> __result)
         {
-            if (_active && CanOffer(player) && !__result.Any(o => o is RefiningRestSiteOption))
+            if (!_active || !CanOffer(player)) return;
+            if (!__result.Any(o => o is RefiningRestSiteOption))
                 __result.Add(new RefiningRestSiteOption(player));
+            if (Pilgrimage.Solo(player) && !__result.Any(o => o is FurnaceRestSiteOption))
+                __result.Add(new FurnaceRestSiteOption(player));
         }
     }
 
@@ -60,7 +63,7 @@ internal static class RefiningRestSite
 
         public static void Postfix(RestSiteOption option, ref bool __result)
         {
-            if (option is RefiningRestSiteOption) __result = true;
+            if (option is RefiningRestSiteOption or FurnaceRestSiteOption) __result = true;
         }
     }
 #endif
@@ -74,4 +77,13 @@ internal sealed class RefiningRestSiteOption(Player owner) : ModRestSiteOptionTe
 
     // The synchronizer records and spends the action only when the selection succeeds.
     public override Task<bool> OnSelect() => IsEnabled ? PromotionSystem.TryRefine(Owner) : Task.FromResult(false);
+}
+
+internal sealed class FurnaceRestSiteOption(Player owner) : ModRestSiteOptionTemplate(owner)
+{
+    internal const string Id = "GZR_KZB_FURNACE";
+    public override string OptionId => Id;
+    public override RestSiteOptionAssetProfile AssetProfile => new(ModAssetPaths.RelicIcon(nameof(Relics.LianGuDing)));
+    public override bool IsEnabled => FreeFurnace.CanOffer(Owner);
+    public override Task<bool> OnSelect() => FreeFurnace.TryAtCamp(Owner);
 }

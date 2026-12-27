@@ -10,6 +10,7 @@ ALL_FILTERS: tuple[str, ...] = (
     'soului', 'act4', 'future', 'voice', 'time', 'duke', 'party', 'slaves',
     *_REFINEMENT, 'opening', 'openplay', 'openroad', 'rule', 'theft', 'wind', 'earth', 'bone', 'metal', 'luck', 'roots', 'taste', 'foodoffers',
     'light', 'lightmoves', 'retinue', 'retinuebook', 'soulgrowth', 'human', 'humanroute',
+    'ascend', 'furnace', 'opportunity', 'market', 'pace',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -17,6 +18,11 @@ _RECIPES = ('exhaust', 'realm', 'all')  # 分栏和营火、阎帝实炼、材�
 
 # 只列有现成断言或实战样例的组合，不代表覆盖整个流派。
 FEATURES: dict[str, tuple[str, ...]] = {
+    '问道': ('ascend', 'furnace', 'opportunity', 'market', 'pace', 'refineevents', 'refinecamp', 'refinepool',
+           'opening', 'exhaust', 'time', 'humanroute', 'soulgrowth', 'retinuebook', 'slaves', 'act4', 'party', 'all'),
+    '宝黄天': ('market', 'opportunity', 'exhaust'),
+    '升仙': ('ascend', 'pace', 'opportunity', 'act4'),
+    '炼蛊': ('furnace', 'refinecamp', 'refineevents', 'opportunity'),
     '人道': ('human', 'humanroute', 'openplay', 'balance', 'canon', 'exhaust', 'opening', 'openroad', 'rule', 'refine', 'refinecamp', 'refinepool', 'refinepaths', 'all'),
     '光道': ('light', 'lightmoves', 'openplay', 'balance', 'refine', 'refinecamp', 'refinepaths', 'opening', 'exhaust', 'marks', 'all', 'openroad'),
     '魂道': ('soul', *_YAMA, 'soulgrowth', 'soului', 'comfort', 'openplay', 'refinepaths', 'crown', 'seal', 'road', 'tempo'),

@@ -56,9 +56,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 360, vitalCount = 13;
+        const int count = 365, vitalCount = 13;
 #else
-        const int count = 364, vitalCount = 14;
+        const int count = 369, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -72,6 +72,13 @@ internal static class LineageSmokeCheck
             Require(!string.IsNullOrWhiteSpace(upgraded) && !upgraded.Contains('{'), "upgrade " + model.Id);
         }
         Entry.Logger.Info($"[Lineage] {expansion.Length} extension cards loaded with portraits and formatted text.");
+        var prompts = expansion.Where(c => c is PilgrimageChoice or SpentGuMaterial).ToList();
+        Require(prompts.Count == 5 && prompts.All(c => !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers &&
+            !MainDaoResonanceSystem.IsStandardDroppableCard(c) && c is not GuZhenRenCardTemplate &&
+            c.Rarity == (c is SpentGuMaterial ? CardRarity.Curse : CardRarity.Token)), "inquiry or curse in ordinary pool");
+        foreach (var item in new RelicModel[] { ModelDb.Relic<AscensionSeal>(), ModelDb.Relic<MarketLetter>() })
+            Require(!item.IsAllowedInShops && item.Icon.GetWidth() == 128 && item.IconOutline.GetWidth() == 128 &&
+                !item.DynamicDescription.GetFormattedText().Contains('{'), "pilgrimage relic " + item.Id);
         var rules = expansion.OfType<RulePathCard>().ToArray();
         Require(rules.Length == 10 && rules.All(c => MainDaoResonanceSystem.IsStandardDroppableCard(c) &&
             GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.LuDao)), "wrong Rule Path pool");

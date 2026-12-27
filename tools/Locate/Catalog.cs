@@ -19,6 +19,8 @@ internal sealed class Item(string path, Def code)
         "power" => "能力", "relic" when Path.StartsWith("src/Recipes/") => "蛊方", "relic" => "遗物",
         "card" when Path.StartsWith("src/Shazhao/") => "合炼杀招",
         "card" when Code.Base == "RetiredKillCard" => "仅旧档",
+        "card" when Code.Name == "SpentGuMaterial" => "炼蛊诅咒",
+        "card" when Code.Base == "PilgrimageChoice" => "选择预览",
         "card" when Chain.Any(d => d.Code.Base is "PathVitalGu" or "AbstractBenMingGuCard") => "本命",
         "card" when Code.Name.EndsWith("Token") || Code.Base is "SoulOrder" or "SoulDestiny" or "StolenMove"
             || First("构造")?.Contains("CardRarity.Token", StringComparison.Ordinal) == true => "衍生",
@@ -121,7 +123,8 @@ internal sealed class Catalog
             item.Tags = source?.Code.Tags.Select(t => Paths.GetValueOrDefault(t, t)).ToArray() ?? [];
             if (item.Code.Kind == "card")
             {
-                if (item.Role != "仅旧档" && (item.Tags.Length == 0 || item.Tags.Any(t => t.EndsWith("Dao")))) Gaps.Add($"标签待核 {item.Name} {item.At}");
+                if (item.Role is not ("仅旧档" or "炼蛊诅咒" or "选择预览") &&
+                    (item.Tags.Length == 0 || item.Tags.Any(t => t.EndsWith("Dao")))) Gaps.Add($"标签待核 {item.Name} {item.At}");
                 item.Review = notes.GetValueOrDefault(("review", item.Name));
                 item.Canon = notes.GetValueOrDefault(("canon", item.Name));
                 if (item.Review == null) Errors.Add($"缺逐卡校勘 {item.Name} {item.At}");

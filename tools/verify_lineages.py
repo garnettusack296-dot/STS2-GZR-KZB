@@ -60,11 +60,18 @@ refining = {'Cards/RefinementVital':3, 'Cards/RefinementBasics':12, 'Cards/Refin
             'Cards/RefinedBranchesB':7, 'Cards/RefinedBranchesC':7, 'Shazhao/RefinementMoves':6,
             'Recipes/RefinementRecipes':6, 'Powers/RefinementPowers':3}
 files.update(refining)
+files.update({'Cards/PilgrimageChoices':4, 'Cards/SpentGuMaterial':1, 'Relics/AscensionSeal':1, 'Relics/MarketLetter':1})
 for lang in ('zhs','eng'):
     for table in ('events','rest_site_ui'):
         tables[lang,table]=json.loads(load(f'localization/{lang}/{table}.json').read_text('utf-8-sig'))
 events={k for k in tables['zhs','events'] if k.startswith('GZR_KZB_EVENT_')}
-assert len(events)==66 and sum(k.endswith('.title') and '.pages.' not in k for k in events)==6
+assert events == {k for k in tables['eng','events'] if k.startswith('GZR_KZB_EVENT_')}
+assert len(events)>66 and sum(k.endswith('.title') and '.pages.' not in k for k in events)==10
+for prefix in ('GZR_KZB_MARKET_', 'GZR_KZB_INQUIRY_', 'GZR_KZB_FURNACE_', 'GZR_KZB_INHERITANCE'):
+    keys = {k for k in tables['zhs','card_selection'] if k.startswith(prefix)}
+    assert keys and keys == {k for k in tables['eng','card_selection'] if k.startswith(prefix)}
+    for k in keys: check('card_selection', k)
+for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_FURNACE.'+key)
 for key in events: check('events',key)
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_REFINE.'+key)
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_RETINUE.'+key)
@@ -104,4 +111,4 @@ for name in ('BindMarkPower','RetainerPower'):
 powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower','BindMarkPower','RetainerPower'})  # parent-specific, checked by verify_parent.py
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
-else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 6 events and 60 ingredient prompts')
+else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 10 events and 60 ingredient prompts')

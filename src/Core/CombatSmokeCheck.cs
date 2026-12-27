@@ -560,6 +560,10 @@ internal static class CombatSmokeCheck
         if (filter == "opening") { await OpeningDeckCheck.Run(); return; }
         if (filter == "openroad") { await OpeningRoadCheck.Run(); return; }
         if (filter == "foodoffers") { FoodOffersCheck.Run(); return; }
+        if (filter == "furnace") { await FurnaceCheck.Run(); return; }
+        if (filter == "opportunity") { await EncounterPathsCheck.Run(); return; }
+        if (filter == "market") { await MarketCheck.Run(); return; }
+        if (filter == "pace") { await CultivationPaceCheck.Run(); return; }
         if (filter is "refine" or "refinecamp" or "refineevents" or "refinepool" or "refinemoves" or "refinepaths" or "refineroad")
         {
             GD.Print($"[CombatCheck] {filter}");
@@ -577,6 +581,12 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "ascend")
+        {
+            await AscensionCheck.Run(player, combat, run);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter is "human" or "humanroute")
         {
             if (filter == "human")

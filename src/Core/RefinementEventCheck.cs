@@ -55,7 +55,7 @@ internal static class RefinementEventCheck
             }
             var source = run.Act.GetRoomsDebug();
             var control = other.Act.GetRoomsDebug();
-            Check(source.events.Where(e => e is not RefinementEvent).SequenceEqual(control.events) &&
+            Check(source.events.Where(e => e is not (RefinementEvent or PathEvent)).SequenceEqual(control.events) &&
                 source.normalEncounters.SequenceEqual(control.normalEncounters) && source.Boss.Id == control.Boss.Id,
                 "changed original event order or room RNG");
         }
@@ -83,8 +83,12 @@ internal static class RefinementEventCheck
             var ev = catalog[index].ToMutable();
             Check(ev.IsAllowed(run), ev.Id + " not eligible");
             await ev.BeginEvent(p, null, false);
-            Check(ev.CurrentOptions.Count == 3 && !ev.CurrentOptions[2].IsLocked && ev.Title.GetFormattedText().Length > 0 &&
-                ev.InitialDescription.GetFormattedText().Length > 0, "options / localization " + ev.Id);
+            var waste = index == 3 && p.Deck.Cards.Any(c => c is Cards.SpentGuMaterial && c.IsRemovable);
+            Check(ev.CurrentOptions.Count == (waste ? 5 : index is 0 or 3 ? 4 : 3) && !ev.CurrentOptions[^1].IsLocked &&
+                ev.CurrentOptions[^1].TextKey.EndsWith(".LEAVE") && ev.Title.GetFormattedText().Length > 0 &&
+                ev.InitialDescription.GetFormattedText().Length > 0 && ev.CurrentOptions.All(o =>
+                    o.Title.GetFormattedText().Length > 0 && o.Description.GetFormattedText().Length > 0),
+                "options / localization " + ev.Id);
             return ev;
         }
         async Task Choose(int index, int option)
@@ -101,7 +105,7 @@ internal static class RefinementEventCheck
         p.Gold = 150;
         var hp = p.Creature.CurrentHp;
         var deck = p.Deck.Cards.ToArray();
-        for (int i = 0; i < catalog.Length; i++) await Choose(i, 2);
+        for (int i = 0; i < catalog.Length; i++) await Choose(i, i is 0 or 3 ? 3 : 2);
         Check(p.Gold == 150 && p.Creature.CurrentHp == hp && deck.SequenceEqual(p.Deck.Cards), "leave changed player");
         p.Gold = 24;
         Check((await Open(1)).CurrentOptions[1].IsLocked, "insufficient gold");
@@ -128,6 +132,8 @@ internal static class RefinementEventCheck
             !RefinementEvent.CanTemper(ModelDb.Card<Cards.GuangYinGu>()) &&
             !RefinementEvent.CanTemper(ModelDb.Card<Cards.YiHouXianGu>()), "promotion, vital or immortal allowed");
         var before = p.Deck.Cards.ToArray();
+        await Choose(0, 2);
+        await Choose(3, 2);
         await Choose(4, 0);
         await Choose(5, 0);
         Check(p.Gold == 182 && p.Deck.Cards.SequenceEqual(before) && !target.IsUpgraded, "cancel charged or selected");
@@ -138,6 +144,12 @@ internal static class RefinementEventCheck
         selector.PrepareToSelect(new CardModel[] { target });
         await Choose(5, 0);
         Check(p.Gold == 122 && target.IsUpgraded && !RefinementEvent.CanTemper(target), "upgrade or price");
+        var clean = p.Deck.Cards.ToArray();
+        for (var i = 0; i < 2; ++i) p.Deck.AddInternal(run.CreateCard<Cards.SpentGuMaterial>(p), silent: true);
+        await Choose(3, 2);
+        Check(p.Deck.Cards.OfType<Cards.SpentGuMaterial>().Count() == 1 &&
+            clean.SequenceEqual(p.Deck.Cards.Where(c => c is not Cards.SpentGuMaterial)) && p.Gold == 122,
+            "slag did not clear exactly one spent material");
     }
 }
 #endif

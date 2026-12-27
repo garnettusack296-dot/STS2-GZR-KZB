@@ -90,6 +90,19 @@ public static class ModSettingsPage
     internal static CardTag? ResolvePath(string id) => id == "gu" ? GuZhenRenTags.GuChongDao
         : Paths.FirstOrDefault(p => p.Id == id).Tag?.Invoke();
 
+    // The draft and both in-run pickers must agree about this installed parent.
+    internal static IEnumerable<(string Id, CardTag Tag)> PlayablePaths()
+    {
+        foreach (var path in Paths)
+            if (path.Id != "kill" && path.Tag() is { } tag) yield return (path.Id, tag);
+    }
+
+    internal static string PathName(string id)
+    {
+        var path = Paths.FirstOrDefault(p => p.Id == id);
+        return (IsChinese ? path.Zh : path.En) ?? "";
+    }
+
     private static readonly ModSettingsCallbackValueBinding<string> PathBinding = new(
         Entry.ModId, DataKey, SaveScope.Global, SelectedPath,
         value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.ResonancePath = value; }), Save);

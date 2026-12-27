@@ -1,5 +1,6 @@
 using GZR_KZB.Assets;
 using GZR_KZB.Core;
+using GZR_KZB.Recipes;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
@@ -8,6 +9,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Events;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
@@ -34,8 +36,9 @@ internal static class RefinementEvents
         }
     }
 
-    internal static bool Eligible(IRunState run) => run.GameMode == GameMode.Standard &&
-        run.Players is [{ Character: FangYuanCharacter }];
+    internal static bool Eligible(IRunState run) => run.GameMode == GameMode.Standard && !run.IsCustomGame &&
+        run.Players is [{ Character: FangYuanCharacter }] &&
+        RunManager.Instance.NetService?.Type is null or NetGameType.Singleplayer;
 
     // Each act gets one of two independent events, not an extra map node. Keep all
     // existing events in order; RoomSet.ToSave already saves the resulting Id list.
@@ -45,12 +48,15 @@ internal static class RefinementEvents
         int act = __0.Acts.Take(3).ToList().IndexOf(__instance);
         if (act < 0) return;
         var rooms = __instance.GetRoomsDebug();
-        if (rooms.eventsVisited != 0 || rooms.events.Count == 0 || rooms.events.Any(e => e is RefinementEvent)) return;
+        if (rooms.eventsVisited != 0 || rooms.events.Count == 0 || rooms.events.Any(e => e is RefinementEvent or PathEvent)) return;
 
         var rng = new Rng(__0.Rng.Seed, $"GZR_KZB.refinement.{act}");
         var pair = Pair(act);
-        // An early, but not guaranteed, place in the queue. No UpFront or Rewards rolls.
-        rooms.events.Insert(rng.NextInt(Math.Min(8, rooms.events.Count + 1)), pair[rng.NextInt(2)]);
+        // Keep the original pair draw AND its absolute slot. All new choices use a
+        // different stream; no UpFront or Rewards rolls and no replacement of rooms.
+        var slot = rng.NextInt(Math.Min(8, rooms.events.Count + 1));
+        EncounterPaths.Insert(rooms, __0, act);
+        rooms.events.Insert(slot, pair[rng.NextInt(2)]);
     }
 
     internal static RefinementEvent[] Pair(int act) => act switch
@@ -133,6 +139,8 @@ public abstract class RefinementEvent(int act, string portrait, string fallback)
         return true;
     });
 
+    protected EventOption Furnace() => Offer("FURNACE", p => FreeFurnace.TryOpen(p), available: FreeFurnace.CanOffer);
+
     // No vital Gu, killer moves, tokens, special rewards or mortal-to-immortal
     // promotions. Preview a detached clone, then use the parent's normal upgrade path.
     internal static bool CanTemper(CardModel card)
@@ -150,7 +158,7 @@ public abstract class RefinementEvent(int act, string portrait, string fallback)
 public sealed class GzrKzbEventTwinKiln() : RefinementEvent(0, "CuiHuoGu", "XiaGu")
 {
     protected override IEnumerable<EventOption> Offers(Player player) =>
-        [Take<Cards.CuiHuoGu>("FAN"), Take<Cards.WenLuGu>("BANK")];
+        [Take<Cards.CuiHuoGu>("FAN"), Take<Cards.WenLuGu>("BANK"), Furnace()];
 }
 
 public sealed class GzrKzbEventWineJar() : RefinementEvent(0, "SiWeiJiuChong", "JiuChong")
@@ -177,8 +185,21 @@ public sealed class GzrKzbEventColdSpring() : RefinementEvent(1, "LengCuiGu", "D
 
 public sealed class GzrKzbEventSlag() : RefinementEvent(1, "RongCaiGu", "HuangJinSheLiGu")
 {
-    protected override IEnumerable<EventOption> Offers(Player player) =>
-        [Take<Cards.RongCaiGu>("MELT"), Gold("SIFT", 42)];
+    private static CardModel? Waste(Player p) => p.Deck.Cards.FirstOrDefault(c => c is Cards.SpentGuMaterial && c.IsRemovable);
+
+    protected override IEnumerable<EventOption> Offers(Player player)
+    {
+        yield return Take<Cards.RongCaiGu>("MELT");
+        yield return Gold("SIFT", 42);
+        if (Waste(player) != null)
+            yield return Offer("CLEAR", async p =>
+            {
+                if (Waste(p) is not { } card) return false;
+                await CardPileCmd.RemoveFromDeck(card, showPreview: false);
+                return !p.Deck.Cards.Contains(card);
+            }, available: p => Waste(p) != null);
+        yield return Furnace();
+    }
 }
 
 public sealed class GzrKzbEventWindMill() : RefinementEvent(2, "FengMo", "FengHuaGu")

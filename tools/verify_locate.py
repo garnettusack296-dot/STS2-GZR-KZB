@@ -65,6 +65,7 @@ def check(root):
     assert '每段伤害7' in run('balance', '贯拳') and 'openplay' in run('find', '贯拳')
     assert '合炼杀招 光道' in run('find', '七杀虹光')
     assert '仅旧档' in run('find', '杀气蛊') and '常规牌 智道' in run('find', '杀心蛊')
+    assert '炼蛊诅咒' in run('find', '废蛊材') and '选择预览' in run('find', '推演杀招')
     assert '扩展没有此标签' in run('find', '杀道') and '升炼专属 智道/炼道' in run('find', '断念刃蛊')
     assert 'PiercingHit src/Shazhao/ExtensionShaZhaoCardBase.cs:' in run('find', '春剪')
     assert 'MainDaoResonanceSystem.cs:' in run('find', '共鸣')

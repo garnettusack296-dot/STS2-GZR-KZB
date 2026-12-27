@@ -1,5 +1,8 @@
 {
   "OPTION_GZR_KZB_REFINE.name": "升炼",
+  "OPTION_GZR_KZB_FURNACE.name": "炼蛊",
+  "OPTION_GZR_KZB_FURNACE.description": "以1张常规蛊试炼指定蛊虫，可能偏炼或得到诅咒。确认前可查看概率。开炉占1次篝火行动，取消无消耗。",
+  "OPTION_GZR_KZB_FURNACE.descriptionDisabled": "没有合适的主材或可炼制的目标蛊。",
   "OPTION_GZR_KZB_RETINUE.name": "休养随从",
   "OPTION_GZR_KZB_RETINUE.description": "花费1次篝火行动。每名受伤随从恢复其生命上限的35%，向下取整，至少1点。不复活阵亡者。",
   "OPTION_GZR_KZB_RETINUE.descriptionDisabled": "没有需要休养的随从。",

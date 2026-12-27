@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_RELIC_ASCENSION_SEAL.title": "仙凡有别",
+  "GZR_KZB_RELIC_ASCENSION_SEAL.description": "六转起，每回合首次手打牌组中的本命蛊、仙蛊或杀招原牌后，付过能量就返还[blue]1[/blue]点，否则抽[blue]1[/blue]张牌。\n初次升仙后于下场战斗开局[gold]师法自然[/gold]一次。{ChosenPath}",
+  "GZR_KZB_RELIC_ASCENSION_SEAL.flavor": "天与地忽然近了，近到可以问上一问。",
+  "GZR_KZB_RELIC_MARKET_LETTER.title": "宝黄天信笺",
+  "GZR_KZB_RELIC_MARKET_LETTER.description": "每间商店限购一条消息。消息未结时不能再买。本幕未兑现的消息退回原价。{Contract}",
+  "GZR_KZB_RELIC_MARKET_LETTER.flavor": "货有宝光，消息却要自己掂量。",
   "GZR_KZB_RELIC_RECIPE_JING_MIAN_DIAN_MANG.title": "杀招-静眠电蟒",
   "GZR_KZB_RELIC_RECIPE_JING_MIAN_DIAN_MANG.description": "篝火合炼[gold]静眠电蟒[/gold]。\n主材：催火蛊或雷炼·残式。\n辅材：另一张升级的炼道常规牌（不含本命、蛊屋与杀招）。",
   "GZR_KZB_RELIC_RECIPE_JING_MIAN_DIAN_MANG.flavor": "电蟒绕山，鳞过无声，山已成粉。",

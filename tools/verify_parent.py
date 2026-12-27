@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 # Both variants receive 77 common starting cards + 3 specific to their own Enslavement system.
-CARD_COUNTS = {'GuZhenRen': 364, 'MyGuZhenRen': 360}
+CARD_COUNTS = {'GuZhenRen': 369, 'MyGuZhenRen': 365}
 
 
 def check(log, parent=None):
@@ -17,7 +17,7 @@ def check(log, parent=None):
     loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
-    cards, relics = CARD_COUNTS[parent], 68
+    cards, relics = CARD_COUNTS[parent], 70
     powers, tags = (68, 4) if original else (65, 3)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
@@ -32,6 +32,7 @@ def check(log, parent=None):
     for name in ('HunGu', 'DanShiGu', 'MuJiGu', 'GuiJiaoGu', 'JingHunGu', 'HunXiaoGu', 'LangHunGu', 'MuMeiGu',
                  'ShengLianGu', 'ChiRenToken', 'YuYiToken', 'YiShuGu', 'JiaFaGu', 'PinChang', 'YanDiHaoLing',
                  'DaXiaGu', 'ShuShengGu', 'QingShang', 'FuShangXianGu', 'RenZhongHaoJie', 'ZhongWangSuoGui', 'LiangBaiJuShang',
+                 'SpentGuMaterial', 'InquiryStudy', 'InquiryBranch', 'InquiryFormula', 'FurnaceTrial',
                  'DaoGuangGu', 'FenGuang', 'HuiGuang', 'HongDun', 'BaiHongLueYing', 'WanXiangLiuGuang',
                  'StolenStrike', 'StolenGuard', 'StolenEdge', 'BoneVolley', 'ArmorBladeToken'):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
