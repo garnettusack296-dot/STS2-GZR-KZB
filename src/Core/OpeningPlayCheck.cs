@@ -140,7 +140,10 @@ internal static class OpeningPlayCheck
         Check(Damage()==19 && me.Block==11 && hone.IsUpgraded,"exhaust upgrade line");
         await Reset();
         await Play<StartBrew>(); await Play<StartCarve>();
-        Check(Damage()==9,"vigor");
+        Check(Damage()==9 && me.Block==2,"Carve must read Vigor before attacking and grant Block once");
+        await Reset();
+        await Play<StartCarve>();
+        Check(Damage()==7 && me.Block==0,"unseasoned Carve");
         await Reset();
         await CreatureCmd.GainBlock(enemy, 1, ValueProp.Unpowered, null);
         await Play<StartPurse>(); await Play<StartDust>(); await Play<StartExploit>();

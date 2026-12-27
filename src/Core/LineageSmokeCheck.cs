@@ -56,9 +56,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 345, vitalCount = 13;
+        const int count = 346, vitalCount = 13;
 #else
-        const int count = 349, vitalCount = 14;
+        const int count = 350, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -234,6 +234,9 @@ internal static class LineageSmokeCheck
         }
         Require(ModelDb.Power<LinkedLuckPower>().Icon != null, "Linked Luck icon");
         Require(ModelDb.Power<HuiChunPower>().Icon != null, "Renewal icon");
+        Require(ModelDb.Power<AftertastePower>().Icon != null && ModelDb.Card<PinChang>().Rarity == CardRarity.Common &&
+            expansion.Where(c => c is ChiKu or ChiKui or ChiJi).All(c => c.Rarity == CardRarity.Rare &&
+            !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers), "Food rarity and Aftertaste");
         Require(ModelDb.Power<RootNetworkPower>().Icon != null && ModelDb.Power<WoodSpiritPower>().Icon != null &&
             ModelDb.Card<MuMeiGu>().Rank == 3 && MainDaoResonanceSystem.IsStandardDroppableCard(ModelDb.Card<MuMeiGu>()), "Wood Spirit and roots");
         Require(ModelDb.Power<MutationBitePower>().Icon != null && ModelDb.Power<ThunderMinePower>().Icon != null,

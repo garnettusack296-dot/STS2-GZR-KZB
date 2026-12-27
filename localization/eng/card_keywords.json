@@ -66,7 +66,9 @@
   "GZR_KZB_CANON_GOLD.description": "A rank 5 Gu that turns living beings to gold. Adapted here as a finishing blow.",
   "GZR_KZB_CANON_KIN.description": "A family of Gu for sharing primeval essence. Fang Yuan and Bai Ning Bing refined a rank 3 variant.",
   "GZR_KZB_CANON_NOURISH.title": "Feast",
-  "GZR_KZB_CANON_NOURISH.description": "Feast once for each primary enemy killed directly by a Feast attack in any combat. Minions do not count.\nGain Max HP immediately. Strength and Dexterity accumulate for the rest of the run, starting next combat.",
+  "GZR_KZB_CANON_NOURISH.description": "Only a Feast attack's own killing blow counts. Each primary enemy counts, even in normal fights. Minions do not.\nGain Max HP immediately. Every 3 portions of one stat grant 1 point of that stat starting next combat. Leftovers carry over. No cap.",
+  "GZR_KZB_CANON_TASTE.title": "Devour",
+  "GZR_KZB_CANON_TASTE.description": "Exhaust a card for this combat only. Not a Feast.\nAttack: 5 Vigor. Skill: exactly 6 Block. Power: 1 Energy. Status: draw 2 extra. Curse: 1 Strength this combat.\nVital Gu, Immortal Gu, Gu Houses, killer moves and Quests are protected. You can skip.",
   "GZR_KZB_CANON_TECHNIQUE.title": "Adapted Killer Move",
   "GZR_KZB_CANON_TECHNIQUE.description": "Based on a killer move, not an individual Gu worm."
 }

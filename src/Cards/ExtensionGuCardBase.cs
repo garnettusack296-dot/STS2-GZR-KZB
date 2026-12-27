@@ -8,6 +8,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Cards.DynamicVars;
 using STS2RitsuLib.Scaffolding.Content;
@@ -63,8 +64,10 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
 #if !MY_GUZHENREN
             if (this is LangHunGu or LangHaoGu or LangYanGu or LangGuGu) yield return CanonTips.Tip("PACK");
 #endif
-            if (this is ChiKu or ChiKui or ChiJi or JiuChong or SiWeiJiuChong or JiuYanJiuChong or ChaGu or FanDaiCaoGu)
+            if (this is ChiKu or ChiKui or ChiJi or JiuChong or SiWeiJiuChong or ChaGu or FanDaiCaoGu)
                 yield return CanonTips.Tip("NOURISH");
+            if (this is PinChang or JinXiuShiHeGu) yield return CanonTips.Tip("TASTE");
+            if (this is JiuYanJiuChong) yield return HoverTipFactory.FromPower<VigorPower>();
             if (this is CaoRenGu or JiaoLeiTuDouGu or DouShuaiHua or CaoMuJieBingGu or QingTengGu)
                 yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
             if (this is LianYunGu or DuanYunGu) yield return HoverTipFactory.FromPower<Powers.LinkedLuckPower>();

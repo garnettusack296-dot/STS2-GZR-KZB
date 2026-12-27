@@ -203,7 +203,7 @@ public static class MainDaoResonanceSystem
         return null;
     }
 
-    private static void GetUnownedRecipesPostfix(Player player, ref List<RelicModel> __result)
+    internal static void GetUnownedRecipesPostfix(Player player, ref List<RelicModel> __result)
     {
         // Multiplayer peers must consume the same RNG regardless of local preferences.
         if (__result.Count <= 1 || (player.RunState.Players.Count == 1 && !ModSettingsPage.EnableMainDaoRecipePriority))
@@ -220,6 +220,9 @@ public static class MainDaoResonanceSystem
         var preferred = new List<RelicModel>();
         foreach (var relic in __result)
         {
+            // Only a real core earns priority. With no other matching formula the
+            // original pool survives, including this drop and its wildcard route.
+            if (relic is RecipeTunShiTianDi feast && !player.Deck.Cards.Any(feast.Ingredients[0].Matches)) continue;
             var rewardCard = GetRecipeRewardCard(relic);
             if (rewardCard != null && MatchesMainDao(rewardCard, mainDaoTags))
             {
@@ -262,8 +265,14 @@ public static class MainDaoResonanceSystem
             && (card is AbstractBenMingGuCard || card.Rarity != CardRarity.Token);
     }
 
+    // Natural drops only, in either direction. ChiJi also matches Luck; ChiLi
+    // belongs to the parent. Do not remove them from the actual draw pools.
+    private static bool IsPermanentMeal(CardModel card) =>
+        card is Cards.ChiKu or Cards.ChiKui or Cards.ChiJi or Gu.ChiLi;
+
     private static bool CanReplace(CardCreationResult result) =>
-        !result.HasBeenModified && result.Card.CurrentUpgradeLevel <= 1 && IsStandardDroppableCard(result.Card);
+        !result.HasBeenModified && result.Card.CurrentUpgradeLevel <= 1 &&
+        IsStandardDroppableCard(result.Card) && !IsPermanentMeal(result.Card);
 
     private static HashSet<ModelId> OwnedImmortals(Player player) =>
         player.Deck.Cards.Where(IsUniqueImmortalGu).Select(c => c.Id).ToHashSet();
@@ -280,7 +289,7 @@ public static class MainDaoResonanceSystem
         {
             if (!card.IsCanonical || (requiredRarity.HasValue && card.Rarity != requiredRarity.Value) ||
                 (requiredType.HasValue && card.Type != requiredType.Value) ||
-                !IsStandardDroppableCard(card) || excluded.Contains(card.Id) ||
+                !IsStandardDroppableCard(card) || IsPermanentMeal(card) || excluded.Contains(card.Id) ||
                 !card.IsAllowedInRun(player.RunState) || !MatchesMainDao(card, mainDaoTags)) continue;
             // Don't force a second copy. A naturally rolled duplicate stays untouched.
             if (refining && (card is not Cards.RefiningCard || player.Deck.Cards.Any(c => c.Id == card.Id))) continue;
@@ -351,7 +360,7 @@ public static class MainDaoResonanceSystem
             .DistinctBy(c => c.Id).Take(cardCount).Count();
     }
 
-    private static void CreateForRewardPostfix(
+    internal static void CreateForRewardPostfix(
         Player player,
         int cardCount,
         CardCreationOptions options,
@@ -398,17 +407,18 @@ public static class MainDaoResonanceSystem
         var pool = new List<CardModel>(candidates.Count);
         var time = TimeMaterialFocus.Enabled(player, mainDaoTags);
         var refining = RefiningFocus.Enabled(mainDaoTags);
+        var food = mainDaoTags.Contains(GuZhenRenTags.ShiDao);
         // Prefer an already rolled rare slot; never promote a white/blue slot
         // or overwrite a naturally offered wildcard to manufacture a material.
         IEnumerable<CardCreationResult> slots = Enumerable.Reverse(results);
-        if (time || refining) slots = slots.Where(s => s.Card is not FangWeiGu);
+        if (time || refining || food) slots = slots.Where(s => s.Card is not FangWeiGu);
         if (time) slots = slots.OrderByDescending(s => s.Card.Rarity == CardRarity.Rare);
 
         // 先同稀有度；普通战斗的普通/罕见槽才允许按原规则回退。空池不掷骰。
         for (var pass = 0; pass < 2; pass++)
         {
             bool fallback = pass == 1;
-            if (fallback && (time || refining || options.RarityOdds == CardRarityOddsType.BossEncounter ||
+            if (fallback && (time || refining || food || options.RarityOdds == CardRarityOddsType.BossEncounter ||
                 options.Flags.HasFlag(CardCreationFlags.NoRarityModification) ||
                 options.TryGetSingleRarityInPool() != null)) return;
 
@@ -487,7 +497,7 @@ public static class MainDaoResonanceSystem
         var originalCard = result.Card;
         var time = TimeMaterialFocus.Enabled(player, mainDaoTags);
         var refining = RefiningFocus.Enabled(mainDaoTags);
-        if ((time || refining) && originalCard is FangWeiGu) return;
+        if ((time || refining || mainDaoTags.Contains(GuZhenRenTags.ShiDao)) && originalCard is FangWeiGu) return;
         if (MatchesMainDao(originalCard, mainDaoTags))
         {
             return;

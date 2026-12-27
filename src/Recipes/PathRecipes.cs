@@ -33,7 +33,7 @@ public sealed class RecipeGangRouFengKui : PathRecipe<GangRouFengKui, LongJuanGu
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class RecipeImmortalGhostHand : PathRecipe<ImmortalGhostHand, DaDaoXianGu, DaDaoGuiShou> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
-public sealed class RecipeTunShiTianDi : PathRecipe<TunShiTianDi, JiuChong, FanDaiCaoGu> { }
+public sealed class RecipeTunShiTianDi : PathRecipe<TunShiTianDi, ChiKu, ChiKui> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class RecipeTianGuangLunZhuan : PathRecipe<TianGuangLunZhuan, QingTongSheLiGu, BaiYinSheLiGu> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]

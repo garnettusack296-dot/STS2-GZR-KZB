@@ -106,9 +106,9 @@ public abstract partial class OpeningCard
                 break;
 
             case StartCarve:
-                var bitter = hand.Any(c => c is ChiKu or ChiKui);
+                var seasoned = HasStatus<VigorPower>();
                 await Strike(ctx, play);
-                if (bitter) await FixedBlock(play, 2);
+                if (seasoned) await FixedBlock(play, 2);
                 break;
             case StartChew:
                 await Guard(play, OtherInHandPath(GuZhenRenTags.ShiDao) ? 2 : 0);

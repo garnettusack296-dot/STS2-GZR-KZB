@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.25.0";
+    public const string Version = "0.26.0";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -56,6 +56,7 @@ public static class Entry
         CourtChallenge.Initialize();
         RuleIntent.Initialize();
         WoodPreview.Initialize();
+        Powers.AftertastePower.Initialize();
 
         // Initialize Three Beasts coordinator, BenMingGu bridge, MainDao resonance, LongLinGu patch and ShaZhao recipe drop/craft bridge.
         ThreeBeastsCoordinator.Initialize();

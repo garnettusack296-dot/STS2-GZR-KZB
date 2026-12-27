@@ -1,5 +1,8 @@
 {
   "GZR_KZB_POWER_EARTH_GUARD_POWER.title": "Earth Guard",
+  "GZR_KZB_POWER_AFTERTASTE_POWER.title": "Aftertaste",
+  "GZR_KZB_POWER_AFTERTASTE_POWER.description": "Keep half the Vigor each attack spends, rounded down. Once per attack, not per hit or target. Does not stack.",
+  "GZR_KZB_POWER_AFTERTASTE_POWER.smartDescription": "Keep half the Vigor each attack spends, rounded down. Once per attack, not per hit or target. Does not stack.",
   "GZR_KZB_POWER_EARTH_GUARD_POWER.description": "For the rest of combat, gain 1 extra Energy at the start of each of your turns if you carried Block over from last turn. New Block doesn't count. Earth Guard doesn't stack.\nAccumulated Earth only raises the amount of Block you can keep. It grants no Block.",
   "GZR_KZB_POWER_EARTH_GUARD_POWER.smartDescription": "For the rest of combat, gain 1 extra Energy at the start of each of your turns if you carried Block over from last turn. New Block doesn't count. Earth Guard doesn't stack.\nAccumulated Earth only raises the amount of Block you can keep. It grants no Block.",
   "GZR_KZB_POWER_WIND_FLOW_POWER.title": "Wind Flow",

@@ -217,7 +217,7 @@ public sealed class TianYuanBaoHuangLian() : PathVitalGu(0)
 public sealed class QiXiangJiuChong() : PathVitalGu(0)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<ChiKu>()];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<PinChang>()];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new EnergyVar(1), new PowerVar<VigorPower>(5m), new PowerVar<ShiDaoDaoHenPower>(1m)];
 
@@ -226,7 +226,7 @@ public sealed class QiXiangJiuChong() : PathVitalGu(0)
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
         await Give<VigorPower>(context);
         await Give<ShiDaoDaoHenPower>(context);
-        await CardPileCmd.AddGeneratedCardToCombat(CombatState!.CreateCard<ChiKu>(Owner), PileType.Hand, Owner);
+        await CardPileCmd.AddGeneratedCardToCombat(CombatState!.CreateCard<PinChang>(Owner), PileType.Hand, Owner);
     }
 
     protected override void Grow(int rank)

@@ -290,7 +290,7 @@ internal static class CombatSmokeCheck
     private static void CheckSparseRewards(Player player, CardModel vital)
     {
         // Three ordinary alternatives, no eligible card of the selected path.
-        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or RetiredKillCard or ChiKu or SanBuFangCaoGu or MuBenGu;
+        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or RetiredKillCard or QingTengGu or SanBuFangCaoGu or MuBenGu;
         var pool = player.Character.CardPool;
         var owned = player.RunState.CreateCard(vital, player);
         player.Deck.AddInternal(owned, silent: true);
@@ -306,7 +306,7 @@ internal static class CombatSmokeCheck
             foreach (var source in new[] { encounter, uniform })
             {
                 var rewards = CardFactory.CreateForReward(player, 3, source).ToList();
-                if (rewards.Any(r => r.HasBeenModified || r.Card is not (ChiKu or SanBuFangCaoGu or MuBenGu)) ||
+                if (rewards.Any(r => r.HasBeenModified || r.Card is not (QingTengGu or SanBuFangCaoGu or MuBenGu)) ||
                     rewards.Select(r => r.Card.Id).Distinct().Count() != 3)
                     throw new InvalidOperationException($"Sparse {source.RarityOdds}: {string.Join(',', rewards.Select(r => r.Card.Id.Entry))}");
             }
@@ -314,14 +314,14 @@ internal static class CombatSmokeCheck
             {
                 for (var size = 0; size < 3; size++)
                 {
-                    var allowed = options.Where(c => c is ChiKu or SanBuFangCaoGu).Take(size).Select(c => c.Id).ToHashSet();
+                    var allowed = options.Where(c => c is QingTengGu or SanBuFangCaoGu).Take(size).Select(c => c.Id).ToHashSet();
                     var narrow = (source with { }).WithFilter(c => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny || allowed.Contains(c.Id));
                     var rewards = CardFactory.CreateForReward(player, 3, narrow).ToList();
                     if (rewards.Count != size || !allowed.SetEquals(rewards.Select(r => r.Card.Id)) || !narrow.CardPoolFilter!(vital))
                         throw new InvalidOperationException($"Padded or mutated sparse {source.RarityOdds} pool of {size}");
                 }
             }
-            var first = CardFactory.CreateForMerchant(player, options, [], ModelDb.Card<ChiKu>().Type);
+            var first = CardFactory.CreateForMerchant(player, options, [], CardType.Attack);
             var second = CardFactory.CreateForMerchant(player, options, [first.Card.CanonicalInstance], CardRarity.Common);
             if (first.Card.Id == second.Card.Id || first.HasBeenModified || second.HasBeenModified ||
                 first.Card is AbstractBenMingGuCard or RetiredKillCard || second.Card is AbstractBenMingGuCard or RetiredKillCard)
@@ -509,6 +509,8 @@ internal static class CombatSmokeCheck
                     text.Contains("GZR_KZB_") || card.Portrait.GetWidth() <= 0) throw new InvalidOperationException($"{model.Id}: {text}");
                 bool Tip(string key) => card.HoverTips.OfType<MegaCrit.Sts2.Core.HoverTips.HoverTip>().Any(t =>
                     t.Id.Contains($"GZR_KZB_CANON_{key}.title") && !t.Description.Contains('{'));
+                if (card is PinChang or JinXiuShiHeGu && !Tip("TASTE"))
+                    throw new InvalidOperationException($"Taste tip: {model.Id}");
                 if ((WoodGrowth.Natural(card) || card is MuBenGu or DiZangHuaGu or CaoMuJieBingGu or MuMeiGu) && !Tip("ROOT"))
                     throw new InvalidOperationException($"Rooted tip: {model.Id}");
                 if (card is FengRenGu or StartTailwind or FengLiGu or ShanFengGu or LongJuanGu or FengHuaGu or FengDun or GangRouFengKui && !Tip("WIND"))
@@ -549,6 +551,7 @@ internal static class CombatSmokeCheck
         if (filter == "act4") { await ActFourCheck.Run(); return; }
         if (filter == "opening") { await OpeningDeckCheck.Run(); return; }
         if (filter == "openroad") { await OpeningRoadCheck.Run(); return; }
+        if (filter == "foodoffers") { FoodOffersCheck.Run(); return; }
         if (filter is "refine" or "refinecamp" or "refineevents" or "refinepool" or "refinemoves" or "refinepaths" or "refineroad")
         {
             GD.Print($"[CombatCheck] {filter}");
@@ -566,6 +569,14 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "taste")
+        {
+            CheckPathPanels(GuZhenRenTags.ShiDao, 11, ModelDb.Power<AftertastePower>(), "Food");
+            await TastingCheck.Run(player, combat, run);
+            await RefiningWaiverCheck.Run(player, run, filter);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "roots")
         {
             CheckPathPanels(GuZhenRenTags.MuDao, 10, ModelDb.Power<WoodSpiritPower>(), "Wood");

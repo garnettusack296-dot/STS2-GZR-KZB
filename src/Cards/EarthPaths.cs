@@ -427,19 +427,20 @@ public sealed class JiuYanJiuChong : ExtensionGuCardBase
     public override int Rank => 4;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [PowerVarWithTip<ShiDaoDaoHenPower>(2m), new PowerVar<StrengthPower>(1), new EnergyVar(1)];
+        [PowerVarWithTip<ShiDaoDaoHenPower>(2m), new PowerVar<VigorPower>(0)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<ShiDaoDaoHenPower>(choiceContext, Owner.Creature,
             DynamicVars["ShiDaoDaoHenPower"].BaseValue, Owner.Creature, this);
-        await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature,
-            DynamicVars.Strength.BaseValue + (Nourishment.Meals(Owner) >= 3 ? 1 : 0), Owner.Creature, this);
-        await PowerCmd.Apply<EnergyNextTurnPower>(choiceContext, Owner.Creature,
-            DynamicVars.Energy.BaseValue, Owner.Creature, this);
+        if (!Owner.Creature.HasPower<AftertastePower>())
+            await PowerCmd.Apply<AftertastePower>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
+        if (IsUpgraded)
+            await PowerCmd.Apply<VigorPower>(choiceContext, Owner.Creature,
+                DynamicVars[nameof(VigorPower)].BaseValue, Owner.Creature, this);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Strength.UpgradeValueBy(1);
+    protected override void OnUpgrade() => DynamicVars[nameof(VigorPower)].UpgradeValueBy(4);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -488,12 +489,12 @@ public sealed class JinXiuShiHeGu : ExtensionGuCardBase
     public override int Rank => 5;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<ChiKui>()];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, HoverTipFactory.FromCard<PinChang>()];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(2), new EnergyVar(2)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await CardPileCmd.AddGeneratedCardToCombat(CombatState!.CreateCard<ChiKui>(Owner), PileType.Hand, Owner);
+        await CardPileCmd.AddGeneratedCardToCombat(CombatState!.CreateCard<PinChang>(Owner), PileType.Hand, Owner);
         await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
         await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
@@ -520,11 +521,58 @@ public sealed class FanDaiCaoGu : ExtensionGuCardBase
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(4m);
 }
 
-// 参考工坊「吃力」：食道手段作为常规奖励牌，不挂入合炼杀招池。
+// Tasting never enters the permanent Feast ledger. Skipping is a cantrip.
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class PinChang : ExtensionGuCardBase
+{
+    public PinChang() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
+    public override int Rank => 0;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
+
+    internal static bool Edible(CardModel card) =>
+        card.Type is CardType.Attack or CardType.Skill or CardType.Power or CardType.Status or CardType.Curse &&
+        card is not (AbstractBenMingGuCard or AbstractShaZhaoCard or AbstractGuWuCard or GuZhenRenCardTemplate { Rank: >= 6 }) &&
+        !card.Tags.Contains(GuZhenRenTags.XianGuWu) && !card.Tags.Contains(GuZhenRenTags.FanGuWu);
+
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        // Automatic plays and replays must not ask a second question or pick a card for the player.
+        var food = play.IsAutoPlay || !play.IsFirstInSeries || IsDupe ? null :
+            await RefiningMaterials.ExhaustOne(context, this, Edible, new LocString("card_selection", "GZR_KZB_SELECT_TASTE"));
+        if (!WindFlow.Live(this)) return;
+        var draw = DynamicVars.Cards.IntValue;
+        switch (food?.Type)
+        {
+            case CardType.Attack:
+                await PowerCmd.Apply<VigorPower>(context, Owner.Creature, 5, Owner.Creature, this);
+                break;
+            case CardType.Skill:
+                await CreatureCmd.GainBlock(Owner.Creature, 6, ValueProp.Unpowered, play);
+                break;
+            case CardType.Power:
+                await PlayerCmd.GainEnergy(1, Owner);
+                break;
+            case CardType.Status:
+                draw += 2;
+                break;
+            case CardType.Curse:
+                await PowerCmd.Apply<StrengthPower>(context, Owner.Creature, 1, Owner.Creature, this);
+                break;
+        }
+        if (WindFlow.Live(this)) await CardPileCmd.Draw(context, draw, Owner);
+    }
+
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
+}
+
+// Permanent growth belongs to natural Rare rewards, not free generated cards.
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ChiKu : ExtensionGuCardBase
 {
-    public ChiKu() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
+    public ChiKu() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy) { }
+    public override bool CanBeGeneratedByModifiers => false;
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain, CardKeyword.Exhaust];
@@ -544,7 +592,8 @@ public sealed class ChiKu : ExtensionGuCardBase
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ChiKui : ExtensionGuCardBase
 {
-    public ChiKui() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
+    public ChiKui() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy) { }
+    public override bool CanBeGeneratedByModifiers => false;
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao];
     public override bool CanBeGeneratedInCombat => false;
@@ -572,6 +621,7 @@ public sealed class ChiKui : ExtensionGuCardBase
 public sealed class ChiJi : ExtensionGuCardBase
 {
     public ChiJi() : base(1, CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy) { }
+    public override bool CanBeGeneratedByModifiers => false;
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShiDao, GuZhenRenTags.YunDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];

@@ -66,7 +66,9 @@
   "GZR_KZB_CANON_KIN.description": "双修传递真元的一系蛊，方源与白凝冰所炼为三转情同骨肉蛊。",
   "GZR_KZB_CANON_TECHNIQUE.title": "杀招 · 改编",
   "GZR_KZB_CANON_NOURISH.title": "进补",
-  "GZR_KZB_CANON_NOURISH.description": "用进补牌直接击杀主要敌人，每杀1名进补1次，普通战也算。随从不算。\n生命上限立即增加。力量和敏捷从下场战斗起生效，本局持续累积。",
+  "GZR_KZB_CANON_NOURISH.description": "进补牌亲自击杀主要敌人，每杀1名进补1次。普通战也算，随从不算。\n立即提高生命上限。力量、敏捷底蕴分别累计，每3份换1点对应属性，从下场战斗起生效。余量保留，无上限。",
+  "GZR_KZB_CANON_TASTE.title": "吞食",
+  "GZR_KZB_CANON_TASTE.description": "消耗手牌，只在本战生效，不算进补。\n攻击：5活力。技能：6固定格挡。能力：1能量。状态：额外抽2张。诅咒：本战1力量。\n不能吃本命、仙蛊、蛊屋、杀招或任务牌。可跳过。",
   "GZR_KZB_CANON_TECHNIQUE.description": "取材于杀招，并非一只独立的蛊虫。",
   "GU_ZHEN_REN_KEYWORD_ZHOU_DAO.description": "光阴长河滚滚向前，纵使仙尊亦难逆流。"
 }

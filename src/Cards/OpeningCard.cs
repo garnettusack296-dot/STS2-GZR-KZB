@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace GZR_KZB.Cards;
@@ -76,7 +77,7 @@ public abstract partial class OpeningCard : ExtensionGuCardBase
             if (this is StartRend or StartKnock or StartShield or StartGather) yield return CanonTips.Tip("SOUL");
             if (this is StartHammer or StartHearth) yield return CanonTips.Tip("HEAT");
             if (this is StartDust or StartExploit or StartHide) yield return CanonTips.Tip("SNATCH");
-            if (this is StartCarve or StartChew or StartBrew) yield return CanonTips.Tip("NOURISH");
+            if (this is StartCarve or StartBrew) yield return HoverTipFactory.FromPower<VigorPower>();
             if (this is StartSprout) yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
 #if !MY_GUZHENREN
             if (this is StartHunt or StartPack or StartWhistle) yield return CanonTips.Tip("PACK");

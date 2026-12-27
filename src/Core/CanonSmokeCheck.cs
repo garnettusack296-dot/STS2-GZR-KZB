@@ -165,7 +165,9 @@ internal sealed class CanonSmokeCheck(Player player, CombatState combat)
         Check(Stacks<VigorPower>() == 8 && Enemy.CurrentHp == Enemy.MaxHp && Hand.Cards.Count == 1, "Flower should only supply");
         await Play<SiWeiJiuChong>();
         await Play<JiuYanJiuChong>();
-        Check(Stacks<EnergyNextTurnPower>() == 2 && Hand.Cards.Count == 3, "Liquor worms without meals");
+        Check(Stacks<EnergyNextTurnPower>() == 1 && Stacks<AftertastePower>() == 1 &&
+            Stacks<StrengthPower>() == 0 && Stacks<VigorPower>() == 8 && Hand.Cards.Count == 3,
+            "Four Flavors banks Energy; Nine Eyes installs Aftertaste without consuming existing Vigor");
         await Reset();
         await Put<MuBenGu>();
         await Play<DiLiGu>();

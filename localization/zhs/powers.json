@@ -1,5 +1,8 @@
 {
   "GZR_KZB_POWER_EARTH_GUARD_POWER.title": "据守",
+  "GZR_KZB_POWER_AFTERTASTE_POWER.title": "余酿",
+  "GZR_KZB_POWER_AFTERTASTE_POWER.description": "每次攻击后保留本次消耗活力的一半，向下取整。多段或群攻只结算一次，不叠加。",
+  "GZR_KZB_POWER_AFTERTASTE_POWER.smartDescription": "每次攻击后保留本次消耗活力的一半，向下取整。多段或群攻只结算一次，不叠加。",
   "GZR_KZB_POWER_EARTH_GUARD_POWER.description": "本场战斗每个己方回合开始时，若保留了上回合的格挡，额外获得1点能量。新获得的格挡不算。据守不叠加。\n积土只提高格挡保留上限，不提供格挡。",
   "GZR_KZB_POWER_EARTH_GUARD_POWER.smartDescription": "本场战斗每个己方回合开始时，若保留了上回合的格挡，额外获得1点能量。新获得的格挡不算。据守不叠加。\n积土只提高格挡保留上限，不提供格挡。",
   "GZR_KZB_POWER_WIND_FLOW_POWER.title": "风势",

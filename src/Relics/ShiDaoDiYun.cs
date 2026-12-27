@@ -15,6 +15,8 @@ namespace GZR_KZB.Relics;
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class ShiDaoDiYun : ExtensionRelicBase
 {
+    private const int PartsPerPoint = 3;
+
     public override RelicRarity Rarity => RelicRarity.Event;
     public override bool IsAllowedInShops => false;
     protected override bool IsAllowedInternal(IRunState runState) => false;
@@ -22,7 +24,8 @@ public sealed class ShiDaoDiYun : ExtensionRelicBase
     public override int DisplayAmount => Meals;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new DynamicVar(nameof(Meals), 0), new DynamicVar(nameof(HealthGained), 0),
-         new DynamicVar(nameof(Might), 0), new DynamicVar(nameof(Agility), 0)];
+         new DynamicVar(nameof(Might), 0), new DynamicVar(nameof(Agility), 0),
+         new DynamicVar(nameof(MightParts), 0), new DynamicVar(nameof(AgilityParts), 0)];
 
     [SavedProperty]
     public int Meals
@@ -52,6 +55,21 @@ public sealed class ShiDaoDiYun : ExtensionRelicBase
         set { AssertMutable(); DynamicVars[nameof(Agility)].BaseValue = Math.Max(0, value); }
     }
 
+    // Old saves already contain whole points. Only new kills contribute to these remainders.
+    [SavedProperty]
+    public int MightParts
+    {
+        get => DynamicVars[nameof(MightParts)].IntValue;
+        set { AssertMutable(); DynamicVars[nameof(MightParts)].BaseValue = Math.Clamp(value, 0, PartsPerPoint - 1); }
+    }
+
+    [SavedProperty]
+    public int AgilityParts
+    {
+        get => DynamicVars[nameof(AgilityParts)].IntValue;
+        set { AssertMutable(); DynamicVars[nameof(AgilityParts)].BaseValue = Math.Clamp(value, 0, PartsPerPoint - 1); }
+    }
+
     public override async Task AfterRoomEntered(AbstractRoom room)
     {
         if (room is not CombatRoom || IsMelted) return;
@@ -65,8 +83,13 @@ public sealed class ShiDaoDiYun : ExtensionRelicBase
     internal async Task Nourish(int meals, int maxHpPerMeal, bool strength, bool dexterity)
     {
         if (meals <= 0 || IsMelted) return;
-        if (strength) Might += meals;
-        if (dexterity) Agility += meals;
+        (int points, int parts) Accrue(int points, int parts)
+        {
+            var (earned, remainder) = Math.DivRem(parts + meals, PartsPerPoint);
+            return (points + earned, remainder);
+        }
+        if (strength) (Might, MightParts) = Accrue(Might, MightParts);
+        if (dexterity) (Agility, AgilityParts) = Accrue(Agility, AgilityParts);
         var before = Owner.Creature.MaxHp;
         await CreatureCmd.GainMaxHp(Owner.Creature, maxHpPerMeal * meals);
         HealthGained += Math.Max(0, Owner.Creature.MaxHp - before);

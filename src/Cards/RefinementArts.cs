@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
+using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
@@ -17,11 +18,11 @@ internal static class RefiningMaterials
 
     // Only a card that actually left this hand for the Exhaust Pile pays the cost.
     internal static async Task<CardModel?> ExhaustOne(PlayerChoiceContext context, CardModel source,
-        Func<CardModel, bool> eligible)
+        Func<CardModel, bool> eligible, LocString? prompt = null)
     {
         var hand = PileType.Hand.GetPile(source.Owner);
         if (!hand.Cards.Any(eligible)) return null;
-        var prefs = new CardSelectorPrefs(CardSelectorPrefs.ExhaustSelectionPrompt, 0, 1);
+        var prefs = new CardSelectorPrefs(prompt ?? CardSelectorPrefs.ExhaustSelectionPrompt, 0, 1);
         var chosen = (await CardSelectCmd.FromHand(context, source.Owner, prefs, eligible, source)).FirstOrDefault();
         if (chosen == null || chosen.Pile != hand || !eligible(chosen)) return null;
         await CardCmd.Exhaust(context, chosen);
