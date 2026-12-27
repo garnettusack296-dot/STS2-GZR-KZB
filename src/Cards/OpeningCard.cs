@@ -57,7 +57,7 @@ public abstract partial class OpeningCard : ExtensionGuCardBase
             if (UsesBlock) yield return new BlockVar(_printed, ValueProp.Move);
             if (this is StartBrew) yield return new DynamicVar("Vigor", _printed);
             if (this is StartPurse) yield return new DynamicVar("Steal", 2);
-            if (this is OpeningRoll) yield return new ProbabilityVar("Chance", 25m);
+            if (this is OpeningRoll) yield return new LuckChance(25m);
         }
     }
 
@@ -135,6 +135,4 @@ public abstract class OpeningRoll : OpeningCard, IProbabilityCard
         var chance = DynamicVars["Chance"];
         chance.BaseValue = Math.Clamp(chance.BaseValue + percentagePoints, 0m, 100m);
     }
-
-    internal bool Roll() => ProbabilitySystem.Roll(this, DynamicVars["Chance"].BaseValue);
 }

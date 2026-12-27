@@ -1,5 +1,7 @@
 {
   "GZR_KZB_OPENING.title": "本命开局 · 九张搭档",
+  "GZR_KZB_CANON_LUCK.title": "余运",
+  "GZR_KZB_CANON_LUCK.description": "手打标有[gold]余运[/gold]的原牌：掷骰失手得1份余运，本战跨回合保留，最多2份。每份使下次此类掷骰的成功率临时提高15个百分点，成功清空。自动打出、复制和重放不计。\n[gold]转祸[/gold]：运道道痕满8层或本战打过命运蛊·推演时，每个己方回合首次这样失手，对所有敌人施加1层虚弱。",
   "GZR_KZB_CANON_ARMOR_FORGE.title": "铸兵",
   "GZR_KZB_CANON_ARMOR_FORGE.description": "己方回合手打原牌：手中没有[gold]甲刃[/gold]时，铸1把0费甲刃（每回合限造1把，用掉不补）；已有则升级最左一把，限升1次。\n手打甲刃卸下当前一半格挡（向下取整，最多10），先削敌等量格挡，每卸1点多打2点，升级后多打3点。自动打出、复制和重放均不铸兵、不卸甲。",
   "GZR_KZB_CANON_BONE_SHELL.title": "骨甲",

@@ -27,6 +27,8 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
         get
         {
             if (this is RefiningCard or BranchGu) yield return CanonTips.Tip("HEAT");
+            if (this is OpeningRoll or LuckRollCard or StartFortune or ZhaoZaiGu or MingYunGu)
+                yield return CanonTips.Tip("LUCK");
             if (this is StartLining or TieShouGu or TongPiGu or YanChiGu or JinGangGu or JinLvYiGu or JinZhongZhaoGu or ArmorBladeToken)
                 yield return CanonTips.Tip("ARMOR_FORGE");
             if (this is ShaKengGu or PanShiGu or LingTuGu or StartPit) yield return CanonTips.Tip("EARTH_GUARD");

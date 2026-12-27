@@ -47,6 +47,11 @@ internal static class RefiningWaiverCheck
                 await Play(combat.CreateCard<TongPiGu>(player), 0, 0, rank: 3);
                 await Play(state.Hand.Cards.OfType<ArmorBladeToken>().Single(), 0, 0, rank: 0);
             }
+            else if (path == "luck")
+            {
+                await Play(combat.CreateCard<HongYunGu>(player), 0, 0);
+                await Play(combat.CreateCard<StartFortune>(player), 0, 0);
+            }
             else if (path == "bone")
             {
                 await CardPileCmd.Add(combat.CreateCard<StartStoneSkin>(player), PileType.Draw, skipVisuals: true);
@@ -70,6 +75,7 @@ internal static class RefiningWaiverCheck
             GD.Print(path switch
             {
                 "metal" => "[CombatCheck] Metal waiver: rank 4, Copper + Blade + two Moonlights paid 0/0/0/1",
+                "luck" => "[CombatCheck] Luck waiver: rank 2, Fortune + Guide + two Moonlights paid 0/0/0/1",
                 "bone" => "[CombatCheck] Bone waiver: rank 2, both Bamboo cards + two Moonlights paid 0/0/0/1",
                 "earth" => "[CombatCheck] Earth waiver: rank 2, Vital + Pit + Shallow Pit + two Moonlights paid 0/0/0/0/1",
                 _ => "[CombatCheck] Refining waiver: rank 2, Vital + Warm Furnace + two Moonlights paid 0/0/0/1"

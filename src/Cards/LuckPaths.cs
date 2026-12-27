@@ -25,8 +25,6 @@ public abstract class LuckRollCard : ExtensionGuCardBase, IProbabilityCard
         var chance = DynamicVars["Chance"];
         chance.BaseValue = Math.Clamp(chance.BaseValue + percentagePoints, 0m, 100m);
     }
-
-    protected bool Roll() => ProbabilitySystem.Roll(this, DynamicVars["Chance"].BaseValue);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -34,11 +32,13 @@ public sealed class ChaYunGu : LuckRollCard
 {
     public ChaYunGu() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
     public override int Rank => IsUpgraded ? 6 : 5;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new ProbabilityVar("Chance", 30m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new LuckChance(30m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var top = PileType.Draw.GetPile(Owner).Cards.Take(2).ToList();
-        var both = Roll();
+        if (PileType.Hand.GetPile(Owner).Cards.Count >= CardPile.MaxCardsInHand ||
+            top.Count == 0 && PileType.Discard.GetPile(Owner).IsEmpty) return;
+        var both = await LuckRoll.Try(context, play);
         if (both || top.Count < 2)
         {
             await CardPileCmd.Draw(context, both ? 2 : 1, Owner);
@@ -58,11 +58,11 @@ public sealed class YinYunGu : LuckRollCard
     public override int Rank => 6;
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(10m, ValueProp.Move), new ProbabilityVar("Chance", 55m), PowerVarWithTip<ArtifactPower>(1)];
+        [new BlockVar(10m, ValueProp.Move), new LuckChance(55m), PowerVarWithTip<ArtifactPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        if (Roll()) await PowerCmd.Apply<ArtifactPower>(context, Owner.Creature,
+        if (await LuckRoll.Try(context, play)) await PowerCmd.Apply<ArtifactPower>(context, Owner.Creature,
             DynamicVars["ArtifactPower"].BaseValue, Owner.Creature, this);
     }
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
@@ -94,11 +94,14 @@ public sealed class YingYunGu : LuckRollCard
     public YingYunGu() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
     public override int Rank => 8;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(10m, ValueProp.Move), new ProbabilityVar("Chance", 55m)];
+        [new DamageVar(8m, ValueProp.Move), new LuckChance(55m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play)
-            .Targeting(play.Target!).WithHitCount(Roll() ? 2 : 1).Execute(context);
+        if (play.Target is not { IsAlive: true } target || target.CombatState != CombatState) return;
+        var hits = await LuckRoll.Try(context, play) ? 3 : 1;
+        if (target.IsAlive && Owner.Creature.IsAlive && CombatState != null)
+            await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play)
+                .Targeting(target).WithHitCount(hits).Execute(context);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
 }
@@ -109,7 +112,7 @@ public sealed class DuanYunGu : LuckRollCard
     public DuanYunGu() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
     public override int Rank => IsUpgraded ? 7 : 6;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(12m, ValueProp.Move), new ProbabilityVar("Chance", 65m), new PowerVar<VulnerablePower>(2m)];
+        [new DamageVar(12m, ValueProp.Move), new LuckChance(65m), new PowerVar<VulnerablePower>(2m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         ArgumentNullException.ThrowIfNull(play.Target);
@@ -117,11 +120,12 @@ public sealed class DuanYunGu : LuckRollCard
         if (Owner.Creature.GetPower<LinkedLuckPower>() is { } link)
         {
             await PowerCmd.Remove(link);
+            LuckRoll.RefreshHand(Owner);
             if (CombatState is not { } state) return;
             foreach (var enemy in state.HittableEnemies.ToArray())
                 await PowerCmd.Apply<VulnerablePower>(context, enemy, DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
         }
-        else if (play.Target.IsAlive && Roll())
+        else if (play.Target.IsAlive && await LuckRoll.Try(context, play))
             await PowerCmd.Apply<VulnerablePower>(context, play.Target, DynamicVars["VulnerablePower"].BaseValue, Owner.Creature, this);
     }
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(3m);
@@ -133,12 +137,12 @@ public sealed class QiYunGu : LuckRollCard
     public QiYunGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => 6;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new ProbabilityVar("Chance", 50m), new EnergyVar(1), new DynamicVar("Increase", 20m)];
+        [new LuckChance(50m), new EnergyVar(1), new DynamicVar("Increase", 20m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CardPileCmd.Draw(context, 1m, Owner);
         ProbabilitySystem.IncreaseHandProbabilities(Owner, DynamicVars["Increase"].BaseValue);
-        if (Roll()) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
+        if (await LuckRoll.Try(context, play)) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
     protected override void OnUpgrade() => DynamicVars["Increase"].UpgradeValueBy(10m);
 }
@@ -149,7 +153,7 @@ public sealed class LianYunGu : LuckRollCard
     public LianYunGu() : base(2, CardType.Attack, CardRarity.Uncommon, TargetType.AllEnemies) { }
     public override int Rank => 6;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(17m, ValueProp.Move), new ProbabilityVar("Chance", 70m), new PowerVar<WeakPower>(2m)];
+        [new DamageVar(17m, ValueProp.Move), new LuckChance(70m), new PowerVar<WeakPower>(2m)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play)
@@ -158,7 +162,7 @@ public sealed class LianYunGu : LuckRollCard
         if (CombatState is not { } state || !state.HittableEnemies.Any()) return;
         if (Owner.Creature.GetPower<LinkedLuckPower>() == null)
             await PowerCmd.Apply<LinkedLuckPower>(context, Owner.Creature, 1, Owner.Creature, this);
-        if (!Roll()) return;
+        if (!await LuckRoll.Try(context, play)) return;
         foreach (var enemy in state.HittableEnemies.ToList())
             await PowerCmd.Apply<WeakPower>(context, enemy, DynamicVars["WeakPower"].BaseValue, Owner.Creature, this);
     }
@@ -179,6 +183,7 @@ public sealed class MingYunGu : ExtensionGuCardBase
             DynamicVars["YunDaoDaoHenPower"].BaseValue, Owner.Creature, this);
         await PowerCmd.Apply<ZhuanYunPower>(context, Owner.Creature,
             DynamicVars["ZhuanYunPower"].BaseValue, Owner.Creature, this);
+        await LuckRoll.Foresee(context, play);
     }
     protected override void OnUpgrade() => DynamicVars["YunDaoDaoHenPower"].UpgradeValueBy(3m);
 }

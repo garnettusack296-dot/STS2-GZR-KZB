@@ -136,7 +136,7 @@ public abstract partial class OpeningCard
 
             case StartDrawLot:
                 await Strike(ctx, play);
-                if (play.Target is { IsAlive: true } enemy && ((OpeningRoll)this).Roll())
+                if (play.Target is { IsAlive: true } enemy && await LuckRoll.Try(ctx, play))
                     await CreatureCmd.Damage(ctx, enemy, 4, ValueProp.Unpowered, this, play);
                 break;
             case StartTakeLot:
@@ -145,10 +145,11 @@ public abstract partial class OpeningCard
                 break;
             case StartSmallBet:
                 await Guard(play);
-                if (((OpeningRoll)this).Roll()) await FixedBlock(play, 4);
+                if (await LuckRoll.Try(ctx, play)) await FixedBlock(play, 4);
                 break;
             case StartFortune:
                 await Guard(play);
+                LuckRoll.Guide(play);
                 if (!PileType.Draw.GetPile(Owner).IsEmpty && !HasStatus<StartFortunePower>())
                     await GiveSelf<StartFortunePower>(ctx, 1);
                 if (body.GetPower<StartFortunePower>()?.TopCardPath is { } revealed) CardCmd.Preview(revealed);
