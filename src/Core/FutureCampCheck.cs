@@ -148,6 +148,17 @@ internal static class FutureCampCheck
         sync.BeginRestSite(); // original parent ends the camp after smith; craft first at the next one
 #endif
         var hp = player.Creature.CurrentHp;
+        var before = player.Deck.Cards.ToArray();
+        selector.PrepareToSelect(new[] { recipe.RewardCard });
+        selector.PrepareToSelect(new CardModel[] { core });
+        Check(!await Choose<AssembleExtensionShaZhaoRestSiteOption>() && !recipe.IsCrafted &&
+            player.Deck.Cards.SequenceEqual(before) && Options().OfType<AssembleExtensionShaZhaoRestSiteOption>().Single().IsEnabled,
+            "backing out spent recipe, ingredients or camp option");
+        // Auxiliary -> core -> recipe -> core -> auxiliary, all in one camp action.
+        selector.PrepareToSelect(new[] { recipe.RewardCard });
+        selector.PrepareToSelect(new CardModel[] { core });
+        selector.PrepareToSelect(Array.Empty<CardModel>());
+        selector.PrepareToSelect(Array.Empty<CardModel>());
         selector.PrepareToSelect(new[] { recipe.RewardCard });
         selector.PrepareToSelect(new CardModel[] { core });
         selector.PrepareToSelect(new CardModel[] { aux });

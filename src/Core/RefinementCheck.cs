@@ -142,10 +142,14 @@ internal static class RefinementCheck
         selector.PrepareToSelect(new[] { moon });
         Check(!await sync.ChooseLocalOption(index) && deck.Cards.SequenceEqual(before) && player.Gold == gold,
             "cancelled preview charged or altered deck");
+        // Preview a different core, go back to the deck, then finish with Moonlight.
+        var skin = before.First(c => c is Gu.YuPiGu);
+        selector.PrepareToSelect(new[] { skin });
+        selector.PrepareToSelect(Array.Empty<CardModel>());
         selector.PrepareToSelect(new[] { moon });
         selector.PrepareToSelect(new[] { 0 });
         Check(await sync.ChooseLocalOption(index), "failed to refine");
-        Check(!deck.Cards.Contains(moon) && deck.Cards.Contains(light) && deck.Cards.Count == before.Length &&
+        Check(!deck.Cards.Contains(moon) && deck.Cards.Contains(skin) && deck.Cards.Contains(light) && deck.Cards.Count == before.Length &&
             deck.Cards.Count(c => c is YueMangGu) == 1 && !sync.GetOptionsForPlayer(player).OfType<RefiningRestSiteOption>().Any(),
             "wrong cost, output, or repeated action");
         sync.BeforeLocalRestSiteExited();

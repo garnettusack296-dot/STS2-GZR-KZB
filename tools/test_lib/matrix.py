@@ -33,7 +33,7 @@ FEATURES: dict[str, tuple[str, ...]] = {
     '天庭': ('act4',),
     '龙公': ('duke', 'party', 'slaves', 'act4'),
     '未来身': ('future',),
-    '篝火': ('future', 'exhaust'),
+    '篝火': ('future', 'exhaust', 'refinecamp', 'furnace'),
     '九转': ('voice',),
     '飞剑': ('voice',),
     '宙道': ('time', 'future', 'exhaust'),

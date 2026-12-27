@@ -1,7 +1,6 @@
 using System.Reflection;
 using Godot;
 using GZR_KZB.Core;
-using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -119,41 +118,34 @@ public static class ExtensionRecipeCraftSystem
 
     public static async Task<bool> TryCraft(Player player)
     {
-        var recipes = GetCraftableRecipes(player).ToList();
-        if (recipes.Count == 0)
-        {
-            return false;
-        }
-
-        var recipe = await SelectRecipe(player, recipes);
-        if (recipe is null)
-        {
-            return false;
-        }
-
+        ExtensionRecipeRelicBase? recipe = null;
         var selectedIngredients = new List<CardModel>();
-        for (var index = 0; index < recipe.Ingredients.Count; index++)
+        while (true)
         {
+            if (recipe == null)
+            {
+                var recipes = GetCraftableRecipes(player).ToList();
+                if (recipes.Count == 0 || player.Creature.IsDead) return false;
+                recipe = await SelectRecipe(player, recipes);
+                if (recipe == null) return false;
+            }
+            int index = selectedIngredients.Count;
+            if (index == recipe.Ingredients.Count) break;
             var ingredient = recipe.Ingredients[index];
             // Do not offer a wildcard or an upgraded core needed by a later slot.
             var remaining = player.Deck.Cards.Except(selectedIngredients).ToList();
             var allowed = remaining.Where(card => CanSelect(recipe.Ingredients, remaining, index, card)).ToHashSet();
             if (allowed.Count == 0) return false;
-            var selection = await CardSelectCmd.FromDeckGeneric(
-                player,
-                new CardSelectorPrefs(ingredient.Prompt, 1)
-                {
-                    Cancelable = true,
-                    RequireManualConfirmation = true
-                },
-                allowed.Contains);
+            var selection = await CardSelectCmd.FromDeckGeneric(player, CampSelection.Prefs(ingredient.Prompt), allowed.Contains);
 
             var selected = selection.FirstOrDefault();
-            if (selected is null || !allowed.Contains(selected))
+            if (selected is null)
             {
-                return false;
+                if (index == 0) recipe = null;
+                else selectedIngredients.RemoveAt(index - 1);
+                continue;
             }
-
+            if (!allowed.Contains(selected)) return false;
             selectedIngredients.Add(selected);
         }
 
@@ -207,13 +199,7 @@ public static class ExtensionRecipeCraftSystem
             new BlockingPlayerChoiceContext(),
             rewards,
             player,
-            new CardSelectorPrefs(
-                new LocString("card_selection", "GZR_KZB_ASSEMBLE_CHOOSE_RECIPE"),
-                1)
-            {
-                Cancelable = true,
-                RequireManualConfirmation = true
-            })).FirstOrDefault();
+            CampSelection.Prefs(new LocString("card_selection", "GZR_KZB_ASSEMBLE_CHOOSE_RECIPE")))).FirstOrDefault();
 
         return selected is null
             ? null

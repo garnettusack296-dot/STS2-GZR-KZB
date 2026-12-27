@@ -1,6 +1,5 @@
 using GZR_KZB.Cards;
 using GZR_KZB.Core;
-using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -130,25 +129,41 @@ internal static class FreeFurnace
         if (!Open.Add(player)) return false;
         try
         {
-            var sources = Sources(player).ToArray();
-            if (sources.Length == 0) return false;
-            // The native deck preview needs at least one selected card for Back.
-            var prefs = new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_FURNACE_SOURCE"), 1)
-                { Cancelable = true, RequireManualConfirmation = true };
-            var source = (await CardSelectCmd.FromDeckGeneric(player, prefs, sources.Contains)).FirstOrDefault();
-            if (source == null || !sources.Contains(source)) return false;
-            var targets = Targets(player, source);
-            var paths = Pilgrimage.Paths().Where(p => targets.Any(c => GuZhenRenTagRules.HasEffectiveTag(c, p.Tag)))
-                .Select(p => (p.Tag, Card: Pilgrimage.PathCard(p.Tag))).ToArray();
-            var context = new BlockingPlayerChoiceContext();
-            var chosen = await Pilgrimage.Pick(context, player, paths.Select(p => p.Card), "GZR_KZB_FURNACE_PATH");
-            if (chosen == null || paths.Where(p => p.Card == chosen).ToArray() is not [var selected]) return false;
-            var target = await Pilgrimage.Pick(context, player,
-                targets.Where(c => GuZhenRenTagRules.HasEffectiveTag(c, selected.Tag)), "GZR_KZB_FURNACE_TARGET");
-            if (target == null || Plan(player, source, selected.Tag, target, boost) is not { } batch) return false;
-            return await Confirm(context, player, batch) && await Commit(player, batch, camp);
+            var prefs = CampSelection.Prefs(new LocString("card_selection", "GZR_KZB_FURNACE_SOURCE"));
+            while (true)
+            {
+                var sources = Sources(player).ToArray();
+                if (sources.Length == 0) return false;
+                var source = (await CardSelectCmd.FromDeckGeneric(player, prefs, sources.Contains)).FirstOrDefault();
+                if (source == null || !sources.Contains(source)) return false;
+                var batch = await ChooseBatch(player, source, boost);
+                if (batch != null) return await Commit(player, batch, camp);
+            }
         }
         finally { Open.Remove(player); }
+    }
+
+    // Each loop owns one decision. Back discards just that decision, keeping
+    // the physical core and, on the odds page, the previously selected path.
+    private static async Task<Batch?> ChooseBatch(Player player, CardModel source, bool boost)
+    {
+        var targets = Targets(player, source);
+        var paths = Pilgrimage.Paths().Where(p => targets.Any(c => GuZhenRenTagRules.HasEffectiveTag(c, p.Tag)))
+            .Select(p => (p.Tag, Card: Pilgrimage.PathCard(p.Tag))).ToArray();
+        var context = new BlockingPlayerChoiceContext();
+        var pathPrefs = CampSelection.Prefs(new LocString("card_selection", "GZR_KZB_FURNACE_PATH"));
+        var targetPrefs = CampSelection.Prefs(new LocString("card_selection", "GZR_KZB_FURNACE_TARGET"));
+        while (await Pilgrimage.Pick(context, player, paths.Select(p => p.Card), pathPrefs) is { } chosen)
+        {
+            if (paths.Where(p => p.Card == chosen).ToArray() is not [var selected]) return null;
+            var products = targets.Where(c => GuZhenRenTagRules.HasEffectiveTag(c, selected.Tag));
+            while (await Pilgrimage.Pick(context, player, products, targetPrefs) is { } target)
+            {
+                if (Plan(player, source, selected.Tag, target, boost) is not { } batch) return null;
+                if (await Confirm(context, player, batch)) return batch;
+            }
+        }
+        return null;
     }
 
     internal static LocString Prompt(Batch batch)
@@ -167,7 +182,7 @@ internal static class FreeFurnace
         var trial = player.RunState.CreateCard(ModelDb.Card<FurnaceTrial>(), player);
         try
         {
-            var prefs = new CardSelectorPrefs(Prompt(batch), 0, 1) { Cancelable = true, RequireManualConfirmation = true };
+            var prefs = CampSelection.Prefs(Prompt(batch));
             var decision = await CardSelectCmd.FromSimpleGrid(context, [trial], player, prefs);
             return decision.SequenceEqual([trial]);
         }

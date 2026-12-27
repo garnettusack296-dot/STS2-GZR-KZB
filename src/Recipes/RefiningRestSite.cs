@@ -24,6 +24,7 @@ internal static class RefiningRestSite
         patcher.RegisterPatch<KaiActionPatch>();
 #endif
         patcher.RegisterPatch<AddOptionPatch>();
+        patcher.RegisterPatch<CampSelection>();
         _active = patcher.PatchAll();
         if (!_active) Entry.Logger.Warn("Campfire refinement unavailable; keeping the original rest options.");
     }

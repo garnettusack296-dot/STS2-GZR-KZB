@@ -127,14 +127,23 @@ internal static class PromotionSystem
 
     internal static async Task<bool> TryRefine(Player player)
     {
-        if (!HasRoutes(player)) return false;
-        var source = (await CardSelectCmd.FromDeckGeneric(player, SourcePrefs,
-            c => Options(player, c).Any())).FirstOrDefault();
-        if (source == null) return false;
-        var targets = Options(player, source).ToList();
-        if (targets.Count == 0) return false;
+        while (HasRoutes(player))
+        {
+            var source = (await CardSelectCmd.FromDeckGeneric(player, SourcePrefs,
+                c => Options(player, c).Any())).FirstOrDefault();
+            if (source == null) return false;
+            var targets = Options(player, source).ToList();
+            if (targets.Count == 0) return false;
+            var target = await ChooseProduct(player, source, targets);
+            if (target != null) return await Commit(player, source, target);
+            // Back from products reopens the deck, not the campfire.
+        }
+        return false;
+    }
+
+    private static async Task<CardModel?> ChooseProduct(Player player, CardModel source, IReadOnlyList<CardModel> targets)
+    {
         var previews = new List<CardModel>();
-        int index;
         try
         {
             // The native grid needs owned, mutable models. It must never see a
@@ -143,14 +152,14 @@ internal static class PromotionSystem
             var prompt = new LocString("card_selection", "GZR_KZB_REFINE_RESULT");
             prompt.Add("Source", source.Title);
             var choice = (await CardSelectCmd.FromSimpleGrid(new BlockingPlayerChoiceContext(), previews, player,
-                new CardSelectorPrefs(prompt, 0, 1) { Cancelable = true, RequireManualConfirmation = true })).FirstOrDefault();
-            index = choice is null ? -1 : previews.IndexOf(choice);
+                CampSelection.Prefs(prompt))).FirstOrDefault();
+            var index = choice is null ? -1 : previews.IndexOf(choice);
+            return index >= 0 ? targets[index] : null;
         }
         finally
         {
             foreach (var preview in previews) player.RunState.RemoveCard(preview);
         }
-        return index >= 0 && await Commit(player, source, targets[index]);
     }
 
     internal static async Task<bool> Commit(Player player, CardModel source, CardModel target)

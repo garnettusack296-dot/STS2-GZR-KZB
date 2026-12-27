@@ -152,13 +152,29 @@ internal static class FurnaceCheck
 
         var selector = new TestCardSelector();
         using var scope = CardSelectorStack.SetTestSelector(selector);
-        void Prepare(int steps)
+        void Prepare(int steps, bool backtrack = false)
         {
             var products = FreeFurnace.Targets(player, source);
             var paths = Pilgrimage.Paths().Where(p => products.Any(c => GuZhenRenTagRules.HasEffectiveTag(c, p.Tag))).ToList();
             int route = paths.FindIndex(p => p.Tag == path);
             int named = products.Where(c => GuZhenRenTagRules.HasEffectiveTag(c, path)).ToList().IndexOf(target);
             Check(route >= 0 && named >= 0, "missing picker entries");
+            if (backtrack)
+            {
+                // Reopen the deck from paths, switch physical cores, go from
+                // targets to paths, then from the odds page back to targets.
+                selector.PrepareToSelect(new[] { second });
+                selector.PrepareToSelect(Array.Empty<CardModel>());
+                selector.PrepareToSelect(new[] { source });
+                selector.PrepareToSelect(new[] { route });
+                selector.PrepareToSelect(Array.Empty<int>());
+                selector.PrepareToSelect(new[] { route });
+                selector.PrepareToSelect(new[] { named == 0 ? 1 : 0 });
+                selector.PrepareToSelect(Array.Empty<int>());
+                selector.PrepareToSelect(new[] { named });
+                selector.PrepareToSelect(new[] { 0 });
+                return;
+            }
             if (steps >= 1) selector.PrepareToSelect(new[] { source });
             if (steps >= 2) selector.PrepareToSelect(new[] { route });
             if (steps >= 3) selector.PrepareToSelect(new[] { named });
@@ -184,7 +200,7 @@ internal static class FurnaceCheck
         }
         Check(new Rng(run.Rng.Niche.ToSerializable()).NextFloat() == control.NextFloat(), "preview spent run RNG");
         var old = Plan();
-        Prepare(4);
+        Prepare(4, backtrack: true);
         Check(await sync.ChooseLocalOption(index) && actions.SequenceEqual([button.OptionId]) &&
             deck.Cards.Count == before.Length && !deck.Cards.Contains(source) &&
             deck.Cards.Contains(second) && deck.Cards.Except(before).Single() is WenLuGu &&

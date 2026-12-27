@@ -50,13 +50,16 @@ internal static class Pilgrimage
         target.FinalizeUpgradeInternal();
     }
 
+    internal static Task<CardModel?> Pick(PlayerChoiceContext context, Player player,
+        IEnumerable<CardModel> choices, string prompt, bool cancel = true) =>
+        Pick(context, player, choices, new CardSelectorPrefs(new LocString("card_selection", prompt), cancel ? 0 : 1, 1)
+            { Cancelable = cancel, RequireManualConfirmation = true });
+
     internal static async Task<CardModel?> Pick(PlayerChoiceContext context, Player player,
-        IEnumerable<CardModel> choices, string prompt, bool cancel = true)
+        IEnumerable<CardModel> choices, CardSelectorPrefs prefs)
     {
         var models = choices.ToArray();
         if (models.Length == 0) return null;
-        var prefs = new CardSelectorPrefs(new LocString("card_selection", prompt), cancel ? 0 : 1, 1)
-            { Cancelable = cancel, RequireManualConfirmation = true };
         var combat = CombatManager.Instance.IsInProgress && !CombatManager.Instance.IsOverOrEnding
             ? player.Creature.CombatState : null;
         var previews = new List<CardModel>(models.Length);
