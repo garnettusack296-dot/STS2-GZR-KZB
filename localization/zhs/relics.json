@@ -65,7 +65,7 @@
   "GZR_KZB_RELIC_HUA_JIU_HU.title": "花酒葫",
   "GZR_KZB_RELIC_HUA_JIU_HU.description": "每个己方回合首次打出[gold]食道[/gold]技能牌后，获得[blue]2[/blue]层[gold]活力[/gold]。本局[gold]进补[/gold]满3次后改为[blue]4[/blue]层。\n每战限[blue]3[/blue]次。",
   "GZR_KZB_RELIC_SHI_DAO_DI_YUN.title": "食道底蕴",
-  "GZR_KZB_RELIC_SHI_DAO_DI_YUN.description": "本局已[gold]进补[/gold][blue]{Meals}[/blue]次，生命上限累计增加[blue]{HealthGained}[/blue]点。\n每场战斗开始时获得[blue]{Might}[/blue]点[gold]力量[/gold]、[blue]{Agility}[/blue]点[gold]敏捷[/gold]（各上限3点）。每战只能进补一次。",
+  "GZR_KZB_RELIC_SHI_DAO_DI_YUN.description": "本局已[gold]进补[/gold][blue]{Meals}[/blue]次，生命上限累计增加[blue]{HealthGained}[/blue]点。\n此后每场战斗开始时获得[blue]{Might}[/blue]点[gold]力量[/gold]、[blue]{Agility}[/blue]点[gold]敏捷[/gold]。",
   "GZR_KZB_RELIC_SHI_DAO_DI_YUN.flavor": "鼎中空空，腹中却藏着一座山。",
   "GZR_KZB_RELIC_HUA_JIU_HU.flavor": "青茅山的石缝里早已没了酒香。偏有一只小虫，还在葫口打转。",
   "GZR_KZB_RELIC_JIN_YU_DIAN_WA.title": "金玉殿瓦",

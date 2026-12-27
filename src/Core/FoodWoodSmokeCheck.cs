@@ -73,55 +73,71 @@ internal sealed class FoodWoodSmokeCheck(Player player, CombatState combat)
         var bitter = PileType.Hand.GetPile(player).Cards.OfType<ChiKu>().Single();
         Require(bitter.Keywords.Contains(CardKeyword.Retain), "Generated finisher cannot wait");
         await Play<ChiKu>(await ExtraTarget(16), generated: bitter);
-        Require(Ledger is { Meals: 1, HealthGained: 1, Might: 0, Agility: 0 } && Owner.MaxHp == start + 1, "Normal meal");
+        Require(Ledger is { Meals: 1, HealthGained: 1, Might: 1, Agility: 0 } && Owner.MaxHp == start + 1, "Normal meal");
         await Play<ChiJi>(await ExtraTarget(1));
-        Require(Ledger.Meals == 1 && Owner.MaxHp == start + 1 && Amount<YunDaoDaoHenPower>() == 3, "Shared budget");
-        GD.Print("[CombatCheck] normal: miss, Minion, vital finisher and shared budget passed");
+        Require(Ledger is { Meals: 2, HealthGained: 3, Might: 1, Agility: 1 } && Owner.MaxHp == start + 3 &&
+            Amount<YunDaoDaoHenPower>() == 3 && Amount<StrengthPower>() == 0 && Amount<DexterityPower>() == 0,
+            "two different finishers in one normal fight; stats must wait until the next room");
+        GD.Print("[CombatCheck] Feast: normal, 2 finishers +3 HP, +1/+1 banked; miss and Minion excluded");
+
+        combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+        Require(Amount<StrengthPower>() == 1 && Amount<DexterityPower>() == 1, "ordinary combat did not grant stats");
+        var victims = new[] { await ExtraTarget(1), await ExtraTarget(2), await ExtraTarget(3) };
+        var extraMinion = await ExtraTarget(1);
+        await PowerCmd.Apply<MinionPower>(_context, extraMinion, 1, extraMinion, null);
+        await Play<TunShiTianDi>();
+        Require(victims.All(c => c.IsDead) && extraMinion.IsDead &&
+            Ledger is { Meals: 5, HealthGained: 12, Might: 4, Agility: 4 } && Owner.MaxHp == start + 12,
+            "ordinary sweep should pay per primary enemy and ignore the Minion");
+        GD.Print("[CombatCheck] Feast: normal sweep of 3 primary + 1 Minion gave 3 meals, +9 HP and +3/+3");
 
         combat = await CombatSmokeCheck.EnterEncounter<MockEliteEncounter>(run);
         await Play<ChiKu>(await ExtraTarget(15), plus: true);
-        Require(Ledger is { Meals: 2, HealthGained: 3, Might: 1, Agility: 0 } && Amount<StrengthPower>() == 0, "Elite strength");
+        Require(Ledger is { Meals: 6, HealthGained: 14, Might: 5, Agility: 4 } &&
+            Amount<StrengthPower>() == 4 && Amount<DexterityPower>() == 4, "uncapped stats and upgraded Bitter");
         combat = await CombatSmokeCheck.EnterEncounter<MockBossEncounter>(run);
-        Require(Amount<StrengthPower>() == 1 && Amount<DexterityPower>() == 0, "Strength not carried over");
+        Require(Amount<StrengthPower>() == 5 && Amount<DexterityPower>() == 4, "stats not carried over");
         var boss = await ExtraTarget(19);
         await PowerCmd.Apply<WeakPower>(_context, boss, 1, Owner, null);
         await Play<JinXiuShiHeGu>();
         await Play<ChiKui>(boss, generated: PileType.Hand.GetPile(player).Cards.OfType<ChiKui>().Single());
-        Require(boss.IsDead && Ledger is { Meals: 3, HealthGained: 4, Might: 1, Agility: 1 }, "Boss second hit");
+        Require(boss.IsDead && Ledger is { Meals: 7, HealthGained: 15, Might: 5, Agility: 5 }, "two hits must give just one meal");
 
         var info = JsonSerializationUtility.GetTypeInfo<SerializablePlayer>();
         var json = JsonSerializer.Serialize(player.ToSerializable(), info);
         var save = JsonSerializer.Deserialize(json, info)!;
         var old = Ledger;
         player.SyncWithSerializedPlayer(save);
-        Require(old != Ledger && Ledger is { Meals: 3, HealthGained: 4, Might: 1, Agility: 1 } &&
-            Ledger.DisplayAmount == 3 && Owner.MaxHp == start + 4 && !Ledger.DynamicDescription.GetFormattedText().Contains('{'), "Save round trip");
+        Require(old != Ledger && Ledger is { Meals: 7, HealthGained: 15, Might: 5, Agility: 5 } &&
+            Ledger.DisplayAmount == 7 && Owner.MaxHp == start + 15 && !Ledger.DynamicDescription.GetFormattedText().Contains('{'), "Save round trip");
+        // The game ignores fields absent on the new model. Recreate the old spent flag without opening a real save.
+        new SavedProperties { bools = [new("FedThisCombat", true)] }.Fill(Ledger);
         await Play<ChiKu>(await ExtraTarget(1));
-        Require(Ledger.Meals == 3 && Owner.MaxHp == start + 4, "Player sync reset the meal before changing rooms");
+        Require(Ledger is { Meals: 8, HealthGained: 16, Might: 6, Agility: 5 } && Owner.MaxHp == start + 16,
+            "a restored player must still be able to feast in the same room");
         Require(Player.CreateForNewRun<FangYuanCharacter>(player.UnlockState, 2).GetRelic<ShiDaoDiYun>() == null, "Leaked to another player");
-        GD.Print("[CombatCheck] elite, Boss, second hit, player JSON, same-room budget and separate player passed");
+        GD.Print("[CombatCheck] Feast: single credit for two hits, player JSON, legacy flag and isolated owner passed");
 
         combat = await CombatSmokeCheck.EnterEncounter<MockEliteEncounter>(run);
-        Require(Amount<StrengthPower>() == 1 && Amount<DexterityPower>() == 1 && Owner.MaxHp == start + 4, "Loaded stats or repeated HP");
+        Require(Amount<StrengthPower>() == 6 && Amount<DexterityPower>() == 5 && Owner.MaxHp == start + 16, "Loaded stats or repeated HP");
         await Play<JiuYanJiuChong>();
-        Require(Amount<StrengthPower>() == 3 && Amount<EnergyNextTurnPower>() == 1, "Nine Eyes essence and three-meal bonus");
+        Require(Amount<StrengthPower>() == 8 && Amount<EnergyNextTurnPower>() == 1, "Nine Eyes essence and three-meal bonus");
         var a = await ExtraTarget(1);
         var b = await ExtraTarget(1);
         await Play<TunShiTianDi>();
-        Require(a.IsDead && b.IsDead && Ledger is { Meals: 4, HealthGained: 7, Might: 2, Agility: 2 }, "Area meal");
-        for (var i = 0; i < 2; i++)
-        {
-            combat = await CombatSmokeCheck.EnterEncounter<MockEliteEncounter>(run);
-            await Play<TunShiTianDi>(); // No kill does not spend the meal.
-            await Play<ChiKu>(await ExtraTarget(1));
-        }
-        Require(Ledger is { Meals: 6, HealthGained: 9, Might: 3, Agility: 2 }, "Strength cap");
+        Require(a.IsDead && b.IsDead && Ledger is { Meals: 10, HealthGained: 22, Might: 8, Agility: 7 }, "Elite sweep");
+        combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+        await Play<TunShiTianDi>();
+        Require(Ledger.Meals == 10, "empty sweep counted as a meal");
+        await Play<ChiKu>(await ExtraTarget(1));
+        Require(Ledger is { Meals: 11, HealthGained: 23, Might: 9, Agility: 7 }, "late normal meal");
         combat = await CombatSmokeCheck.EnterEncounter<MockEliteEncounter>(run);
+        Require(Amount<StrengthPower>() == 9 && Amount<DexterityPower>() == 7, "late combat clipped foundation");
         var last = combat.Enemies.Single();
         await CreatureCmd.SetCurrentHp(last, 1);
         await Play<ChiJi>(last);
-        Require(last.IsDead && Ledger is { Meals: 7, HealthGained: 11, Might: 3, Agility: 3 } && Owner.MaxHp == start + 11, "Last enemy meal");
-        GD.Print("[CombatCheck] 7 rooms: 7 meals, +11 HP, +3 Strength, +3 Dexterity; area, cap and final kill passed");
+        Require(last.IsDead && Ledger is { Meals: 12, HealthGained: 25, Might: 9, Agility: 8 } && Owner.MaxHp == start + 25, "Last enemy meal");
+        GD.Print("[CombatCheck] Feast: 7 rooms, 12 meals, +25 Max HP, +9 Strength, +8 Dexterity; final kill passed");
     }
 
     internal async Task Renewal()

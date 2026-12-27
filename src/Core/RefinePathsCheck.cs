@@ -172,7 +172,7 @@ internal static class RefinePathsCheck
         {
             ledger.Meals = 5;
             await Play<ManZhanGu>();
-            Check(Stacks<VigorPower>() == 14, "food branch must cap the bonus at three meals");
+            Check(Stacks<VigorPower>() == 18, "4 existing Vigor + 4 base + 2 for all five meals");
         }
         finally { player.RemoveRelicInternal(ledger, silent: true); }
 

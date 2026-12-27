@@ -15,7 +15,6 @@ namespace GZR_KZB.Relics;
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class ShiDaoDiYun : ExtensionRelicBase
 {
-    internal const int StatLimit = 3;
     public override RelicRarity Rarity => RelicRarity.Event;
     public override bool IsAllowedInShops => false;
     protected override bool IsAllowedInternal(IRunState runState) => false;
@@ -43,36 +42,19 @@ public sealed class ShiDaoDiYun : ExtensionRelicBase
     public int Might
     {
         get => DynamicVars[nameof(Might)].IntValue;
-        set { AssertMutable(); DynamicVars[nameof(Might)].BaseValue = Math.Clamp(value, 0, StatLimit); }
+        set { AssertMutable(); DynamicVars[nameof(Might)].BaseValue = Math.Max(0, value); }
     }
 
     [SavedProperty]
     public int Agility
     {
         get => DynamicVars[nameof(Agility)].IntValue;
-        set { AssertMutable(); DynamicVars[nameof(Agility)].BaseValue = Math.Clamp(value, 0, StatLimit); }
-    }
-
-    // Player.SyncWithSerializedPlayer replaces relic instances even within a room.
-    // Only entering combat should refresh this budget, not reconstructing the relic.
-    private bool _fed;
-
-    [SavedProperty]
-    public bool FedThisCombat
-    {
-        get => _fed;
-        set
-        {
-            AssertMutable();
-            _fed = value;
-            Status = value ? RelicStatus.Disabled : RelicStatus.Normal;
-        }
+        set { AssertMutable(); DynamicVars[nameof(Agility)].BaseValue = Math.Max(0, value); }
     }
 
     public override async Task AfterRoomEntered(AbstractRoom room)
     {
         if (room is not CombatRoom || IsMelted) return;
-        FedThisCombat = false;
         if (Might == 0 && Agility == 0) return;
         Flash();
         var context = new ThrowingPlayerChoiceContext();
@@ -80,16 +62,15 @@ public sealed class ShiDaoDiYun : ExtensionRelicBase
         if (Agility > 0) await PowerCmd.Apply<DexterityPower>(context, Owner.Creature, Agility, Owner.Creature, null);
     }
 
-    internal async Task Nourish(int maxHp, bool strength, bool dexterity)
+    internal async Task Nourish(int meals, int maxHpPerMeal, bool strength, bool dexterity)
     {
-        if (FedThisCombat || IsMelted) return;
-        FedThisCombat = true; // Reserve before any command can trigger further actions or replays.
-        if (strength) Might++;
-        if (dexterity) Agility++;
+        if (meals <= 0 || IsMelted) return;
+        if (strength) Might += meals;
+        if (dexterity) Agility += meals;
         var before = Owner.Creature.MaxHp;
-        await CreatureCmd.GainMaxHp(Owner.Creature, maxHp);
+        await CreatureCmd.GainMaxHp(Owner.Creature, maxHpPerMeal * meals);
         HealthGained += Math.Max(0, Owner.Creature.MaxHp - before);
-        Meals++;
+        Meals += meals;
         Flash();
     }
 }

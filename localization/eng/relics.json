@@ -65,7 +65,7 @@
   "GZR_KZB_RELIC_HUA_JIU_HU.title": "Flower Wine Gourd",
   "GZR_KZB_RELIC_HUA_JIU_HU.description": "After your first [gold]Food Path[/gold] Skill each allied turn, gain [blue]2[/blue] [gold]Vigor[/gold], or [blue]4[/blue] after 3 [gold]Feasts[/gold] this run.\nUp to [blue]3[/blue] times per combat.",
   "GZR_KZB_RELIC_SHI_DAO_DI_YUN.title": "Food Path Foundation",
-  "GZR_KZB_RELIC_SHI_DAO_DI_YUN.description": "[blue]{Meals}[/blue] [gold]Feasts[/gold] this run, [blue]{HealthGained}[/blue] Max HP gained.\nStart each combat with [blue]{Might}[/blue] [gold]Strength[/gold] and [blue]{Agility}[/blue] [gold]Dexterity[/gold] (up to 3 each). You can Feast once per combat.",
+  "GZR_KZB_RELIC_SHI_DAO_DI_YUN.description": "[blue]{Meals}[/blue] [gold]Feasts[/gold] this run, [blue]{HealthGained}[/blue] Max HP gained.\nStart each subsequent combat with [blue]{Might}[/blue] [gold]Strength[/gold] and [blue]{Agility}[/blue] [gold]Dexterity[/gold].",
   "GZR_KZB_RELIC_SHI_DAO_DI_YUN.flavor": "The cauldron is empty. A mountain rests in your belly.",
   "GZR_KZB_RELIC_HUA_JIU_HU.flavor": "The scent of wine has long since faded from Qing Mao Mountain. A little worm still circles the lip of the gourd.",
   "GZR_KZB_RELIC_JIN_YU_DIAN_WA.title": "Gilded Palace Tile",

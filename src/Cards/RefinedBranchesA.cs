@@ -80,7 +80,7 @@ public sealed class ManZhanGu() : BranchGu("food", 1, CardType.Skill, TargetType
     protected override async Task Resolve(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        var vigor = DynamicVars[nameof(VigorPower)].BaseValue + 2 * Math.Min(Nourishment.Meals(Owner), 3);
+        var vigor = DynamicVars[nameof(VigorPower)].BaseValue + 2m * Nourishment.Meals(Owner);
         await PowerCmd.Apply<VigorPower>(context, Owner.Creature, vigor, Owner.Creature, this);
     }
 
