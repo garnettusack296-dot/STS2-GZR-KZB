@@ -1,6 +1,7 @@
 using GZR_KZB.Assets;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Commands.Builders;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -39,6 +40,13 @@ public sealed class ThunderMinePower : ModPowerTemplate
     public override PowerStackType StackType => PowerStackType.Counter;
     public override PowerAssetProfile AssetProfile => new(
         ModAssetPaths.PowerIcon(nameof(ThunderMinePower)), ModAssetPaths.PowerIcon("ThunderMinePower_p"));
+
+    // One combined charge ripens once per play, not once per hit.
+    public override Task BeforeCardPlayed(CardPlay play)
+    {
+        if (play.Player.Creature == Owner && Amount > 0) SetAmount(Amount + 1);
+        return Task.CompletedTask;
+    }
 
     public override async Task AfterDamageReceived(PlayerChoiceContext context, Creature target, DamageResult result,
         ValueProp props, Creature? dealer, CardModel? cardSource)

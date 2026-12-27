@@ -207,8 +207,9 @@ internal static class BalanceSmokeCheck
         var light = await Turn("Light", false, C<GuangYuanGu>(), C<GuangHongGu>(), C<BaoYueGuangWangGu>(), C<Gu.YueGuangGu>());
         // Rainbow Light no longer spends Shine. Moon King hits for 28, Moonlight for 7.
         Require(light is { Damage: 35, Block: 9, Draw: 4 }, "Light discount, mobility and Shine");
-        var wood = await Turn("Wood", false, C<CaoMuJieBingGu>(), C<QingTengGu>());
-        Require(wood.Damage == 34, "Wood extra hit");
+        var bare = await Turn("Wood before planting", false, C<CaoMuJieBingGu>(), C<QingTengGu>());
+        var wood = await Turn("Wood after planting", false, C<QingTengGu>(), C<CaoMuJieBingGu>());
+        Require(bare.Damage == 26 && wood.Damage == 34, "Count the discarded Vine once, never a Vine still in hand");
         var food = await Turn("Food", false, C<QiXiangJiuChong>(), C<JiuNangHuaGu>(), C<ChiKui>(), C<FanDaiCaoGu>());
         Require(food is { Damage: 22, Block: 9, Draw: 2, EnergyLeft: 1 }, "Food supplies and stacked vigor");
         var theft = await Turn("Theft", false, C<JianMianBuXiangShi>(), C<QieXiGu>(), C<WuXiangShou>());

@@ -48,7 +48,7 @@ files = {'Cards/PathVitalCards':11,'Cards/ChiTieSheLiGu':1,'Shazhao/PathFinisher
          'Cards/StolenMoves':3,'Powers/SnatchedHitPower':1,'Powers/ThiefDenPower':1,
          'Powers/WindFlowPower':1,'Powers/EarthGuardPower':1,
          'Cards/BoneArms':1,'Powers/BoneShellPower':1,
-         'Cards/MetalForge':1,'Powers/SpareLuckPower':1,
+         'Cards/MetalForge':1,'Powers/SpareLuckPower':1,'Powers/WoodPowers':2,
          'Relics/ShiDaoDiYun':1,'Powers/HuiChunPower':1,'Powers/SingleTriggerPowers':2,
          'Cards/SoulArts':9,'Cards/SoulBeasts':4,'Cards/SoulDestinies':5,'Shazhao/SoulFinishers':4,
          'Shazhao/SoulBeastMoves':3,'Recipes/SoulRecipes':7,'Relics/SoulSanctuaries':4,
@@ -66,6 +66,7 @@ assert len(events)==66 and sum(k.endswith('.title') and '.pages.' not in k for k
 for key in events: check('events',key)
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_REFINE.'+key)
 for key in ['SOURCE','RESULT']: check('card_selection','GZR_KZB_REFINE_'+key)
+check('card_selection','GZR_KZB_SELECT_PLANT')
 for key in ('ready', 'locked', 'spent'): check('powers', 'GZR_KZB_POWER_SPARE_LUCK_POWER.'+key)
 hashes=set()
 for path,count in files.items():

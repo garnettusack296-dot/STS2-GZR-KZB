@@ -48,6 +48,9 @@ public sealed class MuBenGu : ExtensionGuCardBase
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
+        await WoodGrowth.Plant(context, this, PileType.Discard.GetPile(Owner).Cards
+            .Where(card => card.Type == CardType.Attack || card.GainsBlock ||
+                card.DynamicVars.ContainsKey("Block") || card.DynamicVars.ContainsKey("CalculatedBlock")));
         await PowerCmd.Apply<MuDaoDaoHenPower>(context, Owner.Creature,
             DynamicVars["MuDaoDaoHenPower"].BaseValue, Owner.Creature, this);
         await PowerCmd.Apply<HuiChunPower>(context, Owner.Creature,
@@ -55,6 +58,20 @@ public sealed class MuBenGu : ExtensionGuCardBase
     }
 
     protected override void OnUpgrade() => DynamicVars["HuiChunPower"].UpgradeValueBy(1);
+}
+
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class MuMeiGu : ExtensionGuCardBase
+{
+    public MuMeiGu() : base(2, CardType.Power, CardRarity.Rare, TargetType.Self) { }
+    public override int Rank => 3;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
+    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
+    {
+        if (!Owner.Creature.HasPower<WoodSpiritPower>())
+            await PowerCmd.Apply<WoodSpiritPower>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
+    }
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -87,22 +104,25 @@ public sealed class DiZangHuaGu : ExtensionGuCardBase
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     public override bool CanBeGeneratedInCombat => false;
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [PowerVarWithTip<HuiChunPower>(1), new PowerVar<DrawCardsNextTurnPower>(1m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await PowerCmd.Apply<HuiChunPower>(choiceContext, Owner.Creature,
-            DynamicVars["HuiChunPower"].BaseValue, Owner.Creature, this);
-        var keep = await CardSelectCmd.FromHand(choiceContext, Owner,
-            new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SELECT_RETAIN_ONE"), 0, 1),
-            static card => !card.ShouldRetainThisTurn, this);
-        foreach (var card in keep) card.GiveSingleTurnRetain();
-        await PowerCmd.Apply<DrawCardsNextTurnPower>(choiceContext, Owner.Creature,
-            DynamicVars["DrawCardsNextTurnPower"].BaseValue, Owner.Creature, this);
+        if (!PileType.Hand.GetPile(Owner).IsEmpty)
+        {
+            var chosen = await CardSelectCmd.FromHand(choiceContext, Owner,
+                new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SELECT_PLANT"), 0, 1),
+                static _ => true, this);
+            if (chosen.FirstOrDefault() is { } seed && seed.Pile?.Type == PileType.Hand)
+            {
+                await WoodGrowth.Plant(choiceContext, this, [seed]);
+                await CardCmd.Discard(choiceContext, seed);
+            }
+        }
+        if (WindFlow.Live(this)) await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.IntValue, Owner);
     }
 
-    protected override void OnUpgrade() => DynamicVars["DrawCardsNextTurnPower"].UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -173,14 +193,16 @@ public sealed class CaoMuJieBingGu : ExtensionGuCardBase
     public CaoMuJieBingGu() : base(2, CardType.Attack, CardRarity.Rare, TargetType.AllEnemies) { }
     public override int Rank => 4;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move)];
+    private sealed class ForestHits() : DynamicVar("Hits", 2)
+    {
+        public override string ToString() => (_owner is CardModel card ? WoodGrowth.Hits(card) : 2).ToString();
+    }
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8m, ValueProp.Move), new ForestHits()];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        var allies = PileType.Hand.GetPile(Owner).Cards.Count(c => c != this && c.Tags.Contains(GuZhenRenTags.MuDao));
-        if (Owner.Creature.HasPower<HuiChunPower>()) allies++;
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay)
-            .TargetingAllOpponents(CombatState!).WithHitCount(2 + Math.Min(allies, 2)).Execute(choiceContext);
+            .TargetingAllOpponents(CombatState!).WithHitCount(WoodGrowth.Hits(this)).Execute(choiceContext);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2m);

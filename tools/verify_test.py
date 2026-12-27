@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from tools.test_lib import evidence, runner, verify_digest, verify_matrix
+from tools.test_lib import evidence, matrix, runner, verify_digest, verify_matrix
 
 
 def load_tests(loader, tests, pattern):
@@ -124,7 +124,7 @@ class TestDriver(unittest.TestCase):
         self.assertEqual(runner.main(args), 0)
         cmd = self.step.call_args.args
         self.assertEqual(cmd[1], 'compat')
-        self.assertEqual(cmd[4]['GZR_TEST_FILTERS'], 'renewal')
+        self.assertEqual(cmd[4]['GZR_TEST_FILTERS'], ','.join(matrix.select('木道')))
         self.assertNotIn('木道', cmd[2][-1])
         self.step.reset_mock()
         self.assertEqual(runner.main(args), 0)

@@ -82,15 +82,15 @@ internal sealed class CanonSmokeCheck(Player player, CombatState combat)
         await Play<JiaoLeiTuDouGu>();
         await Play<BianYiGu>();
         var hp = Enemy.CurrentHp;
-        Check(Stacks<ThunderMinePower>() == 10 && Enemy.GetPower<MutationBitePower>()?.Amount == 18,
+        Check(Stacks<ThunderMinePower>() == 11 && Enemy.GetPower<MutationBitePower>()?.Amount == 18,
             "Two different triggers expected");
         await CreatureCmd.Damage(_context, Me, 1, ValueProp.Unpowered, Enemy);
         Check(Enemy.CurrentHp == hp, "Indirect damage detonated the mine");
         await DamageCmd.Attack(2).FromMonster(Enemy.Monster!).WithHitCount(3).Execute(_context);
-        Check(Me.CurrentHp == Me.MaxHp && hp - Enemy.CurrentHp == 28 && !Me.HasPower<ThunderMinePower>() &&
+        Check(Me.CurrentHp == Me.MaxHp && hp - Enemy.CurrentHp == 29 && !Me.HasPower<ThunderMinePower>() &&
             !Enemy.HasPower<MutationBitePower>(), $"One mine + one bite expected, actual {hp - Enemy.CurrentHp}");
         await DamageCmd.Attack(1).FromMonster(Enemy.Monster!).Execute(_context);
-        Check(hp - Enemy.CurrentHp == 28, "A reaction fired twice");
+        Check(hp - Enemy.CurrentHp == 29, "A reaction fired twice");
         await Reset();
         await PowerCmd.Apply<ArtifactPower>(_context, Enemy, 1, Enemy, null);
         await Play<BianYiGu>();

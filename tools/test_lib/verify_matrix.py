@@ -16,7 +16,7 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(ALL_FILTERS, tuple(
             'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
             'road tempo wolves crown seal soului act4 future voice time duke party slaves '
-            'refine refinecamp refineevents refinepool refinemoves refinepaths refineroad opening openplay openroad rule theft wind earth bone metal luck'.split()))
+            'refine refinecamp refineevents refinepool refinemoves refinepaths refineroad opening openplay openroad rule theft wind earth bone metal luck roots'.split()))
         for group in ALL_FILTERS:
             self.assertEqual(select(group), (group,))
         for name, groups in FEATURES.items():
@@ -26,6 +26,7 @@ class MatrixTests(unittest.TestCase):
                 self.assertEqual(select(name), groups)
 
     def test_features(self):
+        self.assertEqual(select('木道'), ('roots', 'renewal', 'balance', 'canon', 'earth', 'wind', 'marks', 'opening', 'openplay', 'refinepaths', 'exhaust', 'openroad'))
         self.assertEqual(select('杀道'), ('exhaust', 'opening', 'openplay', 'balance', 'refinecamp', 'refinepaths', 'marks', 'all', 'openroad'))
         self.assertEqual(select('运道'), ('luck', 'canon', 'openplay', 'balance', 'opening', 'openroad', 'marks', 'refinepaths', 'moves', 'feast', 'exhaust', 'refine', 'theft'))
         self.assertEqual(select('金道'), ('metal', 'balance', 'marks', 'openplay', 'canon', 'earth', 'bone', 'opening', 'openroad', 'exhaust', 'refinepool', 'refinepaths', 'refinecamp', 'theft'))
@@ -43,7 +44,7 @@ class MatrixTests(unittest.TestCase):
 
     def test_mixed_names_preserve_first_occurrence(self):
         self.assertEqual(select(' 食道，木道,FEAST, 道痕，原效,canon '),
-                         ('feast', 'renewal', 'marks', 'canon'))
+                         ('feast', *select('木道')))
         self.assertEqual(select('soul,阎帝，魂道'), select('魂道'))
 
     def test_unknown_or_blank_is_not_silently_skipped(self):

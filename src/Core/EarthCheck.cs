@@ -109,8 +109,8 @@ internal static class EarthCheck
         await Deal(5);
         await Play<StartRoot>(1);
         await Play<StartPit>(0);
-        Check(Guarded() && body.Block == 8 && Stacks<JiTuPower>() == 2 && Stacks<BlockNextTurnPower>() == 2, "shallow pit");
-        await Hit(8, 0);
+        Check(Guarded() && body.Block == 9 && Stacks<JiTuPower>() == 2 && Stacks<BlockNextTurnPower>() == 2, "shallow pit");
+        await Hit(9, 0);
         await Next(2, 3, "fresh Root Block alone counted as retained");
         await Play<StartRock>(1, 8);
         Check(Stacks<JiTuPower>() == 4, "fortified Rock");

@@ -42,7 +42,7 @@ public abstract partial class OpeningCard
                 break;
 
             case StartBranch:
-                await Strike(ctx, play, OtherInHandPath(GuZhenRenTags.MuDao) ? 1 : 0);
+                await Strike(ctx, play);
                 break;
             case StartRoot:
             case StartSprout:
@@ -53,7 +53,7 @@ public abstract partial class OpeningCard
                 break;
             case StartBud:
                 await Guard(play);
-                await GiveSelf<DrawCardsNextTurnPower>(ctx, 1);
+                await DrawOne(ctx);
                 break;
 
             case StartRammer:

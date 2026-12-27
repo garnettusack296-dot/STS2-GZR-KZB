@@ -59,6 +59,7 @@
   "GZR_KZB_INGREDIENT_YEAR_SCALE": "选择1张升级后的年兽鳞蛊+",
   "GZR_KZB_INGREDIENT_YEAR_EYE": "选择1张年兽瞳蛊或年蛊",
   "GZR_KZB_SELECT_RETAIN_ONE": "选择最多 1 张牌在本回合保留",
+  "GZR_KZB_SELECT_PLANT": "选择1张手牌使其生根并弃掉，或跳过直接抽牌",
   "GZR_KZB_SELECT_HUISU_ONE": "从弃牌堆选择最多 1 张牌放回抽牌堆顶",
   "GZR_KZB_SELECT_JIANGSHAN_RETURN": "从弃牌堆选择要洗回抽牌堆的牌",
   "GZR_KZB_SELECT_LILIZAIMU_COPY": "选择 1 张最近弃置的牌，生成 2 张 0 费消耗复制品",

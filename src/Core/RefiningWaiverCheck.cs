@@ -16,7 +16,7 @@ internal static class RefiningWaiverCheck
 {
     internal static async Task Run(Player player, RunState run, string path = "refine")
     {
-        var aperture = path == "metal" ? ModelDb.Relic<Parent.Relics.KongQiao4>().ToMutable()
+        var aperture = path is "metal" or "roots" ? ModelDb.Relic<Parent.Relics.KongQiao4>().ToMutable()
             : ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable();
         player.AddRelicInternal(aperture, silent: true);
         try
@@ -47,6 +47,12 @@ internal static class RefiningWaiverCheck
                 await Play(combat.CreateCard<TongPiGu>(player), 0, 0, rank: 3);
                 await Play(state.Hand.Cards.OfType<ArmorBladeToken>().Single(), 0, 0, rank: 0);
             }
+            else if (path == "roots")
+            {
+                await Play(combat.CreateCard<TianYuanBaoHuangLian>(player), 0, 0);
+                await Play(combat.CreateCard<DiZangHuaGu>(player), 0, 0, rank: 2);
+                await Play(combat.CreateCard<DouShuaiHua>(player), 0, 0, rank: 3);
+            }
             else if (path == "luck")
             {
                 await Play(combat.CreateCard<HongYunGu>(player), 0, 0);
@@ -75,6 +81,7 @@ internal static class RefiningWaiverCheck
             GD.Print(path switch
             {
                 "metal" => "[CombatCheck] Metal waiver: rank 4, Copper + Blade + two Moonlights paid 0/0/0/1",
+                "roots" => "[CombatCheck] Wood waiver: rank 4, Lotus + two Flowers + two Moonlights paid 0/0/0/0/1",
                 "luck" => "[CombatCheck] Luck waiver: rank 2, Fortune + Guide + two Moonlights paid 0/0/0/1",
                 "bone" => "[CombatCheck] Bone waiver: rank 2, both Bamboo cards + two Moonlights paid 0/0/0/1",
                 "earth" => "[CombatCheck] Earth waiver: rank 2, Vital + Pit + Shallow Pit + two Moonlights paid 0/0/0/0/1",

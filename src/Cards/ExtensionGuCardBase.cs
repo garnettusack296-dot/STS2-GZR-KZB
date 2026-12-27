@@ -1,6 +1,7 @@
 using GZR_KZB.Assets;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.HoverTips;
@@ -22,11 +23,28 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
 {
     protected virtual string ArtFileName => GetType().Name;
 
+    // Intrinsic roots work even when discarded without ever being played.
+    public override Task BeforeCardPlayed(CardPlay play)
+    {
+        if (WoodGrowth.Natural(this)) WoodGrowth.Grow(this, play);
+        return Task.CompletedTask;
+    }
+
+    public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) =>
+        cardSource == this && WoodGrowth.Natural(this) && props.IsPoweredAttack() ? WoodGrowth.Bonus(this) : 0;
+
+    public override decimal ModifyBlockAdditive(Creature target, decimal block, ValueProp props,
+        CardModel? cardSource, CardPlay? cardPlay) =>
+        cardSource == this && WoodGrowth.Natural(this) && props.IsPoweredCardOrMonsterMoveBlock() ? WoodGrowth.Bonus(this) : 0;
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips
     {
         get
         {
             if (this is RefiningCard or BranchGu) yield return CanonTips.Tip("HEAT");
+            if (WoodGrowth.Natural(this) || this is MuBenGu or DiZangHuaGu or CaoMuJieBingGu or MuMeiGu)
+                yield return CanonTips.Tip("ROOT");
             if (this is OpeningRoll or LuckRollCard or StartFortune or ZhaoZaiGu or MingYunGu)
                 yield return CanonTips.Tip("LUCK");
             if (this is StartLining or TieShouGu or TongPiGu or YanChiGu or JinGangGu or JinLvYiGu or JinZhongZhaoGu or ArmorBladeToken)

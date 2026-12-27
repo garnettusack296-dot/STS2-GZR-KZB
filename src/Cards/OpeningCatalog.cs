@@ -420,7 +420,7 @@ public sealed class StartLining() : OpeningCard(OpeningFamily.Paths, OpeningRole
 
 // 抽枝
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class StartBranch() : OpeningCard(OpeningFamily.Paths, OpeningRole.Attack, 7, 2)
+public sealed class StartBranch() : OpeningCard(OpeningFamily.Paths, OpeningRole.Attack, 8, 2)
 {
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [CardTag.Strike, GuZhenRenTags.MuDao];
@@ -428,7 +428,7 @@ public sealed class StartBranch() : OpeningCard(OpeningFamily.Paths, OpeningRole
 
 // 盘根
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class StartRoot() : OpeningCard(OpeningFamily.Paths, OpeningRole.Defense, 5, 2)
+public sealed class StartRoot() : OpeningCard(OpeningFamily.Paths, OpeningRole.Defense, 6, 2)
 {
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [CardTag.Defend, GuZhenRenTags.MuDao];
@@ -444,7 +444,7 @@ public sealed class StartSprout() : OpeningCard(OpeningFamily.Paths, OpeningRole
 
 // 萌芽
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class StartBud() : OpeningCard(OpeningFamily.Paths, OpeningRole.Support, 2, 2)
+public sealed class StartBud() : OpeningCard(OpeningFamily.Paths, OpeningRole.Support, 3, 2)
 {
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.MuDao];

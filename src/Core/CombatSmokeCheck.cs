@@ -509,6 +509,8 @@ internal static class CombatSmokeCheck
                     text.Contains("GZR_KZB_") || card.Portrait.GetWidth() <= 0) throw new InvalidOperationException($"{model.Id}: {text}");
                 bool Tip(string key) => card.HoverTips.OfType<MegaCrit.Sts2.Core.HoverTips.HoverTip>().Any(t =>
                     t.Id.Contains($"GZR_KZB_CANON_{key}.title") && !t.Description.Contains('{'));
+                if ((WoodGrowth.Natural(card) || card is MuBenGu or DiZangHuaGu or CaoMuJieBingGu or MuMeiGu) && !Tip("ROOT"))
+                    throw new InvalidOperationException($"Rooted tip: {model.Id}");
                 if (card is FengRenGu or StartTailwind or FengLiGu or ShanFengGu or LongJuanGu or FengHuaGu or FengDun or GangRouFengKui && !Tip("WIND"))
                     throw new InvalidOperationException($"Wind tip: {model.Id}");
                 if (card is StartTailwind or LongJuanGu or FengHuaGu or FengDun && !Tip("CYCLE"))
@@ -564,6 +566,14 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter == "roots")
+        {
+            CheckPathPanels(GuZhenRenTags.MuDao, 10, ModelDb.Power<WoodSpiritPower>(), "Wood");
+            await WoodCheck.Run(player, combat, run);
+            await RefiningWaiverCheck.Run(player, run, filter);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "luck")
         {
             var deck = player.Deck.Cards.ToArray();
