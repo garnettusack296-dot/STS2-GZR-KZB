@@ -24,7 +24,13 @@ internal static class HeavenRouteLog
         }
     }
 
-    private static void ReportSetup(RunState __0, System.Reflection.MethodBase __originalMethod) => Report(__0, __originalMethod.Name);
+    private static void ReportSetup(RunState __0, System.Reflection.MethodBase __originalMethod)
+    {
+        Report(__0, __originalMethod.Name);
+        // Both mod load orders have finished by now. Only bind the optional
+        // restart method here; never rewrite the itinerary of a loaded save.
+        QuickRestartCourt.EnsureInstalled();
+    }
 
     private static void ReportExit(RunManager __instance)
     {

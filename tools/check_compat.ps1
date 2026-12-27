@@ -5,12 +5,18 @@ param(
     [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
     [string]$Python='python',
     [switch]$IncludeRoutes,
+    [ValidateSet('before','after')][string]$QuickSl,
     [switch]$ReportCases
 )
 # Run the real loader in a disposable game copy. Never switch Workshop mods or
 # player settings. Only the per-case logs under obj/ survive the test.
 $ErrorActionPreference='Stop'
 if ($IncludeRoutes -and (!$Combat -or $CombatOnly)) { throw '-IncludeRoutes requires -Combat without -CombatOnly.' }
+if ($QuickSl -and ($CombatOnly.Count -ne 1 -or $CombatOnly[0] -ne 'act4')) { throw 'Use -QuickSl before|after only with -CombatOnly act4.' }
+if ($QuickSl) {
+    $slPath=Join-Path $Workshop '3747626826\QuickSlAndRerollStart'
+    if (!(Test-Path -LiteralPath "$slPath\QuickSlAndRerollStart.json" -PathType Leaf)) { throw 'QuickSL Workshop 3747626826 missing; no automatic subscriptions.' }
+}
 if (Get-Process SlayTheSpire2 -ErrorAction Ignore) { throw 'Close Slay the Spire 2 first.' }
 $root=(Resolve-Path "$PSScriptRoot\..").Path
 $run=[guid]::NewGuid().ToString('N').Substring(0,10)
@@ -35,16 +41,19 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     $ids=@('GuZhenRen','MyGuZhenRen')
     if ($Only) { $ids=@($Parent) }
     if ($First) { $ids=@('GZR_KZB')+$ids } else { $ids+='GZR_KZB' }
+    if ($QuickSl -eq 'before') { $ids=@('QuickSlAndRerollStart')+$ids }
+    if ($QuickSl -eq 'after') { $ids+='QuickSlAndRerollStart' }
     $list=foreach ($id in @('STS2-RitsuLib')+$ids) {
-        $enabled=$id -in @('GZR_KZB','STS2-RitsuLib',$Parent) -or $Parent -eq 'both'
+        $enabled=$id -in @('GZR_KZB','STS2-RitsuLib','QuickSlAndRerollStart',$Parent) -or $Parent -eq 'both'
         @{id=$id; source='mods_directory'; is_enabled=$enabled}
     }
     $settings=@{schema_version=8; language=$Language; skip_intro_logo=$true; mod_settings=@{mods_enabled=$true; mod_list=$list}}
     $settings | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$accountDir\settings.save" -Encoding Ascii
+    if ($QuickSl) { $Filter='quicksl' }
     $env:GZR_KZB_CHECK_COMBAT=$Filter
     $env:GZR_KZB_CHECK_CARDS=if ($Cards) { $names } else { $null }
     $env:GZR_KZB_CHECK_POWERS=if ($Cards) { $powers } else { $null }
-    $frames=if ($Filter -eq 'openroad') { 5400 } elseif ($Filter) { 1500 } elseif ($Cards) { 280 } else { 12 }
+    $frames=if ($Filter -in 'openroad','quicksl') { 5400 } elseif ($Filter) { 1500 } elseif ($Cards) { 280 } else { 12 }
     $case=if ($Only) { 'only' } elseif ($Filter) { $Filter } elseif ($First) { 'extension-first' } else { 'parent-first' }
     $log="$stage-$Parent-$case.log"
     Write-Output $log
@@ -64,6 +73,11 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     }
     $order=($lines -match 'Finished mod initialization.*\((GZR_KZB|(?:My)?GuZhenRen)\)')
     if ($order.Count -ne 2 -or ($order[0] -match '\(GZR_KZB\)') -ne $First.IsPresent) { throw "Wrong load order: $log" }
+    if ($QuickSl) {
+        $slOrder=$lines -match 'Finished mod initialization.*\((QuickSlAndRerollStart|GZR_KZB)\)'
+        if ($slOrder.Count -ne 2 -or ($slOrder[0] -match '\(QuickSlAndRerollStart\)') -ne ($QuickSl -eq 'before')) { throw "Wrong QuickSL order: $log" }
+        $lines -match '\[CombatCheck\] (QuickSL|Act4: A|FAIL)'
+    }
     & $Python -X utf8 -B tools/verify_parent.py $log $Parent
     if ($LASTEXITCODE) { throw "Wrong content: $log" }
     if ($Filter -and !($lines -match '\[CombatCheck\] PASS')) { throw "Combat failed: $log" }
@@ -87,6 +101,7 @@ try {
     }
     New-Item -ItemType Directory -Path "$stage\mods" | Out-Null
     Copy-Item -LiteralPath "$Workshop\3747602295" -Destination "$stage\mods\3747602295" -Recurse
+    if ($QuickSl) { Copy-Item -LiteralPath $slPath -Destination "$stage\mods\QuickSlAndRerollStart" -Recurse }
     Build-Expansion
     # Confirm the absent parent really is absent, not only disabled in settings.
     foreach ($parent in 'MyGuZhenRen','GuZhenRen') {

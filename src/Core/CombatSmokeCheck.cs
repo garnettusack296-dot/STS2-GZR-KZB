@@ -596,7 +596,7 @@ internal static class CombatSmokeCheck
 
     private static async Task Check(string filter)
     {
-        if (filter == "act4") { await ActFourCheck.Run(); return; }
+        if (filter is "act4" or "quicksl") { await ActFourCheck.Run(filter == "quicksl"); return; }
         if (filter == "opening") { await OpeningDeckCheck.Run(); return; }
         if (filter == "openroad") { await OpeningRoadCheck.Run(); return; }
         if (filter == "foodoffers") { FoodOffersCheck.Run(); return; }

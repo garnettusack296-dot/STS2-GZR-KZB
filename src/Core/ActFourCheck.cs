@@ -33,7 +33,7 @@ internal static class ActFourCheck
     // Run the installed BeginRun prefixes, not the menu's animation, settings write or real embark.
     private static bool SkipUi() => false;
 
-    internal static async Task Run()
+    internal static async Task Run(bool quickSl = false)
     {
         Expect(TestMode.IsOn && !RunManager.Instance.IsInProgress, "requires an isolated idle test process");
         var selection = ParentMod.FindType("Systems.LongGongAct4Selection")!;
@@ -55,6 +55,11 @@ internal static class ActFourCheck
             var fang = ModelDb.Character<FangYuanCharacter>();
             enabled.SetValue(null, true);
             Expect(SelectActs(ModelDb.Character<Ironclad>(), unlocks, "CONTROL").Count == 3, "other character gained an act");
+            if (quickSl)
+            {
+                await QuickRestartCheck.Run(unlocks, open => enabled.SetValue(null, open));
+                return;
+            }
             foreach (var (open, ascension, seed, reload) in new[]
                      { (true, 10, "GATE1", false), (false, 10, "GATE1", false),
                        (true, 10, "GATE1", true), (true, 9, "GATE2", false) })
@@ -80,7 +85,7 @@ internal static class ActFourCheck
         }
     }
 
-    private static List<ActModel> SelectActs(CharacterModel character, UnlockState unlocks, string seed)
+    internal static List<ActModel> SelectActs(CharacterModel character, UnlockState unlocks, string seed)
     {
         var screen = new NCharacterSelectScreen();
         var service = new NetSingleplayerGameService();
@@ -105,6 +110,12 @@ internal static class ActFourCheck
     {
         var manager = RunManager.Instance;
         manager.SetUpNewSingleplayer(run, shouldSave: false);
+        await FinishThirdAct(run, open, reload);
+    }
+
+    internal static async Task FinishThirdAct(RunState run, bool open, bool reload)
+    {
+        var manager = RunManager.Instance;
         await manager.EnterAct(2, doTransition: false);
         if (reload) run = await Reload(run);
         var second = run.Act.SecondBossEncounter;
