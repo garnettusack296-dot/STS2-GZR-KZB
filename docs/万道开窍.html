@@ -43,7 +43,7 @@ header svg{right:128px}header .wrap{position:relative}header p{text-shadow:0 1px
 <div id="print"></div>
 <script id="plans">
 'use strict';
-const guideVersion='v0.15.0';
+const guideVersion='v0.15.0 牌谱 · 玉皮蛊按 v0.32.0';
 // 离线牌谱不加载游戏。前两种基础牌每张 1 费，第三种每张 0 费。
 const cards = Object.create(null);
 function card(name,tag,kind,value,extra='',plus='',origin='招式'){
@@ -237,7 +237,7 @@ kit('GuangYuanGu','光道','光源蛊','闪耀留给最值的那一刀',0,'抽 2
 kit('DianJinGu','金道','点金蛊','先剥甲，后点金',1,'先得 1 金道道痕，再打 12。目标仍活着且只剩至多 5 血，追加 5 点穿挡伤害。消耗。',
  '铆击2 试金2 玉皮蛊2 铁皮蛊2 衬甲','试金 铆击 铁皮蛊 衬甲',
  '若敌人有 3 挡、24 血，先试金拆甲打到 17，再点金，12 加 5 正好收掉。对面没甲就先给自己上甲。',
- '玉皮正好给铆击所需的 5 挡。衬甲只有 4 挡，接铁皮却能叠到 12；先用哪张要看敌人这一击。',
+ '玉皮能单独满足铆击所需的 5 挡。衬甲只有 4 挡，接铁皮却能叠到 12；先用哪张要看敌人这一击。',
  '金针蛊。拿到点金给的金痕后再打，比普通针击多一段。',
  '点金不额外发钱，不跳过首领阶段。铆击只看现有格挡，不把全部护甲再当伤害打一次。');
 kit('TianYuanBaoHuangLian','木道','天元宝皇莲','这一轮扎根，下一轮发力',0,'得 1 木道道痕，回复 2 生命，加 1 能量、1 回春。下回合消耗 1 回春，回 2 生命并加 1 能量。消耗。',
@@ -304,16 +304,20 @@ const habits=[
  ['兼修和后续奖励','新基础牌参与战斗联动，但不当作主动兼修、拿到蛊方材料或补足常规攻击。力量蛊和智慧蛊仍有本体的生命上限代价。新局存档请保留兼容版本的扩展及原有本体。']
 ];
 const currentVital = {FengRenGu:'消耗',HunGu:'消耗',ShengLianGu:'消耗',YuLangGu:'消耗',GuangYinGu:'能力',ZhiHuiGu:'能力',BianXing:'能力',XinXue:'能力'};
-function parse(s){return s.split(' ').map(t=>{const name=t.replace(/[0-9]$/,''),q=name===t?1:+t.slice(-1);if(!cards[name]||!(q>0))throw Error('牌名或数量：'+t);return {...cards[name],q}})}
+function parse(s,kai=false){return s.split(' ').map(t=>{
+ const name=t.replace(/[0-9]$/,''),q=name===t?1:+t.slice(-1);
+ if(!cards[name]||!(q>0))throw Error('牌名或数量：'+t);
+ return name==='玉皮蛊'&&!kai?{...cards[name],q,value:7,text:'挡 7。'}:{...cards[name],q};
+})}
 function resolve(i,kai=false){
  const base=list[i],f={...base,...(kai?base.kai:null)},suffix=currentVital[f.key];
  if(suffix&&!f.description.includes(suffix)) f.description+=suffix==='消耗'?' 本命消耗。':' 能力牌。';
  const v={name:f.name,cost:f.fee,kind:'本命',origin:old,tag:f.path==='蛊虫组'?f.path:f.path.slice(0,-1),q:1,text:f.description,plus:f.ranks||'随空窍成长'};
- const rows=[v,...parse(f.nine)],flat=rows.flatMap(o=>Array(o.q).fill(o));
+ const rows=[v,...parse(f.nine,kai)],flat=rows.flatMap(o=>Array(o.q).fill(o));
  const hand=[v,...f.hand.split(' ').map(t=>rows.find(c=>c.name===t))];
- return {...f,rows,flat,example:hand};
+ return {...f,isKai:!!kai,rows,flat,example:hand};
 }
-const classic=parse('月光蛊4 玉皮蛊4 小光蛊').flatMap(c=>Array(c.q).fill(c));
+const classic=[false,true].map(kai=>parse('月光蛊4 玉皮蛊4 小光蛊',kai).flatMap(c=>Array(c.q).fill(c)));
 // 下面是独立的首手纸面比较，不调用游戏。只计首发五张的即时攻防。
 const method='把本命放到后五张，双方都从其余 9 张里抽 5 张。枚举 126 种实体组合和每手 120 种顺序，共 15,120 种。单个满血 40、无甲、无初始状态的敌人；我方 3 费，无其他加成。若有起式就先打，其他同类牌按手中从左至右使用。“先守”先防到够或防牌用完再攻击；“贪攻”先打攻击再用余费防守。抢攻列假设敌人不攻击。';
 const limits='只数本轮手中这五张的直接输出、格挡和遭受的攻击伤害，单独标出刺指自损。按普通战计算，虚弱使单击 ×0.75，非整数伤害向下取整。计入即时焚烧、剑痕、临时力量、升级、达标后的加成与炉火成品；不继续出抽到或捞回的牌，概率牌按失手算，延迟、荆棘、狼群、余火、下轮格挡与卡牌周转不折算成伤害。升炼蛊不在手，炼道只靠捶坯和护炉各自添火，不计本命升级手牌与额外添火。此表专查下限，低估续航、过牌和召唤；不是对局、胜率或流派强弱排名。';
@@ -413,7 +417,7 @@ function audit(nine){
  r.both/=120;return r;
 }
 const reports=new Map();
-function stats(f){const key=f?f.nine:'classic';if(!reports.has(key))reports.set(key,audit(f?f.flat.slice(1):classic));return reports.get(key)}
+function stats(f,kai=f?.isKai||false){const key=Number(kai)+':'+(f?f.nine:'classic');if(!reports.has(key))reports.set(key,audit(f?f.flat.slice(1):classic[Number(kai)]));return reports.get(key)}
 function roster(f){return f.rows.slice(1).map(c=>c.name+'×'+c.q).join('、')}
 function randomize(arr,rng=Math.random){
  const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a;
@@ -452,13 +456,18 @@ function textEdition(){
   lines.push('',`<a id="${f.key.toLowerCase()}"></a>`,'',`### ${f.path} · ${f.name}${which?'（'+which+'）':''}｜${f.tagline}`,'',`**本命 ×1${two?' · 原版':''}，${f.fee} 费。** ${f.description}`);
   if(two)lines.push('',`**Kai 同名本命，${k.fee} 费。** ${k.description}`);
   lines.push('','| 搭档 | 张 | 费 | 归属 | 一转开局效果 | 升级变化 |','| --- | ---: | ---: | --- | --- | --- |');
-  for(const c of f.rows.slice(1))lines.push(`| ${c.name} | ${c.q} | ${c.cost} | ${lane(c)} · ${c.kind} · ${c.origin} | ${c.text} | ${c.plus} |`);
+  for(const c of f.rows.slice(1))lines.push(`| ${c.name} | ${c.q} | ${c.cost} | ${lane(c)} · ${c.kind} · ${c.origin} | ${c.name==='玉皮蛊'?'原版配扩展挡 7；Kai 挡 5。':c.text} | ${c.plus} |`);
   lines.push('',`**示例五张：** ${f.example.map(x=>x.name).join('、')}。`,'',`- **${two&&f.guide!==k.guide?'原版打法':'本命在手'}：** ${f.guide}`);
   if(two&&f.guide!==k.guide)lines.push(`- **Kai 打法：** ${k.guide}`);
   lines.push(`- **本命没来：** ${f.solo}`,`- **战后留意：** ${f.next}`,`- **边界：** ${f.watch}`);
  }
  lines.push('','## 数值校对：本命没来时','','这组数字只比较搭档，不计本命。不能从这里推断两版本命同强，也不能用它代替实战。','',method,'',limits,'','| 流派 | 抢攻伤害 | 先守 12 再攻击的伤害 | 先守 12 挨打掉血 | 贪攻挨 12 掉血 | 先守 16 挨打掉血 | 另计自损 |','| --- | ---: | ---: | ---: | ---: | ---: | ---: |');
-  for(const [f,_,which] of [[null,null,''],...index]){const r=stats(f);lines.push(`| ${f?f.path+(which?' · '+which:''):'旧九张'} | ${[r.attack,r.defend,r.hurt,r.risk,r.heavy,r.self].map(x=>x.toFixed(2)).join(' | ')} |`)}
+  for(const [f,k,which] of [[null,null,''],...index]){
+   const both=!f||(!which&&f.nine.includes('玉皮蛊'));
+   for(const [deck,label,ver] of both?[[f,'原版',false],[k,'Kai',true]]:[[f,which,f.isKai]]){
+    const r=stats(deck,ver);lines.push(`| ${deck?deck.path:'旧九张'}${label?' · '+label:''} | ${[r.attack,r.defend,r.hurt,r.risk,r.heavy,r.self].map(x=>x.toFixed(2)).join(' | ')} |`);
+   }
+  }
  lines.push('','**为何调整。** 力道把旧试排的一张玉皮换成铁皮，保留玉皮的题材，降低重击下的损失。运道取签平打从 6 提到 7，不拿好运贴补底伤；蛊虫组破茧从 7 回到 6，保留升级和消耗的收益。新套牌仍有两种极端起手：四防加起式、四攻加起式。','','**实测另看。** 以上仅是纸面比较。[v0.14.0 旧版首战实测](本命开局验收.md)使用改版前的升炼蛊，不代表新版表现。可按[测试说明](测试说明书.md)中的 openroad 复跑；首战结果不代表高进阶或整局胜率。','',`**材料与版本。** 取材和改编边界见[调研第二节](初始卡组调研.md#lore)，尤其是花豕、石皮、龙丸蛐蛐、魂盾、单窍火炭、察运、忆念与凡级年蛊。入门牌的费用、等级、归道与战斗招式均为设计；一年蛊的年份不等于小说转数。原本命首阶效果以工坊原版 0.8.3-beta.6、Kai 0.1.0（有奴隶蛊）和本扩展 ${guideVersion} 为基线。[月光升炼](万道升炼谱.md#L23-L41) · [奴道收服](Kai奴道更新核对.md#L17-L22) · [升炼蛊](炼道手册.md#L11-L40) · [魂道](魂道手册.md)`);
  lines.push('','## 另一面：抽到本命时，最值得盯的几手','','以下是挑选的好手，条件为一转、未升级、3 费、无其他增益，单个无挡目标且血量充足。只算所列牌和指明的抽牌，不代表平均表现或最高纪录。','','- **力量蛊**：原版先开本命和花豕，共 +3 力量。石皮挡 7，短打 6×2，贯拳 7+2+3，共打 24 挡 7。Kai 同手本命花 1 费，石皮后只能选一张攻击；这时贯拳打 11，短打打 10。','- **光源蛊**：示例起手含本命、小光蛊、凝光与两张月光，抽 2 后若补到第二张凝光，折扣落在攻击上。两层闪耀交给凝光，四击合计 16+7+6+6=35；代价是没有格挡。需要关注额外抽牌与减费能否稳定重复。','- **希望蛊**：手里按砺锋、结茧、破茧、初修排好，本命先升砺锋，再打初修升破茧。此时先结茧再出两攻，共打 11+10=21、挡 5+3+8=16。两张零费牌本战都消耗，下一轮不再给免费防守。这是最值得盯的攻防同得样例。','- **光阴蛊**：迟刃、借晷、瞬息这条线合计 6+3+6=15 伤、6+5=11 挡。延迟触发额外伤害为随机目标；群战不保证都打在同一只身上。');
  return lines.join('\n')+'\n';
@@ -489,7 +498,7 @@ function showHand(){
 }
 function deal(mode){state.page=0;state.mode=mode;state.pack=prepare(state.deck,mode);showHand()}
 function numbers(f){
- const r=stats(f),base=stats(null);
+ const r=stats(f),base=stats(null,f.isKai);
  const values=[['不必守 · 打出','attack'],['先守 12 · 打出','defend'],['先守 12 · 掉血','hurt'],['贪攻挨 12 · 掉血','risk']];
  el('figs').innerHTML=values.map(([k,field])=>`<div class="${field==='risk'?'risk':''}"><strong>${k}</strong><b>${r[field].toFixed(2)}</b><small>旧九张 ${base[field].toFixed(2)}</small></div>`).join('');
  el('summary').textContent=`换成 16 点重击，先守平均掉 ${r.heavy.toFixed(2)} 血，旧九张掉 ${base.heavy.toFixed(2)}。`+(r.self?` 上述掉血只算敌方攻击；每手先用刺指时还要平均自损 ${r.self.toFixed(2)}。`:'')+(f.path==='运道'?' 此处让所有额外概率判定都失手。':'');

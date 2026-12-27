@@ -190,7 +190,8 @@ internal sealed class ComfortSmokeCheck(Player player, CombatState combat)
         var late = await Hand("lateSoul", guard, strike, soul);
         var guts = await Hand("gutsOnly", ModelDb.Card<DanShiGu>(), guard);
         var burst = await Hand("soulBurst", soul, ModelDb.Card<DanShiGu>(), ModelDb.Card<HunXiaoGu>());
-        Check(start.Block >= basic.Block && start.Damage > basic.Damage && late.Stranded == 0 && late.Damage >= basic.Damage,
+        Check(start.Block == 5 && basic.Block == (ParentMod.Id == "GuZhenRen" ? 7 : 5), "Soul and Jade Skin guard values");
+        Check(start.Damage > basic.Damage && late.Stranded == 0 && late.Damage >= basic.Damage,
             "last-energy plays must leave a usable Eye");
         Check(guts.Cards == basic.Cards && burst.Damage is >= 30 and <= 40, "dead Guts or excessive opening burst");
 #if !MY_GUZHENREN

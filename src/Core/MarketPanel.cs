@@ -25,6 +25,8 @@ internal sealed partial class MarketPanel : Control, IScreenContext
     private static readonly Color Gold = new("f6d487"), Cream = new("ffefd2");
     private NButton _entry = null!;
     private PanelContainer _sheet = null!;
+    private VBoxContainer _messages = null!;
+    private readonly List<BoxContainer> _offerLines = [];
     public Control DefaultFocusedControl { get; private set; } = null!;
 
     internal static void Initialize()
@@ -135,7 +137,8 @@ internal sealed partial class MarketPanel : Control, IScreenContext
     {
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         Resized += Arrange;
-        _sheet.Resized += Arrange;
+        _sheet.MinimumSizeChanged += Arrange;
+        _messages.MinimumSizeChanged += Arrange;
         Arrange();
         foreach (var key in new[] { MegaInput.cancel, MegaInput.pauseAndBack, MegaInput.back })
             NHotkeyManager.Instance?.PushHotkeyReleasedBinding(key, this, BackToShop);
@@ -149,17 +152,22 @@ internal sealed partial class MarketPanel : Control, IScreenContext
 
     private void Arrange()
     {
-        var size = _sheet.Size;
-        if (size.X <= 0 || size.Y <= 0) return;
-        var scale = Mathf.Min(1f, 0.92f * Mathf.Min(Size.X / size.X, Size.Y / size.Y));
-        _sheet.Scale = Vector2.One * scale;
-        _sheet.Position = (Size - size * scale) * 0.5f;
+        if (Size.X <= 0 || Size.Y <= 0) return;
+        // Wrapped labels can report a huge height before their first horizontal
+        // layout. Give them a real width and remeasure, never scale that height to fit.
+        var bounds = (Size * 0.94f).Floor();
+        var width = Mathf.Min(1040f, bounds.X);
+        foreach (var line in _offerLines) line.Vertical = width < 760;
+        // The scroll viewport keeps the message height out of the sheet minimum.
+        var height = _sheet.GetCombinedMinimumSize().Y + _messages.GetCombinedMinimumSize().Y;
+        _sheet.Size = new Vector2(width, Mathf.Min(bounds.Y, height));
+        _sheet.Position = ((Size - _sheet.Size) * 0.5f).Floor();
     }
 
     private void Build(MerchantInventory stock)
     {
         Player player = stock.Player;
-        _sheet = new PanelContainer { Name = "Sheet", CustomMinimumSize = new Vector2(1040, 0) };
+        _sheet = new PanelContainer { Name = "Sheet" };
         _sheet.AddThemeStyleboxOverride("panel", Paper("18252a", "d09e56", 30));
         AddChild(_sheet);
         var list = new VBoxContainer();
@@ -167,17 +175,30 @@ internal sealed partial class MarketPanel : Control, IScreenContext
         _sheet.AddChild(list);
         var header = new HBoxContainer();
         list.AddChild(header);
-        header.AddChild(Caption(Text("TITLE"), 40, Gold));
-        header.AddChild(Caption($"{player.Gold} {Text("GOLD")}", 26, Gold, right: true));
+        header.AddChild(Caption(Text("TITLE"), 40, Gold, wrap: true));
+        var wallet = Caption($"{player.Gold} {Text("GOLD")}", 26, Gold, right: true);
+        wallet.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        header.AddChild(wallet);
+        var scroll = new ScrollContainer
+        {
+            Name = "Messages", SizeFlagsVertical = SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
+            VerticalScrollMode = ScrollContainer.ScrollMode.Reserve
+        };
+        list.AddChild(scroll);
+        _messages = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _messages.AddThemeConstantOverride("separation", 16);
+        scroll.AddChild(_messages);
         var status = MarketRumors.Status(player);
-        if (!string.IsNullOrWhiteSpace(status)) list.AddChild(Caption(status, 25, Cream, wrap: true));
+        if (!string.IsNullOrWhiteSpace(status)) _messages.AddChild(Caption(status, 25, Cream, wrap: true));
         var buttons = new List<NButton>();
         foreach (var offer in MarketRumors.Offers(player))
         {
             var row = new PanelContainer { Name = "Offer" + offer.Kind };
             row.AddThemeStyleboxOverride("panel", Paper("26383b", "647267", 16));
-            list.AddChild(row);
-            var line = new HBoxContainer();
+            _messages.AddChild(row);
+            var line = new BoxContainer();
+            _offerLines.Add(line);
             line.AddThemeConstantOverride("separation", 20);
             row.AddChild(line);
             var details = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -185,6 +206,7 @@ internal sealed partial class MarketPanel : Control, IScreenContext
             details.AddChild(Caption(offer.Title, 30, Gold, wrap: true));
             details.AddChild(Caption(offer.Description, 24, Cream, wrap: true));
             var buy = Button("Buy", $"{Text("BUY")}  ·  {offer.Cost} {Text("GOLD")}");
+            buy.SizeFlagsHorizontal = SizeFlags.ShrinkCenter;
             line.AddChild(buy);
             if (!offer.Available)
             {
@@ -194,6 +216,8 @@ internal sealed partial class MarketPanel : Control, IScreenContext
                 continue;
             }
             buttons.Add(buy);
+            // Show the description too, not just the focused button, whenever it fits.
+            buy.FocusEntered += () => scroll.EnsureControlVisible(row.Size.Y <= scroll.Size.Y ? row : buy);
             buy.Released += _ =>
             {
                 if (NModalContainer.Instance?.OpenModal != this || !_entry.IsEnabled || !stock.TryBeginPurchase()) return;

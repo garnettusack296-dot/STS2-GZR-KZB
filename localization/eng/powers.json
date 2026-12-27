@@ -1,4 +1,12 @@
 {
+  "GZR_KZB_TRIAL_MUD": "Once per round, when this enemy hits the trial bearer, Exhaust a random card from their draw or discard pile. Blocked hits count.{Source}",
+  "GZR_KZB_TRIAL_CALM": "Each time the trial bearer makes this enemy lose HP, reduce subsequent damage from that player by 1, up to 3 (now {Current}). Resets at the start of the enemy turn. Allies are unaffected.{Source}",
+  "GZR_KZB_TRIAL_SLOW": "Each card the trial bearer plays increases attack damage taken this turn by 10%, up to 60% (now +{Current}%). Allies' cards do not count.{Source}",
+  "GZR_KZB_TRIAL_WOOD": "Halve Max HP. At the end of the enemy turn, heal 50% of missing HP, rounded up.{Source}",
+  "GZR_KZB_TRIAL_SMALL": "Consecutive cards sharing a Path played by the trial bearer add 5 damage per match, up to 15. Deal it at turn end, then reset. Pending: {Current}. Allies' cards do not count.{Source}",
+  "GZR_KZB_TRIAL_GREAT": "Each card the trial bearer plays with a new Path this turn adds 5 damage, up to 15. Deal it at turn end, then reset. Pending: {Current}.{Source}",
+  "GZR_KZB_TRIAL_GATE": "For every 20% of this enemy's Max HP lost to the trial bearer during player turns, end that player's turn. {Current} HP to go. Allies' damage does not count.{Source}",
+  "GZR_KZB_TRIAL_ECHO": "Marked this turn: {CardName}. Manually playing the marked card kills you. Auto-play and other copies of that card are safe.{Source}",
   "GZR_KZB_POWER_EARTH_GUARD_POWER.title": "Earth Guard",
   "GZR_KZB_POWER_PASS_TORCH_POWER.title": "Pass the Torch",
   "GZR_KZB_POWER_PASS_TORCH_POWER.description": "The first upgraded card you play manually each turn upgrades the leftmost eligible card in hand, or draws 1 if none. Excludes Vital Gu, copies and replays.",

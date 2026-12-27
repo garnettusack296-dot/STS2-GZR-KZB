@@ -621,6 +621,13 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter is "tribulation" or "parentcards")
+        {
+            if (filter == "tribulation") await TribulationBalanceCheck.Run(player, combat);
+            else await ParentCardBalanceCheck.Run(player);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "ascend")
         {
             await AscensionCheck.Run(player, combat, run);

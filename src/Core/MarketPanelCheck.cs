@@ -93,20 +93,50 @@ internal static class MarketPanelCheck
                 Check(panel == modal.OpenModal && panel.IsVisibleInTree(), "duplicate or invisible modal");
                 return panel;
             }
+            async Task Settle()
+            {
+                // Let the containers assign widths, then let wrapped labels report heights.
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            }
             var poor = Open();
-            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            poor.Size = host.Size;
+            await Settle();
             var buys = poor.FindChildren("Buy", owned: false).OfType<NButton>().ToArray();
             var labels = poor.FindChildren("*", "Label", owned: false).OfType<Label>().Select(l => l.Text).ToList();
             var offers = MarketRumors.Offers(player);
             Check(offers.Count == buys.Length && offers.All(o => labels.Contains(o.Title) && labels.Contains(o.Description)
                 && labels.Any(s => s.Contains(o.Cost.ToString()))) && labels.All(s => !s.Contains("GZR_KZB_MARKET_")),
                 "missing offer, description, price or translation");
-            var sheet = poor.GetNode<Control>("Sheet");
             Check(buys.Length > 0 && buys.All(b => !b.IsEnabled) && poor.DefaultFocusedControl.Name == "Back",
                 "empty wallet did not leave an accessible exit");
-            Check(sheet.Size.Y > 0 && sheet.Scale.X > 0 && sheet.Position.X >= 0 && sheet.Position.Y >= 0,
-                "invalid dialog bounds");
+            ScrollContainer CheckLayout(MarketPanel dialog, Vector2 area)
+            {
+                var sheet = dialog.GetNode<Control>("Sheet");
+                Check(dialog.Size.IsEqualApprox(area) && sheet.Scale.IsEqualApprox(Vector2.One) &&
+                    sheet.Size.X >= Mathf.Min(1000f, area.X * 0.9f) && new Rect2(Vector2.Zero, area).Encloses(sheet.GetRect()),
+                    $"sheet at {area}: host={dialog.Size}, rect={sheet.GetRect()}, scale={sheet.Scale}");
+                var scroll = sheet.FindChildren("Messages", owned: false).OfType<ScrollContainer>().Single();
+                var back = sheet.FindChildren("Back", owned: false).OfType<NButton>().Single();
+                Check(scroll.Size.Y >= 150 && !scroll.GetHScrollBar().Visible &&
+                    sheet.GetGlobalRect().Encloses(back.GetGlobalRect()) && back.GlobalPosition.Y >= scroll.GetGlobalRect().End.Y,
+                    $"clipped list or exit at {area}: list={scroll.GetGlobalRect()}, back={back.GetGlobalRect()}");
+                var descriptions = scroll.FindChildren("*", "Label", owned: false).OfType<Label>()
+                    .Where(l => offers.Any(o => o.Description == l.Text)).ToArray();
+                Check(descriptions.Length == 3, "expected all three descriptions in the scrolling list");
+                foreach (var label in descriptions)
+                {
+                    var fontSize = label.GetThemeFontSize("font_size") * label.GetGlobalTransform().Scale.Y;
+                    var lines = label.GetLineCount();
+                    Check(fontSize >= 22 && label.Size.X >= sheet.Size.X * 0.5f && lines is >= 1 and <= 5 &&
+                        label.GetVisibleLineCount() == lines && label.Size.Y <= 240,
+                        $"unreadable at {area}: font={fontSize}, size={label.Size}, lines={label.GetVisibleLineCount()}/{lines}");
+                }
+                GD.Print($"[CombatCheck] Market layout: host={area}, sheet={sheet.Size}, list={scroll.Size}, " +
+                    $"text={descriptions[0].Size}, lines={descriptions.Max(l => l.GetLineCount())}, scroll={scroll.GetVScrollBar().Visible}");
+                return scroll;
+            }
+            CheckLayout(poor, host.Size);
             var cancel = NHotkeyManager.Instance?.GetFiringReleasedBinding(MegaInput.cancel);
             Check(cancel != null, "missing native back action");
             cancel!();
@@ -117,6 +147,30 @@ internal static class MarketPanelCheck
             var first = (NButton)panel.DefaultFocusedControl;
             Check(first.IsEnabled && first.Name == "Buy" && first.GetParent().GetParent().Name == "Offer" + MarketRumors.GuLead,
                 "first offer unavailable after reopening");
+            var last = panel.FindChildren("Buy", owned: false).OfType<NButton>().Last();
+            var backButton = first.GetNode<NButton>(first.FocusNeighborTop);
+            Check(backButton.Name == "Back" && last.GetNode<NButton>(last.FocusNeighborBottom) == backButton,
+                "exit is not reachable from the offer list");
+            foreach (var area in new[] { new Vector2(960, 540), new Vector2(800, 450) })
+            {
+                panel.Size = area;
+                await Settle();
+                var scroll = CheckLayout(panel, area);
+                Check(scroll.GetVScrollBar().Visible, $"no overflow scrollbar at {area}");
+                var fixedExit = backButton.GlobalPosition;
+                last.GrabFocus();
+                await Settle();
+                var bottom = scroll.ScrollVertical;
+                Check(bottom > 0 && scroll.GetGlobalRect().Grow(1).Encloses(last.GetGlobalRect()),
+                    $"last offer out of view at {area}: offset={bottom}");
+                first.GrabFocus();
+                await Settle();
+                Check(scroll.ScrollVertical < bottom && scroll.GetGlobalRect().Grow(1).Encloses(first.GetGlobalRect()) &&
+                    backButton.GlobalPosition.IsEqualApprox(fixedExit), $"focus did not scroll back or exit moved at {area}");
+            }
+            panel.Size = host.Size;
+            await Settle();
+            CheckLayout(panel, host.Size);
             var picker = new CancelPicker();
             using (RunManager.Instance.CardSelectorStack.PushSelector(player, picker))
             {

@@ -1,4 +1,12 @@
 {
+  "GZR_KZB_TRIAL_MUD": "每轮首次攻击命中渡劫者时，从其抽牌堆或弃牌堆随机消耗1张牌。被格挡也算。{Source}",
+  "GZR_KZB_TRIAL_CALM": "渡劫者每次造成实际掉血后，后续伤害减少1，最多减少3（当前{Current}）。敌方回合开始重置。不影响队友。{Source}",
+  "GZR_KZB_TRIAL_SLOW": "渡劫者每打出1张牌，本回合受到的攻击伤害增加10%，最高60%（当前+{Current}%）。队友出牌不计。{Source}",
+  "GZR_KZB_TRIAL_WOOD": "最大生命减半。敌方回合结束时，回复已损失生命的50%（向上取整）。{Source}",
+  "GZR_KZB_TRIAL_SMALL": "渡劫者连续打出同流派牌时，每次累计5点伤害，最多15点。回合结束结算并重置。当前{Current}点。队友出牌不计。{Source}",
+  "GZR_KZB_TRIAL_GREAT": "渡劫者本回合每打出一张含新流派的牌，累计5点伤害，最多15点。回合结束结算并重置。当前{Current}点。{Source}",
+  "GZR_KZB_TRIAL_GATE": "玩家回合中，渡劫者对该敌人累计造成其最大生命20%的生命损失后，强制结束自己的回合。还差{Current}点。队友伤害不计。{Source}",
+  "GZR_KZB_TRIAL_ECHO": "本回合指定：{CardName}。手动打出被标记的那一张牌会立即死亡。自动打出和其他同名牌不触发。{Source}",
   "GZR_KZB_POWER_EARTH_GUARD_POWER.title": "据守",
   "GZR_KZB_POWER_PASS_TORCH_POWER.title": "薪火",
   "GZR_KZB_POWER_PASS_TORCH_POWER.description": "每回合首次手打升级牌后，升级手中最左侧一张可升级牌，无牌可升则抽1张。本命不参与，复制和重放不触发。",

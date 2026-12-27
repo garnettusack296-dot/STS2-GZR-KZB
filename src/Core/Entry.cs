@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.31.1";
+    public const string Version = "0.32.0";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -54,6 +54,7 @@ public static class Entry
         RankVoiceBridge.Initialize();
         HeavenRouteLog.Initialize();
         CourtChallenge.Initialize();
+        TribulationBalance.Initialize();
         RuleIntent.Initialize();
         WoodPreview.Initialize();
         Powers.AftertastePower.Initialize();
@@ -66,6 +67,7 @@ public static class Entry
 #if !MY_GUZHENREN
         // Kai's LongLinGu already upgrades Block by 1.
         LongLinGuPatch.Initialize();
+        ParentCardBalance.Initialize();
         FiveFingerSword.Initialize();
 #endif
         Cards.ExhaustingCopy.Initialize();
