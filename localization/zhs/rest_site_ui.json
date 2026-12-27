@@ -1,5 +1,8 @@
 {
   "OPTION_GZR_KZB_REFINE.name": "升炼",
+  "OPTION_GZR_KZB_RETINUE.name": "休养随从",
+  "OPTION_GZR_KZB_RETINUE.description": "花费1次篝火行动。每名受伤随从恢复其生命上限的35%，向下取整，至少1点。不复活阵亡者。",
+  "OPTION_GZR_KZB_RETINUE.descriptionDisabled": "没有需要休养的随从。",
   "OPTION_GZR_KZB_REFINE.description": "将牌组中的1张牌升炼成新牌，保留辅材。成功消耗1次篝火行动，取消不消耗。",
   "OPTION_GZR_KZB_REFINE.descriptionDisabled": "当前牌组中没有可升炼的牌。",
   "GZR_KZB_ASSEMBLE_SHA_ZHAO.name": "合炼扩展杀招",

@@ -124,14 +124,16 @@ internal static class LineageSmokeCheck
         var wolfText = wolf.ToMutable().GetDescriptionForPile(PileType.None);
         Require(enslavement == null || GuZhenRenTagRules.HasEffectiveTag(wolf, enslavement.Value), "Missing dual tag");
         Require((wolfText.Contains("狼群") || wolfText.Contains("Wolf Pack")) == (ParentMod.Id == "GuZhenRen"), "Wolf Soul wrong parent text: " + wolfText);
-        // "Enslavement Path" is a valid header in both editions. Only Kai's
-        // effect text refers to the Enslavement status and requires Slavery Gu.
+        // The original has its own Bind mark. Only Kai can use Slavery Gu.
         Require((wolfText.Contains("[gold]奴役[/gold]") || wolfText.Contains("[gold]Enslavement[/gold]")) == (slave != null) &&
             (wolfText.Contains("奴隶蛊") || wolfText.Contains("Slavery Gu")) == (slave != null), "Wolf Soul lost its native text: " + wolfText);
         foreach (var model in soulCards.Where(c => c is not SoulDestiny))
             Require(model.ToMutable().HoverTips.OfType<HoverTip>().Any(h => h.Id.Contains("GZR_KZB_CANON_SOUL.title")),
                 "Missing Soul rules on " + model.Id);
 #if !MY_GUZHENREN
+        Require((wolfText.Contains("奴印") || wolfText.Contains("Bind Mark")) &&
+            ModelDb.Power<BindMarkPower>().Icon.GetWidth() == 88 && ModelDb.Power<RetainerPower>().Icon.GetWidth() == 88,
+            "Original retinue text or icons");
         foreach (var model in new CardModel[] { ModelDb.Card<LangHaoGu>(), ModelDb.Card<LangYanGu>(), ModelDb.Card<LangGuGu>() })
             CheckCard(model, 500, 380, 1);
 #endif

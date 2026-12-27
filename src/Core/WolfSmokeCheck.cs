@@ -46,7 +46,7 @@ internal static class WolfSmokeCheck
             var (energy, stars) = await card.SpendResources();
             var paid = new ResourceInfo { EnergySpent = energy, EnergyValue = energy, StarsSpent = stars, StarValue = stars };
             await card.OnPlayWrapper(context, target, false, paid, skipCardPileVisuals: true).WaitAsync(TimeSpan.FromSeconds(3));
-            Require(energy == 1 && card.Pile?.Type == (card is YuLangGu ? PileType.Exhaust : PileType.Discard),
+            Require(energy == 1 && card.Pile?.Type == PileType.Discard,
                 $"{card.Id} spent {energy}, moved to {card.Pile?.Type}");
         }
 

@@ -339,7 +339,12 @@ internal sealed class ComfortSmokeCheck(Player player, CombatState combat)
             Check(used.Count > 0 && vital is HunGu { Rank: 9 } && vitalTurn > 0,
                 "capstone did not encounter its move or rank-nine Vital Gu");
         }
-        Check(enemy.IsDead && body.IsAlive, $"{typeof(T).Name} did not clear");
+        var captured = false;
+#if !MY_GUZHENREN
+        captured = vital is YuLangGu && combat.EscapedCreatures.Contains(enemy) &&
+            Retinue.Book(player)?.Roster.Any(r => r.Id == enemy.Monster!.Id) == true;
+#endif
+        Check((enemy.IsDead || captured) && body.IsAlive, $"{typeof(T).Name} did not clear");
     }
 }
 #endif

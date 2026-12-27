@@ -80,6 +80,7 @@ public abstract partial class OpeningCard : ExtensionGuCardBase
             if (this is StartCarve or StartBrew) yield return HoverTipFactory.FromPower<VigorPower>();
             if (this is StartSprout) yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
 #if !MY_GUZHENREN
+            if (this is StartHunt) yield return CanonTips.Tip("BIND");
             if (this is StartHunt or StartPack or StartWhistle) yield return CanonTips.Tip("PACK");
 #endif
             var tips = base.AdditionalHoverTips;

@@ -1,4 +1,5 @@
 #if !MY_GUZHENREN
+using GZR_KZB.Core;
 using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -9,26 +10,6 @@ using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 
 namespace GZR_KZB.Cards;
-
-[RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class YuLangGu() : PathVitalGu(1, CardType.Attack)
-{
-    public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.NuDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<WolfPackPower>(2), new DamageVar(10m, ValueProp.Move)];
-
-    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
-    {
-        await WolfPackPower.Rally(context, this, DynamicVars[nameof(WolfPackPower)].IntValue);
-        await Hit(context, play);
-    }
-
-    protected override void Grow(int rank)
-    {
-        SetPower<WolfPackPower>(rank >= 9 ? 5 : rank >= 7 ? 4 : rank >= 4 ? 3 : 2);
-        SetValue("Damage", rank + 9);
-    }
-}
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class LangHaoGu() : ExtensionGuCardBase(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy)
@@ -57,15 +38,21 @@ public sealed class LangYanGu() : ExtensionGuCardBase(1, CardType.Skill, CardRar
     public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.NuDao];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(8m, ValueProp.Move), new PowerVar<WolfPackPower>(2)];
+        [new BlockVar(8m, ValueProp.Move), new PowerVar<WolfPackPower>(2), new DynamicVar("Tend", 6)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
         await WolfPackPower.Rally(context, this, DynamicVars[nameof(WolfPackPower)].IntValue);
+        if (Retinue.Team(Owner).FirstOrDefault() is { } guard && guard.CurrentHp < guard.MaxHp)
+            await CreatureCmd.Heal(guard, DynamicVars["Tend"].BaseValue);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Block.UpgradeValueBy(3m);
+        DynamicVars["Tend"].UpgradeValueBy(3m);
+    }
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
@@ -79,8 +66,8 @@ public sealed class LangGuGu() : ExtensionGuCardBase(1, CardType.Skill, CardRari
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         var owner = Owner.Creature;
-        if (owner.GetPower<WolfPackPower>() is { Amount: > 0 } pack)
-            await CreatureCmd.GainBlock(owner, pack.Amount * DynamicVars.Block.BaseValue, ValueProp.Unpowered, play);
+        var count = Math.Min(5, (owner.GetPower<WolfPackPower>()?.Amount ?? 0) + Retinue.Team(Owner).Count());
+        if (count > 0) await CreatureCmd.GainBlock(owner, count * DynamicVars.Block.BaseValue, ValueProp.Unpowered, play);
         await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue, Owner);
     }
 

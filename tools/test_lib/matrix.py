@@ -9,7 +9,7 @@ ALL_FILTERS: tuple[str, ...] = (
     'road', 'tempo', 'wolves', 'crown', 'seal',
     'soului', 'act4', 'future', 'voice', 'time', 'duke', 'party', 'slaves',
     *_REFINEMENT, 'opening', 'openplay', 'openroad', 'rule', 'theft', 'wind', 'earth', 'bone', 'metal', 'luck', 'roots', 'taste', 'foodoffers',
-    'light', 'lightmoves',
+    'light', 'lightmoves', 'retinue', 'retinuebook',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -39,7 +39,7 @@ FEATURES: dict[str, tuple[str, ...]] = {
     '偷道': ('theft', 'rule', 'openplay', 'balance', 'canon', 'exhaust', 'opening', 'openroad', 'refinepool', 'refinepaths'),
     '本命开局': ('opening', 'openplay', 'openroad', 'exhaust'),
     '初始卡组': ('opening', 'openplay', 'openroad', 'exhaust'),
-    '奴道': ('exhaust', 'soul', 'moves', 'comfort', 'wolves'),
+    '奴道': ('retinue', 'retinuebook', 'exhaust', 'soul', 'moves', 'comfort', 'wolves', 'slaves', 'opening', 'openplay', 'openroad', 'refinepaths'),
     '食道': ('taste', 'foodoffers', 'feast', 'canon', 'balance', 'openplay', 'exhaust', 'renewal', 'marks', 'refinepaths', 'refinecamp', 'refinepool', 'opening', 'openroad'),
     '木道': ('roots', 'renewal', 'balance', 'canon', 'earth', 'wind', 'marks', 'opening', 'openplay', 'refinepaths', 'exhaust', 'openroad'),
     '道痕': ('marks',),
@@ -74,7 +74,7 @@ def expected(level: str, filters: tuple[str, ...]) -> list[str]:
     if level not in ('L2', 'L3'):
         raise ValueError(f'未知测试级别 {level!r}，请选择 L1、L2 或 L3。')
     groups = ALL_FILTERS if level == 'L3' else filters
-    exclusive = {'wolves': 'GuZhenRen', 'slaves': 'MyGuZhenRen'}
+    exclusive = {'wolves': 'GuZhenRen', 'retinue': 'GuZhenRen', 'retinuebook': 'GuZhenRen', 'slaves': 'MyGuZhenRen'}
     combat = [f'{parent}/{group}' for parent in _PARENTS for group in groups
               if exclusive.get(group, parent) == parent]
     if level == 'L2':

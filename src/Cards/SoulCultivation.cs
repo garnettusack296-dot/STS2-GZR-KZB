@@ -184,6 +184,7 @@ public sealed class LangHunGu() : SoulCard(1, CardType.Skill, CardRarity.Common,
         }
 #else
         await WolfPackPower.Rally(context, this, 1);
+        await Core.Retinue.Reinforce(context, this);
 #endif
     }
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);

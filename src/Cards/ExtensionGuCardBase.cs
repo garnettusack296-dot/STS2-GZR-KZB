@@ -64,6 +64,7 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
             if (this is SoulCard or SoulOrder || this is RefinedGu && Tags.Contains(ExpansionDaoTags.HunDao))
                 yield return CanonTips.Tip("SOUL");
 #if !MY_GUZHENREN
+            if (this is LangHunGu) yield return CanonTips.Tip("BIND");
             if (this is LangHunGu or LangHaoGu or LangYanGu or LangGuGu) yield return CanonTips.Tip("PACK");
 #endif
             if (this is ChiKu or ChiKui or ChiJi or JiuChong or SiWeiJiuChong or ChaGu or FanDaiCaoGu)

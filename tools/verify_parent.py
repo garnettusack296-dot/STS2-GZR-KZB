@@ -18,7 +18,7 @@ def check(log, parent=None):
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
     cards, relics = CARD_COUNTS[parent], 65
-    powers, tags = (64, 4) if original else (63, 3)
+    powers, tags = (66, 4) if original else (63, 3)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', relics, 'RelicPool'), ('power', powers, '')]:
@@ -43,7 +43,7 @@ def check(log, parent=None):
         assert re.search(rf'Registered (?:card|power): {name} \(', log), name
     for name in ('StartWatch','StartSpare','StartSnare'):
         assert (f'Registered card: {name} (' in log) == (not original), name
-    for name in ('YuLangGu','LangGuGu','LangHaoGu','LangYanGu','WolfPackPower','StartHunt','StartPack','StartWhistle'):
+    for name in ('YuLangGu','LangGuGu','LangHaoGu','LangYanGu','WolfPackPower','BindMarkPower','RetainerPower','StartHunt','StartPack','StartWhistle'):
         assert bool(re.search(rf'\[GZR_KZB\] \[Content\] Registered (card|power): {name} \(', log)) == original, name
     print(f'PASS: {parent}: {cards} cards, {relics} relics, {powers} powers, unique IDs and correct path isolation')
     return parent

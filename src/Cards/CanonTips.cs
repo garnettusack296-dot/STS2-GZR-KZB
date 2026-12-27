@@ -47,7 +47,7 @@ internal static class CanonTips
             if (rank >= 9) yield return Tip("REUNION");
         }
 #if !MY_GUZHENREN
-        if (card is YuLangGu) yield return Tip("PACK");
+        if (card is YuLangGu) { yield return Tip("BIND"); yield return Tip("PACK"); }
 #endif
         // The sealed workshop Rank is CurrentUpgradeLevel + 1, not a lore rank.
         var title = Text("GROWTH.title");

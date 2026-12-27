@@ -66,6 +66,7 @@ events={k for k in tables['zhs','events'] if k.startswith('GZR_KZB_EVENT_')}
 assert len(events)==66 and sum(k.endswith('.title') and '.pages.' not in k for k in events)==6
 for key in events: check('events',key)
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_REFINE.'+key)
+for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_RETINUE.'+key)
 for key in ['SOURCE','RESULT']: check('card_selection','GZR_KZB_REFINE_'+key)
 check('card_selection','GZR_KZB_SELECT_PLANT')
 check('card_selection','GZR_KZB_SELECT_TASTE')
@@ -95,7 +96,11 @@ for path,count in files.items():
 
 # Test fixtures also apply parent-specific powers that aren't shipped by both mods.
 sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') if not p.name.endswith('SmokeCheck.cs'))
-powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower'})  # parent-specific, checked by verify_parent.py
+for name in ('BindMarkPower','RetainerPower'):
+    key='GZR_KZB_POWER_'+stem(name)
+    for field in ('title','description','smartDescription'): check('powers',key+'.'+field)
+    png('powers/'+name+'.png',(88,88));png('powers/'+name+'_p.png',(32,32))
+powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower','BindMarkPower','RetainerPower'})  # parent-specific, checked by verify_parent.py
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
 else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 6 events and 54 ingredient prompts')

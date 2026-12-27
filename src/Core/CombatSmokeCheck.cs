@@ -696,6 +696,15 @@ internal static class CombatSmokeCheck
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;
         }
+#if !MY_GUZHENREN
+        if (filter is "retinue" or "retinuebook")
+        {
+            if (filter == "retinue") await RetinueCheck.Run(player, combat, run);
+            else await RetinueBookCheck.Run(player, combat, run);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
+#endif
         if (filter is "road" or "tempo" or "wolves")
         {
             CardModel vital = ModelDb.Card<HunGu>();

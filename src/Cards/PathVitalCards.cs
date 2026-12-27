@@ -14,7 +14,8 @@ using STS2RitsuLib.Scaffolding.Content;
 namespace GZR_KZB.Cards;
 
 // The workshop owns aperture progression, removal penalties and the rank cap. These cards
-// are opening picks, not ordinary rewards. Each is spent once per combat like a technique.
+// are opening picks, not ordinary rewards. By default the non-Powers Exhaust;
+// Wolf Enslavement is reusable to mark multiple targets.
 public abstract class PathVitalGu(int cost, CardType type = CardType.Skill)
     : AbstractBenMingGuCard(cost, type, CardRarity.Token,
         type == CardType.Attack ? TargetType.AnyEnemy : TargetType.Self)

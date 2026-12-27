@@ -92,7 +92,7 @@ public sealed class BaiBaShiNu() : ExtensionShaZhaoCardBase(2, CardType.Attack, 
         if (ParentMod.FindType("Powers.NuLiPower") is { } slave)
             units += owner.Creature.CombatState!.Allies.Count(c => c.IsAlive && c.PetOwner == owner && c.Powers.Any(p => p.GetType() == slave));
 #else
-        units += owner.Creature.GetPower<WolfPackPower>()?.Amount ?? 0;
+        units += (owner.Creature.GetPower<WolfPackPower>()?.Amount ?? 0) + Core.Retinue.Team(owner).Count();
 #endif
         return Math.Max(0, units);
     }

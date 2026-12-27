@@ -1,5 +1,6 @@
 #if !MY_GUZHENREN
 using GZR_KZB.Assets;
+using GZR_KZB.Core;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -33,16 +34,18 @@ public sealed class WolfPackPower : ModPowerTemplate
     {
         if (!Owner.IsAlive || Amount <= 0 || !target.IsAlive || Owner.CombatState?.HittableEnemies.Contains(target) != true) return;
         Flash();
-        await CreatureCmd.Damage(context, target, 2m * Amount, ValueProp.Unpowered, Owner);
+        if (Retinue.Ready(target)) return;
+        var hit = 2 * Amount;
+        if (target.HasPower<BindMarkPower>() && Retinue.CanBind(target)) hit = Math.Min(hit, target.CurrentHp - 1);
+        if (hit > 0) await CreatureCmd.Damage(context, target, hit, ValueProp.Unpowered, Owner);
     }
 
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
     {
         if (side != CombatSide.Player || !participants.Contains(Owner) || !Owner.IsAlive || Amount <= 0) return;
         // Combat order breaks ties deterministically, including in multiplayer.
-        var target = Owner.CombatState?.HittableEnemies.Where(e => e.IsAlive).MinBy(e => e.CurrentHp);
-        if (target == null) return;
-        await Strike(context, target);
+        var target = Owner.CombatState?.HittableEnemies.Where(e => e.IsAlive && !Retinue.Ready(e)).MinBy(e => e.CurrentHp);
+        if (target != null) await Strike(context, target);
         if (Owner.GetPower<WolfPackPower>() == this) await PowerCmd.Decrement(this);
     }
 }
