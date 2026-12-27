@@ -189,8 +189,8 @@ public static class ModSettingsPage
                             Paths.Select(p => new ModSettingsChoiceOption<string>(p.Id,
                                 ModSettingsText.Dynamic(() => IsChinese ? p.Zh : p.En))),
                             ModSettingsText.Dynamic(() => IsChinese
-                                ? "开局三选一包含指定流派的本命蛊，不强制选择。战斗、商店和蛊方共鸣由下方开关控制。联机随机开局，共鸣跟随本命蛊。"
-                                : "Include this path in the opening draft. Toggles below control rewards and recipes. Multiplayer keeps random picks and follows your Vital Gu."))
+                                ? "开局三选一包含指定流派的本命蛊。杀道只影响开局候选，不强推同道奖励；选中杀蛊后可改选其他流派共鸣。联机随机开局，共鸣跟随本命蛊。"
+                                : "Include this path in the opening draft. Killing offers Kill Gu without favoring any path in rewards. Select another path to specialize. Multiplayer keeps random picks and follows your Vital Gu."))
                         .AddToggle(
                             "enable_main_dao_card_resonance",
                             ModSettingsText.Dynamic(GetCardResonanceLabel),

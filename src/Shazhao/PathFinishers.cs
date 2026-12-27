@@ -16,7 +16,7 @@ namespace GZR_KZB.Shazhao;
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class QiShaHongGuang() : ExtensionShaZhaoCardBase(2, CardType.Attack, TargetType.AnyEnemy, true)
 {
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShaDao, GuZhenRenTags.GuangDao];
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuangDao];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move), new PowerVar<WeakPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {

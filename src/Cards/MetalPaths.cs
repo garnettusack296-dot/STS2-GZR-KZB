@@ -243,14 +243,14 @@ public sealed class YuGuGu() : BoneGu(2, R.Rare, 5)
     protected override void OnUpgrade() => Boost("DexterityPower", 1);
 }
 
-public abstract class KillingGu(int cost, R rarity, int rank, bool attack = false) : TemperedGu(cost, rarity, rank, attack)
+// Like the workshop's ShaYiGu, these cards grant or use Wisdom's Will.
+public abstract class WillGu(int cost, R rarity, int rank, bool attack = false) : TemperedGu(cost, rarity, rank, attack)
 {
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShaDao];
-    protected bool Wounded(CardPlay p) => p.Target!.CurrentHp * 2 <= p.Target.MaxHp;
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhiDao];
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class ShaXinGu() : KillingGu(1, R.Common, 2)
+public sealed class ShaXinGu() : WillGu(1, R.Common, 2)
 {
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(9), PowerVarWithTip<YiPower>(1)];
@@ -259,16 +259,7 @@ public sealed class ShaXinGu() : KillingGu(1, R.Common, 2)
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class ShaQiGu() : KillingGu(1, R.Uncommon, 4)
-{
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<ShaDaoDaoHenPower>(1), PowerVarWithTip<YiPower>(2)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Grant<ShaDaoDaoHenPower>(c); await Grant<YiPower>(c); }
-    protected override void OnUpgrade() => Boost("ShaDaoDaoHenPower", 1);
-}
-
-[RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class ShaNianGu() : KillingGu(0, R.Common, 2)
+public sealed class ShaNianGu() : WillGu(0, R.Common, 2)
 {
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1), PowerVarWithTip<YiPower>(1)];
@@ -277,7 +268,7 @@ public sealed class ShaNianGu() : KillingGu(0, R.Common, 2)
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class AnShaGu() : KillingGu(1, R.Common, 3, true)
+public sealed class AnShaGu() : WillGu(1, R.Common, 3, true)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(9)];
     protected override Task OnPlay(C c, CardPlay p) => Strike(c, p, Has<YiPower>() ? 2 : 1);
@@ -285,46 +276,7 @@ public sealed class AnShaGu() : KillingGu(1, R.Common, 3, true)
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class ZhuiMingGu() : KillingGu(1, R.Common, 3, true)
-{
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(12)];
-    protected override async Task OnPlay(C c, CardPlay p)
-    {
-        bool chase = Wounded(p);
-        await Strike(c, p);
-        if (chase) await CardPileCmd.Draw(c, 2, Owner);
-    }
-    protected override void OnUpgrade() => Boost("Damage", 3);
-}
-
-[RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class CangFengGu() : KillingGu(1, R.Uncommon, 4)
-{
-    public override bool GainsBlock => true;
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(11)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Protect(p); if (Has<ShaDaoDaoHenPower>()) await CardPileCmd.Draw(c, 1, Owner); }
-    protected override void OnUpgrade() => Boost("Block", 3);
-}
-
-[RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class SuoHouGu() : KillingGu(1, R.Common, 3, true)
-{
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(9), PowerVarWithTip<VulnerablePower>(1)];
-    protected override async Task OnPlay(C c, CardPlay p) { await Strike(c, p); await Afflict<VulnerablePower>(c, p); }
-    protected override void OnUpgrade() { Boost("Damage", 2); Boost("VulnerablePower", 1); }
-}
-
-[RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class JueXiGu() : KillingGu(2, R.Uncommon, 5, true)
-{
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(18)];
-    protected override Task OnPlay(C c, CardPlay p) => Strike(c, p, Wounded(p) ? 2 : 1);
-    protected override void OnUpgrade() => Boost("Damage", 5);
-}
-
-[RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class BaiShaGu() : KillingGu(2, R.Rare, 5, true)
+public sealed class BaiShaGu() : WillGu(2, R.Rare, 5, true)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(7)];
     protected override Task OnPlay(C c, CardPlay p) => Strike(c, p, 3 + Math.Clamp(Owner.Creature.GetPower<YiPower>()?.Amount ?? 0, 0, 2));
@@ -332,16 +284,25 @@ public sealed class BaiShaGu() : KillingGu(2, R.Rare, 5, true)
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class ChiXinShaGu() : KillingGu(2, R.Rare, 5, true)
+public sealed class CangFengGu() : TemperedGu(1, R.Uncommon, 4)
 {
-    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(20), PowerVarWithTip<ShaDaoDaoHenPower>(1)];
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.JianDao];
+    public override bool GainsBlock => true;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Retain];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Guard(11)];
     protected override async Task OnPlay(C c, CardPlay p)
     {
-        bool execute = Wounded(p);
-        await Strike(c, p);
-        await Grant<ShaDaoDaoHenPower>(c);
-        if (execute) await Grant<ShaDaoDaoHenPower>(c);
+        await Protect(p);
+        if (Has<JianDaoDaoHenPower>()) await CardPileCmd.Draw(c, 1, Owner);
     }
-    protected override void OnUpgrade() => Boost("Damage", 6);
+    protected override void OnUpgrade() => Boost("Block", 3);
+}
+
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class SuoHouGu() : TemperedGu(1, R.Common, 3, true)
+{
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.LiDao];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [Hit(9), PowerVarWithTip<VulnerablePower>(1)];
+    protected override async Task OnPlay(C c, CardPlay p) { await Strike(c, p); await Afflict<VulnerablePower>(c, p); }
+    protected override void OnUpgrade() { Boost("Damage", 2); Boost("VulnerablePower", 1); }
 }

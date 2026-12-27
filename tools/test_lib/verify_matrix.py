@@ -26,6 +26,7 @@ class MatrixTests(unittest.TestCase):
                 self.assertEqual(select(name), groups)
 
     def test_features(self):
+        self.assertEqual(select('杀道'), ('exhaust', 'opening', 'openplay', 'balance', 'refinecamp', 'refinepaths', 'marks', 'all', 'openroad'))
         self.assertEqual(select('运道'), ('luck', 'canon', 'openplay', 'balance', 'opening', 'openroad', 'marks', 'refinepaths', 'moves', 'feast', 'exhaust', 'refine', 'theft'))
         self.assertEqual(select('金道'), ('metal', 'balance', 'marks', 'openplay', 'canon', 'earth', 'bone', 'opening', 'openroad', 'exhaust', 'refinepool', 'refinepaths', 'refinecamp', 'theft'))
         self.assertEqual(select('骨道'), ('bone', 'marks', 'openplay', 'balance', 'exhaust', 'opening', 'openroad', 'refinepaths', 'refine', 'earth', 'theft'))

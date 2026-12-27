@@ -49,6 +49,21 @@ internal static class OpeningDeckCheck
     private static string Fingerprint(IEnumerable<CardModel> deck) =>
         string.Join(',', deck.Select(c => $"{c.Id.Entry}:{c.CurrentUpgradeLevel}").Order(StringComparer.Ordinal));
 
+    private static void CheckKillDeck(Player player)
+    {
+        var deck = player.Deck.Cards;
+        Check(deck.Where(c => GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.ShaDao)).ToList() is [ShaGu],
+            "only Sha Gu should have the Killing tag");
+        var basics = deck.OfType<OpeningCard>().ToArray();
+        bool One<T>(CardTag path) where T : OpeningCard =>
+            basics.OfType<T>().Count(c => GuZhenRenTagRules.HasEffectiveTag(c, path)) == 1;
+        Check(basics.Length == 9 && One<StartPress>(GuZhenRenTags.ZhiDao) && One<StartFinish>(GuZhenRenTags.JianDao) &&
+            One<StartCharge>(GuZhenRenTags.LiDao) && One<StartTakeLot>(GuZhenRenTags.YunDao) &&
+            One<StartFocus>(GuZhenRenTags.ZhiDao) && One<StartStoneSkin>(GuZhenRenTags.TuDao) &&
+            One<StartIronSkin>(GuZhenRenTags.JinDao) && One<StartForest>(GuZhenRenTags.FengDao) &&
+            One<StartResolve>(GuZhenRenTags.ZhiDao), "Sha Gu needs nine distinct starters across seven paths");
+    }
+
     internal static async Task Run()
     {
         var manager = RunManager.Instance;
@@ -59,6 +74,7 @@ internal static class OpeningDeckCheck
             .Where(v => OpeningDecks.For(v) != null).ToArray();
         var count = ModSettingsPage.ResolvePath("enslavement") == null ? 21 : 22;
         Check(choices.Length == count && registered.Length == 80, "missing Vital Gu or starter models");
+        Check(!registered.Any(c => c.Tags.Contains(GuZhenRenTags.ShaDao)), "Killing starter still registered");
         Check(!CardFactory.FilterForCombat(registered).Any(), "combat generation");
         var valid = AccessTools.Method(Coordinator, "IsInitialChoice");
         foreach (var vital in choices)
@@ -83,6 +99,7 @@ internal static class OpeningDeckCheck
                     p.Deck.Cards.Distinct().Count() == 11 && p.Deck.Cards.All(c => c.Owner == p && c.Pile == p.Deck && run.ContainsCard(c)),
                     "ownership or preview " + id);
                 Check(Fingerprint(p.Deck.Cards.Where(c => c != extra)) == Fingerprint(plan.Append(vital)), "actual nine " + id);
+                if (vital is ShaGu) CheckKillDeck(p);
                 Check(before.All(c => run.ContainsCard(c) == p.Deck.Cards.Contains(c)), "orphaned cards " + id);
                 Check(p.Creature.MaxHp == health - (vital is LiLiangGu or ZhiHuiGu ? (int)(health * 0.33m) : 0), "HP cost " + id);
                 var basics = p.Deck.Cards.OfType<OpeningCard>().ToArray();
@@ -104,7 +121,7 @@ internal static class OpeningDeckCheck
                 var info = JsonSerializationUtility.GetTypeInfo<SerializablePlayer>();
                 p.SyncWithSerializedPlayer(JsonSerializer.Deserialize(JsonSerializer.Serialize(p.ToSerializable(), info), info)!);
                 Check(Fingerprint(p.Deck.Cards) == expected && p.Deck.Cards.All(c => c.Owner == p), "save round trip " + id);
-                if (vital is HunGu or ShengLianGu)
+                if (vital is HunGu or ShengLianGu or ShaGu)
                 {
                     var snapshot = SaveManager.FromJson<SerializableRun>(SaveManager.ToJson(manager.ToSave(null))).SaveData!;
                     manager.CleanUp();
@@ -113,6 +130,7 @@ internal static class OpeningDeckCheck
                     await manager.SetUpSavedSingleplayer(restored, snapshot);
                     AccessTools.Property(typeof(RunManager), nameof(RunManager.ShouldSave)).SetValue(manager, false);
                     Check(Fingerprint(restored.Players.Single().Deck.Cards) == expected && !HasPreview(vital), "full save " + id);
+                    if (vital is ShaGu) CheckKillDeck(restored.Players.Single());
                 }
                 GD.Print($"[OpeningCheck] {id} | {Fingerprint(plan)}");
             }

@@ -448,7 +448,7 @@
   "GZR_KZB_CARD_ZHUI_MING_GU.title": "Death Pursuit Gu",
   "GZR_KZB_CARD_ZHUI_MING_GU.description": "Deal {Damage:diff()} damage. Draw 2 cards if the target was at or below half HP before the hit.",
   "GZR_KZB_CARD_CANG_FENG_GU.title": "Hidden Edge Gu",
-  "GZR_KZB_CARD_CANG_FENG_GU.description": "Gain {Block:diff()} Block. Draw 1 card if you have Killing Path Dao Marks.",
+  "GZR_KZB_CARD_CANG_FENG_GU.description": "Gain {Block:diff()} Block. Draw 1 card if you have [gold]Sword Path Dao Marks[/gold].",
   "GZR_KZB_CARD_SUO_HOU_GU.title": "Throat Lock Gu",
   "GZR_KZB_CARD_SUO_HOU_GU.description": "Deal {Damage:diff()} damage. Apply {VulnerablePower:diff()} Vulnerable.",
   "GZR_KZB_CARD_JUE_XI_GU.title": "Last Breath Gu",

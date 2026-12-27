@@ -26,9 +26,9 @@ def checked(path):
 
 tables = [json.loads(checked(root / 'localization' / lang / 'cards.json').read_text('utf-8-sig'),
                      object_pairs_hook=unique) for lang in ['zhs', 'eng']]
-expected = dict(ShaDao=10, GuDao=5, JinDao=8, FengDao=9, GuangDao=3, TouDao=9,
+expected = dict(ZhiDao=4, LiDao=1, JianDao=1, GuDao=5, JinDao=8, FengDao=9, GuangDao=3, TouDao=9,
                 MuDao=9, TuDao=6, ShiDao=10, YunDao=8, LuDao=10, GuChongDao=9)
-inherited = dict(KillingGu='ShaDao', MetalGu='JinDao', BoneGu='GuDao', LuckRollCard='YunDao',
+inherited = dict(WillGu='ZhiDao', MetalGu='JinDao', BoneGu='GuDao', LuckRollCard='YunDao',
                  RulePathCard='LuDao', WormPathCard='GuChongDao')
 log = args.log.read_text('utf8', errors='replace') if args.log else ''
 if args.log:
@@ -43,6 +43,8 @@ for file in sorted((root / 'src/Cards').glob('*Paths.cs')):
         assert name not in names and 'OnUpgrade(' in body, name
         names.append(name)
         tag = inherited.get(base) or re.search(r'Tags => \[GuZhenRenTags\.(\w+Dao)', body)[1]
+        if base == 'WillGu':
+            assert re.search(r'public abstract class WillGu\b[^}]*Tags => \[GuZhenRenTags\.ZhiDao\]', src), name
         counts[tag] += 1
         key = 'GZR_KZB_CARD_' + re.sub(r'(?<!^)(?=[A-Z])', '_', name).upper()
         if args.log: assert f'{name} (id={key}) -> {parent}CardPool' in log, key
@@ -88,6 +90,8 @@ def check_openings():
             excluded = {'StartPack','StartHunt','StartWhistle'} if parent == 'MyGuZhenRen' else {'StartWatch','StartSpare','StartSnare'}
             assert (f'{name} (id={key}) -> {parent}CardPool' in log) == (name not in excluded), key
     expected_decks = unique(re.findall(r'^\| \[([^\]]+)\]\(#[a-z]+\) \| [^|]+ \| ([^|]+?) \|',chart,re.M))
+    # The historical chart is frozen. New starter compositions live in tests.
+    expected_decks['杀蛊'] = '逼命×1、追斩×1、冲肩×1、取签×1、敛杀×1、石皮蛊×1、铁皮蛊×1、穿林×1、定杀心×1'
     rows = re.findall(r'=> // [^\n]+ · (\S+)\s+\[([^\]]+)\]', recipes)
     assert len(rows) == len(expected_decks) == 23, 'missing Vital Gu starting deck'
     used = set()

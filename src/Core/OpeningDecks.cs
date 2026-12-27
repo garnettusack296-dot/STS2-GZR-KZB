@@ -33,8 +33,8 @@ internal static class OpeningDecks
         ],
         ShaGu => // 杀道 · 杀蛊
         [
-            C<StartPress>(), C<StartPress>(), C<StartFinish>(), C<StartFinish>(),
-            C<StartFocus>(), C<StartFocus>(), C<StartIronSkin>(), C<StartIronSkin>(), C<StartResolve>()
+            C<StartPress>(), C<StartFinish>(), C<StartCharge>(), C<StartTakeLot>(),
+            C<StartFocus>(), C<StartStoneSkin>(), C<StartIronSkin>(), C<StartForest>(), C<StartResolve>()
         ],
         ZhiHuiGu => // 智道 · 智慧蛊
         [

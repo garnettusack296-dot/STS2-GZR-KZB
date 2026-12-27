@@ -448,7 +448,7 @@
   "GZR_KZB_CARD_ZHUI_MING_GU.title": "追命蛊",
   "GZR_KZB_CARD_ZHUI_MING_GU.description": "造成{Damage:diff()}点伤害。若攻击前目标生命不高于一半，抽2张牌。",
   "GZR_KZB_CARD_CANG_FENG_GU.title": "藏锋蛊",
-  "GZR_KZB_CARD_CANG_FENG_GU.description": "获得{Block:diff()}点格挡。若有杀道道痕，抽1张牌。",
+  "GZR_KZB_CARD_CANG_FENG_GU.description": "获得{Block:diff()}点格挡。若有[gold]剑道道痕[/gold]，抽1张牌。",
   "GZR_KZB_CARD_SUO_HOU_GU.title": "锁喉蛊",
   "GZR_KZB_CARD_SUO_HOU_GU.description": "造成{Damage:diff()}点伤害。给予{VulnerablePower:diff()}层易伤。",
   "GZR_KZB_CARD_JUE_XI_GU.title": "绝息蛊",

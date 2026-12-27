@@ -27,6 +27,7 @@ FEATURES: dict[str, tuple[str, ...]] = {
     '飞剑': ('voice',),
     '宙道': ('time', 'future', 'exhaust'),
     '炼道': _REFINEMENT,
+    '杀道': ('exhaust', 'opening', 'openplay', 'balance', 'refinecamp', 'refinepaths', 'marks', 'all', 'openroad'),
     '运道': ('luck', 'canon', 'openplay', 'balance', 'opening', 'openroad', 'marks', 'refinepaths', 'moves', 'feast', 'exhaust', 'refine', 'theft'),
     '金道': ('metal', 'balance', 'marks', 'openplay', 'canon', 'earth', 'bone', 'opening', 'openroad', 'exhaust', 'refinepool', 'refinepaths', 'refinecamp', 'theft'),
     '骨道': ('bone', 'marks', 'openplay', 'balance', 'exhaust', 'opening', 'openroad', 'refinepaths', 'refine', 'earth', 'theft'),

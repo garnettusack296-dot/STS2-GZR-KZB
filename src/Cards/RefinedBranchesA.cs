@@ -10,7 +10,7 @@ using STS2RitsuLib.Interop.AutoRegistration;
 namespace GZR_KZB.Cards;
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class DuanNianRenGu() : BranchGu("kill", 1, CardType.Attack, TargetType.AnyEnemy)
+public sealed class DuanNianRenGu() : BranchGu("wisdom", 1, CardType.Attack, TargetType.AnyEnemy)
 {
     public override int Rank => 5;
     protected override IEnumerable<DynamicVar> CanonicalVars =>

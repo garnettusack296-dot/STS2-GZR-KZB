@@ -235,6 +235,9 @@ internal static class OpeningPlayCheck
         }
         Check(models.Length==80 && player.Deck.Cards.SequenceEqual(original),"all models or deck isolation");
         GD.Print($"[CombatCheck] Opening plays: {models.Length} cards × base/upgrade, fuel, pressure, pursuit, fortune passed");
+
+        // Keep this last: the growth check replaces the disposable fixture with a real opening.
+        await SingleKillCheck.Run();
     }
 }
 #endif

@@ -144,7 +144,7 @@ public static class MainDaoResonanceSystem
     internal static Func<RelicModel, bool> WithHeirlooms(Func<RelicModel, bool> prior, HashSet<CardTag> paths) =>
         relic => prior(relic) && (relic is not PathHeirloom heirloom || paths.Contains(heirloom.PathTag));
 
-    private static HashSet<CardTag>? GetPlayerMainDaoTags(Player? player)
+    internal static HashSet<CardTag>? GetPlayerMainDaoTags(Player? player)
     {
         if (player?.Character is not FangYuanCharacter || player.Deck?.Cards == null)
         {
@@ -166,10 +166,12 @@ public static class MainDaoResonanceSystem
             }
         }
 
-        // Never apply a local preference to other characters or to multiplayer runs.
+        // Killing is a draft choice only. An empty set leaves cards and recipes
+        // untouched, while FilterHeirlooms can still follow real non-Basic picks.
         if (mainTags is not { Count: > 0 }) return null;
-        if (player.RunState.Players.Count == 1 && ModSettingsPage.PreferredTag() is { } preferred)
-            return [preferred];
+        if (player.RunState.Players.Count == 1 && ModSettingsPage.PreferredTag() is { } preferred && preferred != GuZhenRenTags.ShaDao)
+            mainTags = [preferred];
+        mainTags.Remove(GuZhenRenTags.ShaDao);
         return mainTags;
     }
 
@@ -210,7 +212,7 @@ public static class MainDaoResonanceSystem
         }
 
         var mainDaoTags = GetPlayerMainDaoTags(player);
-        if (mainDaoTags == null)
+        if (mainDaoTags is not { Count: > 0 })
         {
             return;
         }
@@ -324,7 +326,7 @@ public static class MainDaoResonanceSystem
         card is Cards.StolenMove or Cards.BoneVolley or Cards.ArmorBladeToken;
 
     private static void ExcludeRefiningProducts(CardModel card, ref bool __result) =>
-        __result |= IsRefiningProduct(card) || IsCombatToken(card) || card is Cards.ShengLianGu or Cards.OpeningCard;
+        __result |= IsRefiningProduct(card) || IsCombatToken(card) || card is Cards.ShengLianGu or Cards.OpeningCard or Cards.RetiredKillCard;
 
     // Uniform rolls allow both Token and Event. Guard even if the workshop's
     // shared pool predicate changes; this also bounds user-filtered narrow rolls.
@@ -336,7 +338,7 @@ public static class MainDaoResonanceSystem
             !options.CardPools.Any(pool => pool is GuZhenRenCardPool)) return;
 
         // WithFilter mutates its receiver. Keep caller-owned options intact, even on a reroll.
-        options = (options with { }).WithFilter(c => c is not (AbstractBenMingGuCard or Cards.SoulDestiny or Cards.SoulOrder or Cards.OpeningCard)
+        options = (options with { }).WithFilter(c => c is not (AbstractBenMingGuCard or Cards.SoulDestiny or Cards.SoulOrder or Cards.OpeningCard or Cards.RetiredKillCard)
             && !IsRefiningProduct(c) && !IsCombatToken(c) && (filter == null || filter(c)));
         if (filter == null) return;
 
@@ -367,7 +369,7 @@ public static class MainDaoResonanceSystem
         }
 
         var mainDaoTags = GetPlayerMainDaoTags(player);
-        if (mainDaoTags == null)
+        if (mainDaoTags is not { Count: > 0 })
         {
             return;
         }
@@ -477,7 +479,7 @@ public static class MainDaoResonanceSystem
         }
 
         var mainDaoTags = GetPlayerMainDaoTags(player);
-        if (mainDaoTags == null)
+        if (mainDaoTags is not { Count: > 0 })
         {
             return;
         }

@@ -80,7 +80,7 @@ public abstract class PathHeirloom : ExtensionRelicBase
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class ShaYiNingZhu : PathHeirloom
 {
-    public override CardTag PathTag => GuZhenRenTags.ShaDao;
+    public override CardTag PathTag => GuZhenRenTags.ZhiDao;
     public override RelicRarity Rarity => RelicRarity.Common;
     protected override int CombatLimit => 3;
     protected override bool Qualifies(CardPlay play, int pathPlays) => play.Card.Type == CardType.Attack

@@ -148,7 +148,9 @@ internal static class LineageSmokeCheck
             refinement.Count(c => c is ShengLianGu) == 1 && refinement.Count(c => c is RefinementToken) == 2 &&
             refinement.Count(c => c is ExtensionShaZhaoCardBase) == 7 && refinement.Count(c => c is BranchGu) == 21 &&
             refinement.Count(MainDaoResonanceSystem.IsStandardDroppableCard) == 20, "refinement reward split");
-        Require(expansion.OfType<RefinedGu>().Count() == 31 && expansion.OfType<BranchGu>().Select(c => c.SourcePath).Distinct().Count() == 21,
+        Require(expansion.OfType<RefinedGu>().Count() == 31 && expansion.OfType<BranchGu>().Select(c => c.SourcePath).Distinct().Count() == 20 &&
+            expansion.OfType<BranchGu>().Where(c => c.SourcePath == "wisdom").Select(c => c.GetType()).ToHashSet()
+                .SetEquals([typeof(DuanNianRenGu), typeof(MingJingGu)]),
             "refined products or distinct lineages");
         foreach (var card in expansion.Where(c => c is RefiningCard or RefinedGu or RefinementToken))
         {

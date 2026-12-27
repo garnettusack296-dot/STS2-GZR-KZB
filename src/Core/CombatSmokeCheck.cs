@@ -253,12 +253,12 @@ internal static class CombatSmokeCheck
         if (!choices.SequenceEqual(BenMingGuBridge.Draft(rng, ModSettingsPage.PreferredTag())))
             throw new InvalidOperationException("Opening draft did not use the expansion pool");
         GD.Print($"[CombatCheck] {ParentMod.Id} draft: {string.Join(',', choices.Select(c => c.Id.Entry))}");
+        CheckSparseRewards(player, ModelDb.Card<ShaGu>());
         var preferred = ModSettingsPage.ResolvePath("enslavement");
         if (ParentMod.FindType("Cards.NuLiGu") is not { } slaveType)
         {
 #if MY_GUZHENREN
             if (preferred != null) throw new InvalidOperationException("Kai preference leaked");
-            CheckSparseRewards(player, ModelDb.Card<ShaGu>());
 #else
             if (preferred != ExpansionDaoTags.NuDao) throw new InvalidOperationException("Original wolf path missing");
             CheckSparseRewards(player, ModelDb.Card<YuLangGu>());
@@ -290,7 +290,7 @@ internal static class CombatSmokeCheck
     private static void CheckSparseRewards(Player player, CardModel vital)
     {
         // Three ordinary alternatives, no eligible card of the selected path.
-        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or ChiKu or SanBuFangCaoGu or MuBenGu;
+        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or RetiredKillCard or ChiKu or SanBuFangCaoGu or MuBenGu;
         var pool = player.Character.CardPool;
         var owned = player.RunState.CreateCard(vital, player);
         player.Deck.AddInternal(owned, silent: true);
@@ -299,12 +299,14 @@ internal static class CombatSmokeCheck
             var encounter = CardCreationOptions.ForRoom(player, RoomType.Monster).WithFilter(Sample);
             var uniform = CardCreationOptions.ForNonCombatWithUniformOdds([pool], Sample);
             var options = pool.AllCards.Where(Sample).ToList();
+            if (vital is ShaGu && MainDaoResonanceSystem.GetPlayerMainDaoTags(player) is not { Count: 0 })
+                throw new InvalidOperationException("Kill Gu should not force a path on later offers");
             if (!options.Contains(vital) || CardFactory.FilterForCombat(options).Any(c => c is AbstractBenMingGuCard))
                 throw new InvalidOperationException("Unexpected combat generation pool");
             foreach (var source in new[] { encounter, uniform })
             {
                 var rewards = CardFactory.CreateForReward(player, 3, source).ToList();
-                if (rewards.Any(r => r.HasBeenModified || r.Card is AbstractBenMingGuCard or SoulOrder or SoulDestiny) ||
+                if (rewards.Any(r => r.HasBeenModified || r.Card is not (ChiKu or SanBuFangCaoGu or MuBenGu)) ||
                     rewards.Select(r => r.Card.Id).Distinct().Count() != 3)
                     throw new InvalidOperationException($"Sparse {source.RarityOdds}: {string.Join(',', rewards.Select(r => r.Card.Id.Entry))}");
             }
@@ -322,7 +324,7 @@ internal static class CombatSmokeCheck
             var first = CardFactory.CreateForMerchant(player, options, [], ModelDb.Card<ChiKu>().Type);
             var second = CardFactory.CreateForMerchant(player, options, [first.Card.CanonicalInstance], CardRarity.Common);
             if (first.Card.Id == second.Card.Id || first.HasBeenModified || second.HasBeenModified ||
-                first.Card is AbstractBenMingGuCard || second.Card is AbstractBenMingGuCard)
+                first.Card is AbstractBenMingGuCard or RetiredKillCard || second.Card is AbstractBenMingGuCard or RetiredKillCard)
                 throw new InvalidOperationException("Sparse merchant offered a duplicate or a Vital Gu");
             GD.Print("[CombatCheck] Empty matching path: regular and uniform rewards, shop and combat generation passed");
         }
@@ -698,6 +700,7 @@ internal static class CombatSmokeCheck
             CheckOpeningChoices(player);
             CheckCampfire(player);
             await CheckExhaust(player, combat);
+            KillPoolCheck.Run(player);
             return;
         }
         if (filter == "balance")

@@ -195,8 +195,13 @@ internal static class BalanceSmokeCheck
         var mixedDeck = await Openings("Mixed burst", C<Gu.YueGuangGu>(), C<Gu.YuPiGu>(), C<SuoHouGu>(), C<JiuNangHuaGu>(), C<JinZhenGu>());
         Compare(burstDeck, mixedDeck, "Average burst opening");
 
-        var will = await Turn("Will", false, C<ShaXinGu>(), C<AnShaGu>(), C<ZhuiMingGu>());
-        Require(will is { Damage: 30, Block: 9 }, "Will follow-up");
+        var will = await Turn("Will", false, C<ShaXinGu>(), C<AnShaGu>());
+        Require(will is { Damage: 18, Block: 9, EnergyLeft: 1 }, "Will follow-up");
+        var flurry = await Turn("Will flurry", false, C<ShaXinGu>(), C<ShaNianGu>(), C<BaiShaGu>());
+        Require(flurry is { Damage: 35, Block: 9, Draw: 1, EnergyLeft: 0 }, "Two Will should add two hits");
+        var sheath = await Turn("Hidden Edge", false, C<CangFengGu>());
+        var sword = await Turn("Hidden Edge + Sword", false, C<ShangGuJianJiaoBian>(), C<CangFengGu>());
+        Require(sheath is { Block: 11, Draw: 0 } && sword is { Block: 11, Draw: 1 }, "Hidden Edge needs Sword marks");
         var bone = await Turn("Bone", false, C<GuRouTuanYuanGu>(), C<GuYiGu>(), C<SongGuGu>());
         Require(bone is { Block: 22, Draw: 2 }, "Bone defense");
         var light = await Turn("Light", false, C<GuangYuanGu>(), C<GuangHongGu>(), C<BaoYueGuangWangGu>(), C<Gu.YueGuangGu>());

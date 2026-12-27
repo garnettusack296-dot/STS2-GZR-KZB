@@ -93,6 +93,9 @@ internal static class RefinePathsCheck
             Check(card.Pile?.Type == (exhaust ? PileType.Exhaust : PileType.Discard), $"{card.Id} went to {card.Pile?.Type}");
             if (card is BranchGu branch)
             {
+                if (branch is DuanNianRenGu or MingJingGu)
+                    Check(branch.SourcePath == "wisdom" && branch.Tags.SequenceEqual([GuZhenRenTags.ZhiDao, ExpansionDaoTags.LianDao]),
+                        $"{card.Id} lost its Wisdom/Refinement tags");
                 branches.Add(branch.SourcePath);
                 heat++;
             }
@@ -131,10 +134,25 @@ internal static class RefinePathsCheck
 
         await Reset();
         Hits(await Play<DuanNianRenGu>(), 1, 10);
-        Check(Stacks<YiPower>() == 1 && Foe<VulnerablePower>() == 0, "kill branch above half HP");
+        Check(Stacks<YiPower>() == 1 && Foe<VulnerablePower>() == 0, "Wisdom blade above half HP");
         await CreatureCmd.SetCurrentHp(enemy, enemy.MaxHp / 2);
         Hits(await Play<DuanNianRenGu>(), 1, 15);
-        Check(Stacks<YiPower>() == 1 && Foe<VulnerablePower>() == 1, "kill branch did not expose before striking");
+        Check(Stacks<YiPower>() == 1 && Foe<VulnerablePower>() == 1, "Wisdom blade did not expose before striking");
+
+        // The blade checks HP before its hit, the bead afterwards. Crossing the threshold grants both.
+        await Reset();
+        var bead = (Relics.ShaYiNingZhu)ModelDb.Relic<Relics.ShaYiNingZhu>().ToMutable();
+        player.AddRelicInternal(bead, silent: true);
+        try
+        {
+            await CreatureCmd.SetCurrentHp(enemy, enemy.MaxHp / 2 + 10);
+            Hits(await Play<DuanNianRenGu>(), 1, 10);
+            Check(bead.PathTag == GuZhenRenTags.ZhiDao && Stacks<YiPower>() == 2 && Foe<VulnerablePower>() == 0,
+                "Wisdom bead did not grant Will on reaching half HP");
+            Hits(await Play<DuanNianRenGu>(), 1, 15);
+            Check(Stacks<YiPower>() == 2, "Wisdom bead triggered twice in one turn");
+        }
+        finally { player.RemoveRelicInternal(bead, silent: true); }
         await Reset(1);
         Hits(await Play<LiFengDieGu>(), 2, 5);
         var wind = await Put<FengMo>(PileType.Draw);
@@ -183,7 +201,7 @@ internal static class RefinePathsCheck
             Foe<LuDaoStrengthDownPower>() == 2, "rule branch temporary Strength transfer");
         Hits(await Play<TieJiGu>(), 3, 7);
         Check(hand.Cards.Single() is ChiRenToken, "strong third play should make one blade, not one per hit");
-        GD.Print("[CombatCheck] RefinePaths: kill, wind, theft, food, worms, forced rolls, rule and strength passed");
+        GD.Print("[CombatCheck] RefinePaths: Wisdom blade and bead, wind, theft, food, worms, forced rolls, rule and strength passed");
 
         await Reset(2);
         await CreatureCmd.GainBlock(body, 2, ValueProp.Unpowered, null);
@@ -293,10 +311,11 @@ internal static class RefinePathsCheck
         Hits(swarm, 6, 7, other);
         Check(swarm.Keywords.Contains(CardKeyword.Retain) && combat.Enemies.All(e => e.GetPower<JianHenPower>()?.Amount == 5),
             "Myriad Dragons must mark both targets after all six hits");
-        Check(played.Count == 31 && branches.Count == 21 && played.SetEquals(ModelDb.AllCards.OfType<RefinedGu>().Select(c => c.GetType())),
-            $"missing product coverage: {played.Count} played, {branches.Count} distinct branches");
+        Check(played.Count == 31 && branches.Count == 20 && !branches.Contains("kill") &&
+            played.SetEquals(ModelDb.AllCards.OfType<RefinedGu>().Select(c => c.GetType())),
+            $"missing product coverage: {played.Count} played, {branches.Count} distinct source paths");
         Check(player.Deck.Cards.Select(c => (c, c.CurrentUpgradeLevel)).SequenceEqual(deck), "temporary products changed the permanent deck");
-        GD.Print("[CombatCheck] RefinePaths: 31 paid products, 21 paths, both targets, four Immortals, Myriad Dragons and deck isolation passed");
+        GD.Print("[CombatCheck] RefinePaths: 31 paid products, 20 paths, both targets, four Immortals, Myriad Dragons and deck isolation passed");
     }
 }
 #endif

@@ -53,7 +53,7 @@ internal static class RefinementCheck
     // avoid reflection-based JSON metadata in the game's AOT environment.
     private static void TraceTree(Player player, bool dualCore = false)
     {
-        string[] keys = ["kill", "wind", "theft", "food", "gu", "luck", "rule", "metal", "wood", "earth", "bone", "light",
+        string[] keys = ["wind", "theft", "food", "gu", "luck", "rule", "metal", "wood", "earth", "bone", "light",
             "time", "change", "wisdom", "strength", "blood", "fire", "sword", "soul", "enslavement", "refine"];
         foreach (var card in player.Deck.Cards.OfType<GuZhenRenCardTemplate>().Where(c => !c.IsUpgraded).DistinctBy(c => c.Id))
         {
@@ -77,8 +77,29 @@ internal static class RefinementCheck
         }
     }
 
+    private static void LightRecipe()
+    {
+        var recipe = ModelDb.Relic<RecipeQiShaHongGuang>();
+        var materials = recipe.Ingredients;
+        var extra = ModelDb.Card<LvYaoGu>().ToMutable();
+        Check(recipe.RewardCard is QiShaHongGuang && recipe.RewardCard.Tags.SequenceEqual([GuZhenRenTags.GuangDao]) &&
+            materials.Count == 2 && !materials[1].Matches(extra), "rainbow path or upgrade requirement");
+        extra.UpgradeInternal(silent: true);
+        extra.FinalizeUpgradeInternal();
+        foreach (var core in new CardModel[] { ModelDb.Card<GuangHongGu>(), ModelDb.Card<BaoYueGuangWangGu>() })
+            Check(ExtensionRecipeCraftSystem.CanMatchIngredients(materials, [core, extra], 0), "missing Light core " + core.Id);
+        foreach (var former in new CardModel[] { ModelDb.Card<ShaXinGu>(), ModelDb.Card<ShaNianGu>() })
+        {
+            var upgraded = former.ToMutable();
+            upgraded.UpgradeInternal(silent: true);
+            upgraded.FinalizeUpgradeInternal();
+            Check(!materials[0].Matches(former) && !materials[1].Matches(upgraded), "former rainbow material accepted " + former.Id);
+        }
+    }
+
     private static async Task Camp(Player player, RunState run)
     {
+        LightRecipe();
         var deck = player.Deck;
         foreach (var printed in new CardModel[] { ModelDb.Card<ShengLianGu>(), ModelDb.Card<CuiHuoGu>(),
             ModelDb.Card<HuiRong>(), ModelDb.Card<LangHunGu>(), ModelDb.Card<MingDengGu>(), ModelDb.Card<YingXue>() })
@@ -152,12 +173,16 @@ internal static class RefinementCheck
             if (card is LangHunGu && ModSettingsPage.ResolvePath("enslavement") != null)
                 Check(targets.Any(c => c is MingDengGu) && targets.Any(c => c is YuShouLingGu), "lost wolf fork");
         }
-        var expectedPaths = ModSettingsPage.ResolvePath("enslavement") == null ? 20 : 21;
-        Check(paths.Count == expectedPaths, "reachable paths " + string.Join(',', paths));
+        var expectedPaths = ModSettingsPage.ResolvePath("enslavement") == null ? 19 : 20;
+        Check(paths.Count == expectedPaths && !paths.Contains("kill"), "reachable paths " + string.Join(',', paths));
         var edges = PromotionRoutes.Steps().ToList();
-        Check(edges.Count == (ParentMod.Id == "GuZhenRen" ? 98 : 95), "unexpected promotion route count " + edges.Count);
+        Check(edges.Count == (ParentMod.Id == "GuZhenRen" ? 95 : 92), "unexpected promotion route count " + edges.Count);
+        Check(edges.Any(e => e.Source is AnShaGu && e.Result is BaiShaGu), "missing direct Wisdom finisher");
         foreach (var (source, target) in edges)
         {
+            Check(source is not RetiredKillCard && target is not RetiredKillCard &&
+                !source.Tags.Contains(GuZhenRenTags.ShaDao) && !target.Tags.Contains(GuZhenRenTags.ShaDao),
+                $"retired promotion route {source.Id} -> {target.Id}");
             var card = deck.Cards.FirstOrDefault(c => c.Id == source.Id && !c.IsUpgraded);
             Check(card != null && PromotionSystem.Options(player, card).Contains(target), $"unreachable {source.Id} -> {target.Id}");
         }
@@ -170,6 +195,18 @@ internal static class RefinementCheck
         };
         foreach (var (move, _) in originals) Add(move);
         TraceTree(player);
+        var heart = deck.Cards.First(c => c is ShaXinGu);
+        var thought = deck.Cards.First(c => c is ShaNianGu);
+        foreach (var core in new[] { heart, thought })
+        {
+            var options = PromotionSystem.Options(player, core).ToArray();
+            Check(options.Where(c => c is not BranchGu).ToArray() is [AnShaGu] &&
+                options.Any(c => c is DuanNianRenGu) && options.Any(c => c is MingJingGu),
+                "expected assassination instead of concealed edge, plus both Wisdom choices on " + core.Id);
+        }
+        Check(await PromotionSystem.Commit(player, heart, ModelDb.Card<DuanNianRenGu>()) &&
+            !PromotionSystem.Options(player, thought).Any(c => c is DuanNianRenGu) &&
+            await PromotionSystem.Commit(player, thought, ModelDb.Card<MingJingGu>()), "Wisdom branches must be unique independently");
         foreach (var (move, product) in originals)
         {
             Check(await PromotionSystem.Commit(player, deck.Cards.First(c => c.Id == move.Id), product), "condensation " + move.Id);
@@ -185,7 +222,7 @@ internal static class RefinementCheck
         player.SyncWithSerializedPlayer(JsonSerializer.Deserialize(JsonSerializer.Serialize(player.ToSerializable(), info), info)!);
         Check(deck.Cards.Count(c => c is WanJiao) == 1 && deck.Cards.Count(c => c is JianJiaoXianGu) == 1 &&
             deck.Cards.Any(c => c is JinZhongZhaoGu && c.IsUpgraded) && deck.Cards.Any(c => c is YueMangGu), "save round trip");
-        GD.Print($"[CombatCheck] RefineCamp: {paths.Count} branches, {edges.Count} old steps, four lunar recipes, 4 condensations, Myriad Dragons, cancellation and saved upgrades passed");
+        GD.Print($"[CombatCheck] RefineCamp: {paths.Count} source paths, {edges.Count} ordinary steps, Light recipe, both Wisdom branches, four lunar recipes, 4 condensations, Myriad Dragons, cancellation and saved upgrades passed");
     }
 }
 #endif

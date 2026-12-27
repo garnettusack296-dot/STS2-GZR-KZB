@@ -9,14 +9,6 @@ internal static class PromotionRoutes
 {
     internal static IEnumerable<(CardModel Source, CardModel Result)> Steps()
     {
-        // 杀道：蓄意连击、藏锋自保、追击残血。
-        yield return (ModelDb.Card<ShaNianGu>(), ModelDb.Card<AnShaGu>());
-        yield return (ModelDb.Card<AnShaGu>(), ModelDb.Card<ShaQiGu>());
-        yield return (ModelDb.Card<ShaQiGu>(), ModelDb.Card<BaiShaGu>());
-        yield return (ModelDb.Card<ShaXinGu>(), ModelDb.Card<CangFengGu>());
-        yield return (ModelDb.Card<ZhuiMingGu>(), ModelDb.Card<JueXiGu>());
-        yield return (ModelDb.Card<SuoHouGu>(), ModelDb.Card<JueXiGu>());
-
         // 风道：旋风转群攻，凉风转闪避，最后分别强化道痕或周转。
         yield return (ModelDb.Card<XuanFengGu>(), ModelDb.Card<LongJuanGu>());
         yield return (ModelDb.Card<LongJuanGu>(), ModelDb.Card<FengLiGu>());
@@ -101,6 +93,10 @@ internal static class PromotionRoutes
         yield return (ModelDb.Card<Gu.ShaYiGu>(), ModelDb.Card<Gu.ZhuanYiGu>());
         yield return (ModelDb.Card<Gu.YiXinErYongGu>(), ModelDb.Card<Gu.YiNianGu>());
         yield return (ModelDb.Card<Gu.ZiYiGu>(), ModelDb.Card<Gu.SheXinGu>());
+        // 二转蓄意，三转暗杀，直升五转百杀。
+        yield return (ModelDb.Card<ShaNianGu>(), ModelDb.Card<AnShaGu>());
+        yield return (ModelDb.Card<ShaXinGu>(), ModelDb.Card<AnShaGu>());
+        yield return (ModelDb.Card<AnShaGu>(), ModelDb.Card<BaiShaGu>());
 
         // 力道：换的是能召来兽影的蛊，不是战斗中生成的虚影牌。
         yield return (ModelDb.Card<Gu.ChiMaJunLiGu>(), ModelDb.Card<Gu.HeiMangChanLiGu>());

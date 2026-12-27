@@ -54,7 +54,7 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
                 this is RefiningCard && Rank == 0)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.
-            var original = this is KillingGu or NianShouLinGu or NianShouTongGu or BranchGu
+            var original = this is WillGu or SuoHouGu or CangFengGu or NianShouLinGu or NianShouTongGu or BranchGu
                 or CuiHuoGu or WenLuGu or NingCuiGu or RongCaiGu or LengCuiGu or DingHuoGu or FengXiangGu or JingLianGu;
             var adapted = original || this is LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
                 or FanRanGu or JianJiaoXianGu or BuGuaGuiXianGu or BaiBaShiNuXianGu

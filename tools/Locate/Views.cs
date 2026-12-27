@@ -15,7 +15,7 @@ internal sealed class Views(Catalog db, Index index)
                 var all = db.Items.Where(i => i.Code.Kind == k).ToList();
                 return $"{k} {all.Count}/{all.Count(i => i.Chinese != null)}/{all.Count(i => i.English != null)}";
             }));
-            return $"注册/中文/英文：{summary}；逐卡 {cards.Count(i => i.Review != null)}，原效表 {cards.Count(i => i.Canon != null)}；错误 {db.Errors.Count + index.Problems.Count}，同名组 {db.Items.GroupBy(i => i.Name).Count(g => g.Count() > 1)}，未见点名测试 {db.Items.Count(i => !i.Tests.Any())}，标签待核 {cards.Count(i => i.Tags.Length == 0 || i.Tags.Any(t => t.EndsWith("Dao")))}。{Packs}";
+            return $"注册/中文/英文：{summary}；逐卡 {cards.Count(i => i.Review != null)}，原效表 {cards.Count(i => i.Canon != null)}；错误 {db.Errors.Count + index.Problems.Count}，同名组 {db.Items.GroupBy(i => i.Name).Count(g => g.Count() > 1)}，未见点名测试 {db.Items.Count(i => !i.Tests.Any())}，标签待核 {db.Gaps.Count(g => g.StartsWith("标签待核"))}，仅旧档 {cards.Count(i => i.Role == "仅旧档")}。{Packs}";
         }
         if (cmd == "clash") return Clash(q);
         if (q == "")
@@ -50,6 +50,11 @@ internal sealed class Views(Catalog db, Index index)
             }
             foreach (var (dest, via) in related) Rows.Add($"关联线索（非标签）{dest.Name} {dest.At} ← {via}");
             return isPath ? $"{dao}｜按源码标签（含继承和双道），蛊方随产物。{string.Join("，", items.GroupBy(i => i.Role).Select(g => g.Key + g.Count()))}。另有关联线索 {related.Count}：{string.Join('、', related.Take(4).Select(r => r.Item.Name))}。" : $"{q} 命中多个对象，请用完整 ID 或类名消歧";
+        }
+        if (isPath && tips.Count > 0)
+        {
+            Mechanisms(tips);
+            return $"{dao}｜扩展没有此标签的卡牌或遗物，以下为项目记录；本体牌用 clash 查询。";
         }
         if (cmd != "find") Mechanisms(tips);
         var parts = q.Split('.', 2);

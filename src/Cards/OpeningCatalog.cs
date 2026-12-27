@@ -99,7 +99,7 @@ public sealed class StartPoint() : OpeningCard(OpeningFamily.Martial, OpeningRol
 public sealed class StartFinish() : OpeningCard(OpeningFamily.Martial, OpeningRole.Attack, 7, 2)
 {
     public override int Rank => 0;
-    public override IEnumerable<CardTag> Tags => [CardTag.Strike, GuZhenRenTags.ShaDao];
+    public override IEnumerable<CardTag> Tags => [CardTag.Strike, GuZhenRenTags.JianDao];
 }
 
 // 逼命
@@ -107,7 +107,7 @@ public sealed class StartFinish() : OpeningCard(OpeningFamily.Martial, OpeningRo
 public sealed class StartPress() : OpeningCard(OpeningFamily.Martial, OpeningRole.Attack, 7, 2)
 {
     public override int Rank => 0;
-    public override IEnumerable<CardTag> Tags => [CardTag.Strike, GuZhenRenTags.ShaDao];
+    public override IEnumerable<CardTag> Tags => [CardTag.Strike, GuZhenRenTags.ZhiDao];
 }
 
 // 敛杀
@@ -115,7 +115,7 @@ public sealed class StartPress() : OpeningCard(OpeningFamily.Martial, OpeningRol
 public sealed class StartFocus() : OpeningCard(OpeningFamily.Martial, OpeningRole.Defense, 6, 2)
 {
     public override int Rank => 0;
-    public override IEnumerable<CardTag> Tags => [CardTag.Defend, GuZhenRenTags.ShaDao];
+    public override IEnumerable<CardTag> Tags => [CardTag.Defend, GuZhenRenTags.ZhiDao];
 }
 
 // 定杀心
@@ -123,7 +123,7 @@ public sealed class StartFocus() : OpeningCard(OpeningFamily.Martial, OpeningRol
 public sealed class StartResolve() : OpeningCard(OpeningFamily.Martial, OpeningRole.Trick, 0, 0)
 {
     public override int Rank => 0;
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ShaDao];
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.ZhiDao];
 }
 
 // 血偿

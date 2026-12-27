@@ -27,7 +27,7 @@ public abstract class PathRecipe<TMove, TFirst, TSecond> : ExtensionRecipeRelicB
 }
 
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
-public sealed class RecipeQiShaHongGuang : PathRecipe<QiShaHongGuang, ShaXinGu, ShaNianGu> { }
+public sealed class RecipeQiShaHongGuang : PathRecipe<QiShaHongGuang, GuangHongGu, BaoYueGuangWangGu> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class RecipeGangRouFengKui : PathRecipe<GangRouFengKui, LongJuanGu, XuanFengGu> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]

@@ -27,9 +27,9 @@ review = unique([(name, rank) for name, rank, note in rows if name not in ('牌�
 def rank_of(base, body):
     if base in ('AbstractBenMingGuCard', 'PathVitalGu'):
         return '本命'
-    if base in ('ExtensionShaZhaoCardBase', 'SoulOrder', 'SoulDestiny'):
+    if base in ('ExtensionShaZhaoCardBase', 'SoulOrder', 'SoulDestiny', 'RetiredKillCard'):
         return '—'
-    if base in ('BoneGu', 'MetalGu', 'KillingGu'):
+    if base in ('BoneGu', 'MetalGu', 'TemperedGu', 'WillGu'):
         return re.search(r'R\.\w+, (\d+)', body)[1]
     rank = re.search(r'int Rank => ([^;]+);', body)[1]
     if rank == '0':
@@ -57,7 +57,7 @@ for path in (root / 'src').rglob('*.cs'):
         rank = rank_of(base, body)
         expected = review[title].lstrip('设创')
         assert rank == expected, (title, rank, expected)
-        adapted = (base in ('KillingGu', 'BranchGu') or
+        adapted = (base in ('WillGu', 'BranchGu') or
                    (base in ('OpeningCard', 'OpeningRoll') and rank != '—') or
                    bool(re.search(r'\b' + name + r'\b', source.split('var original =')[1].split('var tips =')[0])))
         assert review[title].startswith(('设', '创')) == adapted, title
