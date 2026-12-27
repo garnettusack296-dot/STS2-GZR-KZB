@@ -1,5 +1,11 @@
 {
   "GZR_KZB_POWER_EARTH_GUARD_POWER.title": "Earth Guard",
+  "GZR_KZB_POWER_PASS_TORCH_POWER.title": "Pass the Torch",
+  "GZR_KZB_POWER_PASS_TORCH_POWER.description": "The first upgraded card you play manually each turn upgrades the leftmost eligible card in hand, or draws 1 if none. Excludes Vital Gu, copies and replays.",
+  "GZR_KZB_POWER_PASS_TORCH_POWER.smartDescription": "The first manual upgraded play each turn upgrades the leftmost eligible card in hand or draws 1. No Vital Gu, copies or replays. Does not stack.",
+  "GZR_KZB_POWER_HEROES_POWER.title": "Heroes Among People",
+  "GZR_KZB_POWER_HEROES_POWER.description": "Upgraded cards gain 2 damage and Block per hit or block for each other upgraded card in hand. No Vital Gu or fixed values.",
+  "GZR_KZB_POWER_HEROES_POWER.smartDescription": "Each Human Will adds 2 damage and Block per hit or block of upgraded cards. Count other upgraded Attacks, Skills and Powers in hand at play time. No Vital Gu or fixed values.",
   "GZR_KZB_POWER_REFRACTION_POWER.title": "Refraction",
   "GZR_KZB_POWER_REFRACTION_POWER.description": "Your next [blue]{Amount}[/blue] single-target Attacks deal 50% of their damage to the weakest other enemy. Against a lone target gain 25% as fixed Block instead.",
   "GZR_KZB_POWER_REFRACTION_POWER.smartDescription": "[blue]{Amount}[/blue] uses. Split 50% of single-target attack damage to the lowest-HP other enemy, or gain 25% as fixed Block against a lone enemy. Includes blocked damage, not overkill.",

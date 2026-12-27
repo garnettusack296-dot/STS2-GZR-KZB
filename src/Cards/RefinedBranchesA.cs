@@ -88,22 +88,20 @@ public sealed class ManZhanGu() : BranchGu("food", 1, CardType.Skill, TargetType
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class CaiJianGu() : BranchGu("gu", 1, CardType.Skill, TargetType.Self)
+public sealed class CaiJianGu() : BranchGu("human", 1, CardType.Skill, TargetType.Self)
 {
     public override int Rank => 5;
     public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => CanonTips.Group(base.AdditionalHoverTips, "GROUP");
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(9, ValueProp.Move)];
 
     protected override async Task Resolve(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        var emerged = PileType.Exhaust.GetPile(Owner).Cards.Any(c =>
-            GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.GuChongDao));
+        var emerged = PileType.Exhaust.GetPile(Owner).Cards.Any(HumanCard.Material);
         var drawn = await CardPileCmd.Draw(context, emerged ? 2 : 1, Owner);
         foreach (var card in drawn)
-            if (card.Pile?.Type == PileType.Hand && card.IsUpgradable) CardCmd.Upgrade(card);
+            if (card.Pile?.Type == PileType.Hand && Powers.HumanWill.Eligible(card) && card.IsUpgradable) CardCmd.Upgrade(card);
     }
 
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3);

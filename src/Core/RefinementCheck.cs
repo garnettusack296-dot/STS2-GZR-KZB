@@ -53,7 +53,7 @@ internal static class RefinementCheck
     // avoid reflection-based JSON metadata in the game's AOT environment.
     private static void TraceTree(Player player, bool dualCore = false)
     {
-        string[] keys = ["wind", "theft", "food", "gu", "luck", "rule", "metal", "wood", "earth", "bone", "light",
+        string[] keys = ["wind", "theft", "food", "human", "gu", "luck", "rule", "metal", "wood", "earth", "bone", "light",
             "time", "change", "wisdom", "strength", "blood", "fire", "sword", "soul", "enslavement", "refine"];
         foreach (var card in player.Deck.Cards.OfType<GuZhenRenCardTemplate>().Where(c => !c.IsUpgraded).DistinctBy(c => c.Id))
         {
@@ -172,6 +172,8 @@ internal static class RefinementCheck
             Check(targets.DistinctBy(c => c.Id).Count() == targets.Length && targets.All(c => c.Id != card.Id), "bad choice " + card.Id);
             if (card is LangHunGu && ModSettingsPage.ResolvePath("enslavement") != null)
                 Check(targets.Any(c => c is MingDengGu) && targets.Any(c => c is YuShouLingGu), "lost wolf fork");
+            if (card is HumanCard or WormPathCard)
+                Check(targets.Any(c => c is CaiJianGu), "lost Human/legacy cocoon route " + card.Id);
         }
         var expectedPaths = ModSettingsPage.ResolvePath("enslavement") == null ? 19 : 20;
         Check(paths.Count == expectedPaths && !paths.Contains("kill"), "reachable paths " + string.Join(',', paths));

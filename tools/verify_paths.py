@@ -27,9 +27,9 @@ def checked(path):
 tables = [json.loads(checked(root / 'localization' / lang / 'cards.json').read_text('utf-8-sig'),
                      object_pairs_hook=unique) for lang in ['zhs', 'eng']]
 expected = dict(ZhiDao=4, LiDao=1, JianDao=1, GuDao=5, JinDao=8, FengDao=9, GuangDao=7, TouDao=9,
-                MuDao=10, TuDao=6, ShiDao=11, YunDao=8, LuDao=10, GuChongDao=9)
+                MuDao=10, TuDao=6, ShiDao=11, YunDao=8, LuDao=10, GuChongDao=5, RenDao=8)  # Red Iron checked separately
 inherited = dict(WillGu='ZhiDao', MetalGu='JinDao', BoneGu='GuDao', LuckRollCard='YunDao',
-                 RulePathCard='LuDao', WormPathCard='GuChongDao')
+                 RulePathCard='LuDao', WormPathCard='GuChongDao', HumanCard='RenDao')
 log = args.log.read_text('utf8', errors='replace') if args.log else ''
 if args.log:
     parent = check_parent(log)
@@ -111,10 +111,10 @@ if args.log:
     path_count = 21 if parent == 'MyGuZhenRen' and 'MY_GU_ZHEN_REN_CARD_NU_LI_GU' not in log else 22
     vital_count = 14 if parent == 'GuZhenRen' else 13
     for check in (f'{CARD_COUNTS[parent]} extension cards loaded with portraits and formatted text.',
-                  '6 Human Path cards and 7 Refinement Path moves passed.',
+                  '19 Human Path cards and 7 Refinement Path moves passed.',
                   f'{vital_count} vital cards x 9 ranks and {path_count * 16} drafts passed.',
-                  '27 recipes and moves passed; 43 extension recipes in workshop pool.',
-                  '44 relics, linked luck and renewal passed.',
+                  '30 recipes and moves passed; 46 extension recipes in workshop pool.',
+                  '47 relics, linked luck and renewal passed.',
                   f'{path_count} heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check
 if args.names: print(','.join(names))

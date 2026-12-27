@@ -49,7 +49,9 @@ public abstract class PathHeirloom : ExtensionRelicBase
     private bool CanTrigger(CardModel card) => !_spentThisTurn && _activations < CombatLimit
         && card.Owner == Owner && Owner.Creature.IsAlive && !CombatManager.Instance.IsOverOrEnding
         && Owner.Creature.CombatState?.CurrentSide == CombatSide.Player
-        && GuZhenRenTagRules.HasEffectiveTag(card, PathTag);
+        && MatchesPath(card);
+
+    protected virtual bool MatchesPath(CardModel card) => GuZhenRenTagRules.HasEffectiveTag(card, PathTag);
 
     public sealed override Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -204,7 +206,8 @@ public sealed class BaiTianSuiPian : PathHeirloom
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class LianGuDing : PathHeirloom
 {
-    public override CardTag PathTag => GuZhenRenTags.GuChongDao;
+    public override CardTag PathTag => Cards.ExpansionDaoTags.RenDao;
+    protected override bool MatchesPath(CardModel card) => Cards.HumanCard.Material(card);
     public override RelicRarity Rarity => RelicRarity.Rare;
     protected override bool OnExhaust => true;
     protected override int CombatLimit => 2;

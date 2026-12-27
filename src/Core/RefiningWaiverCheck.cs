@@ -47,6 +47,12 @@ internal static class RefiningWaiverCheck
                 await Play(combat.CreateCard<TongPiGu>(player), 0, 0, rank: 3);
                 await Play(state.Hand.Cards.OfType<ArmorBladeToken>().Single(), 0, 0, rank: 0);
             }
+            else if (path == "human")
+            {
+                await Play(combat.CreateCard<XiWangGu>(player), 0, 0);
+                await Play(combat.CreateCard<StartRelic>(player), 0, 0);
+                await Play(combat.CreateCard<QingTongSheLiGu>(player), 0, 0);
+            }
             else if (path == "light")
             {
                 await Play(combat.CreateCard<GuangYuanGu>(player), 0, 0);
@@ -92,11 +98,12 @@ internal static class RefiningWaiverCheck
                 await Play(combat.CreateCard<ShaKengGu>(player), 0, 0);
                 await Play(combat.CreateCard<StartPit>(player), 0, 0);
             }
-            else
+            else if (path == "refine")
             {
                 await Play(combat.CreateCard<ShengLianGu>(player), 0, 0);
                 await Play(combat.CreateCard<WenLuGu>(player), 0, 0);
             }
+            else throw new ArgumentException("Unknown waiver test: " + path, nameof(path));
             await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 0);
             await Play(combat.CreateCard<Gu.YueGuangGu>(player), 1, 1);
             GD.Print(path switch
@@ -104,6 +111,7 @@ internal static class RefiningWaiverCheck
                 "metal" => "[CombatCheck] Metal waiver: rank 4, Copper + Blade + two Moonlights paid 0/0/0/1",
                 "roots" => "[CombatCheck] Wood waiver: rank 4, Lotus + two Flowers + two Moonlights paid 0/0/0/0/1",
                 "taste" => "[CombatCheck] Food waiver: five free cards + two Moonlights paid 0/0/0/0/0/0/1",
+                "human" => "[CombatCheck] Human waiver: Hope + Primer + Copper + two Moonlights paid 0/0/0/0/1",
                 "luck" => "[CombatCheck] Luck waiver: rank 2, Fortune + Guide + two Moonlights paid 0/0/0/1",
                 "bone" => "[CombatCheck] Bone waiver: rank 2, both Bamboo cards + two Moonlights paid 0/0/0/1",
                 "earth" => "[CombatCheck] Earth waiver: rank 2, Vital + Pit + Shallow Pit + two Moonlights paid 0/0/0/0/1",

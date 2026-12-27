@@ -344,34 +344,27 @@ public sealed class GuiJuGu : RulePathCard
     protected override void OnUpgrade() => DynamicVars["Cards"].UpgradeValueBy(1m);
 }
 
-// 炼天魔尊按有效道标签匹配，候选必须是 1~5 转可生成常规蛊。舍利只升级战斗手牌。
+// Only the miscellaneous Gu keep the workshop grouping. Human Gu are not a
+// subset of this class: a separate type keeps the pool and recipe filters honest.
 public abstract class WormPathCard : ExtensionGuCardBase
 {
     protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> AdditionalHoverTips =>
-        CanonTips.Group(base.AdditionalHoverTips, Tags.Contains(ExpansionDaoTags.RenDao) ? "HUMAN" : "GROUP");
+        CanonTips.Group(base.AdditionalHoverTips, "GROUP");
 
     protected WormPathCard(int cost, CardType type, CardRarity rarity, TargetType target)
         : base(cost, type, rarity, target) { }
-    public override IEnumerable<CardTag> Tags =>
-        this is QingTongSheLiGu or ChiTieSheLiGu or BaiYinSheLiGu or HuangJinSheLiGu or ZiJingSheLiGu
-            ? [GuZhenRenTags.GuChongDao, ExpansionDaoTags.RenDao]
-            : [GuZhenRenTags.GuChongDao];
-    protected int SpentWorms => PileType.Exhaust.GetPile(Owner).Cards.Count(card =>
-        GuZhenRenTagRules.HasEffectiveTag(card, GuZhenRenTags.GuChongDao));
-    protected async Task UpgradeOne(PlayerChoiceContext context)
-    {
-        if (await CardSelectCmd.FromHandForUpgrade(context, Owner, this) is { } card) CardCmd.Upgrade(card);
-    }
+    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao];
+    protected int SpentWorms => PileType.Exhaust.GetPile(Owner).Cards.Count(HumanCard.Material);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class QingTongSheLiGu : WormPathCard
+public sealed class QingTongSheLiGu : HumanCard
 {
     public QingTongSheLiGu() : base(0, CardType.Skill, CardRarity.Common, TargetType.Self) { }
     public override int Rank => 1;
     public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(5m, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7m, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
@@ -381,7 +374,7 @@ public sealed class QingTongSheLiGu : WormPathCard
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class BaiYinSheLiGu : WormPathCard
+public sealed class BaiYinSheLiGu : HumanCard
 {
     public BaiYinSheLiGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => 3;
@@ -396,7 +389,7 @@ public sealed class BaiYinSheLiGu : WormPathCard
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class HuangJinSheLiGu : WormPathCard
+public sealed class HuangJinSheLiGu : HumanCard
 {
     public HuangJinSheLiGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self) { }
     public override int Rank => 4;
@@ -411,16 +404,15 @@ public sealed class HuangJinSheLiGu : WormPathCard
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class ZiJingSheLiGu : WormPathCard
+public sealed class ZiJingSheLiGu : HumanCard
 {
     public ZiJingSheLiGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
     public override int Rank => 5;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await CardPileCmd.Draw(context, 2m, Owner);
-        foreach (var card in PileType.Hand.GetPile(Owner).Cards.Where(c => c.IsUpgradable).ToList())
-            CardCmd.Upgrade(card);
+        await CardPileCmd.Draw(context, 3m, Owner);
+        UpgradeLeft(this, int.MaxValue);
     }
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }

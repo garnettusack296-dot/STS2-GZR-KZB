@@ -39,7 +39,7 @@ internal static class RefineVitalCheck
     {
         var context = new ThrowingPlayerChoiceContext();
         var moves = ModelDb.AllCards.OfType<Shazhao.ExtensionShaZhaoCardBase>().ToArray();
-        Check(moves.Length == 43 && moves.All(c => ShengLianPower.Kindling(c.ToMutable())) &&
+        Check(moves.Length == 46 && moves.All(c => ShengLianPower.Kindling(c.ToMutable())) &&
             ShengLianPower.Kindling(ModelDb.Card<YueMangGu>().ToMutable()) &&
             ModelDb.AllCards.OfType<BranchGu>().All(c => !ShengLianPower.Kindling(c.ToMutable())),
             "old moves, Moonlight upgrades or double kindling for a forged branch");

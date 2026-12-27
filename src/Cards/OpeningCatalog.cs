@@ -1,5 +1,8 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 
 namespace GZR_KZB.Cards;
@@ -663,7 +666,10 @@ public sealed class StartStraighten() : OpeningCard(OpeningFamily.Paths, Opening
 public sealed class StartHatch() : OpeningCard(OpeningFamily.Paths, OpeningRole.Attack, 6, 2)
 {
     public override int Rank => 0;
-    public override IEnumerable<CardTag> Tags => [CardTag.Strike, GuZhenRenTags.GuChongDao];
+    public override IEnumerable<CardTag> Tags => [CardTag.Strike, ExpansionDaoTags.RenDao];
+    public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) =>
+        cardSource == this && props.IsPoweredAttack() ? 3 * Powers.HumanWill.Count(this) : 0;
 }
 
 // 砺锋
@@ -671,7 +677,7 @@ public sealed class StartHatch() : OpeningCard(OpeningFamily.Paths, OpeningRole.
 public sealed class StartHone() : OpeningCard(OpeningFamily.Paths, OpeningRole.Attack, 7, 4)
 {
     public override int Rank => 0;
-    public override IEnumerable<CardTag> Tags => [CardTag.Strike, GuZhenRenTags.GuChongDao];
+    public override IEnumerable<CardTag> Tags => [CardTag.Strike, ExpansionDaoTags.RenDao];
 }
 
 // 结茧
@@ -679,7 +685,10 @@ public sealed class StartHone() : OpeningCard(OpeningFamily.Paths, OpeningRole.A
 public sealed class StartCocoon() : OpeningCard(OpeningFamily.Paths, OpeningRole.Defense, 6, 2)
 {
     public override int Rank => 0;
-    public override IEnumerable<CardTag> Tags => [CardTag.Defend, GuZhenRenTags.GuChongDao];
+    public override IEnumerable<CardTag> Tags => [CardTag.Defend, ExpansionDaoTags.RenDao];
+    public override decimal ModifyBlockAdditive(Creature target, decimal block, ValueProp props,
+        CardModel? cardSource, CardPlay? cardPlay) =>
+        cardSource == this && props.IsPoweredCardOrMonsterMoveBlock() ? 2 * Powers.HumanWill.Count(this) : 0;
 }
 
 // 青铜舍利蛊·初修
@@ -687,5 +696,5 @@ public sealed class StartCocoon() : OpeningCard(OpeningFamily.Paths, OpeningRole
 public sealed class StartRelic() : OpeningCard(OpeningFamily.Paths, OpeningRole.Support, 3, 2)
 {
     public override int Rank => 1;
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao];
+    public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.RenDao];
 }

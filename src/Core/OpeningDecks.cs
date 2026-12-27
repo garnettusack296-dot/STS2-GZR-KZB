@@ -118,7 +118,7 @@ internal static class OpeningDecks
             C<StartSquare>(), C<StartSquare>(), C<StartFlurry>(), C<StartFlurry>(),
             C<StartCircle>(), C<StartCircle>(), C<StartIronSkin>(), C<StartIronSkin>(), C<StartStraighten>()
         ],
-        XiWangGu => // 蛊虫组 · 希望蛊
+        XiWangGu => // 人道 · 希望蛊
         [
             C<StartHatch>(), C<StartHatch>(), C<StartHone>(), C<StartHone>(),
             C<StartCocoon>(), C<StartCocoon>(), C<StartStoneSkin>(), C<StartStoneSkin>(), C<StartRelic>()

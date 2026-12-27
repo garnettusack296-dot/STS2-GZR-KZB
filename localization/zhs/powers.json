@@ -1,5 +1,11 @@
 {
   "GZR_KZB_POWER_EARTH_GUARD_POWER.title": "据守",
+  "GZR_KZB_POWER_PASS_TORCH_POWER.title": "薪火",
+  "GZR_KZB_POWER_PASS_TORCH_POWER.description": "每回合首次手打升级牌后，升级手中最左侧一张可升级牌，无牌可升则抽1张。本命不参与，复制和重放不触发。",
+  "GZR_KZB_POWER_PASS_TORCH_POWER.smartDescription": "每回合首次手打升级牌后，升级手中最左侧一张可升级牌，无牌可升则抽1张。本命不参与。仅限本战，不叠加。",
+  "GZR_KZB_POWER_HEROES_POWER.title": "人中豪杰",
+  "GZR_KZB_POWER_HEROES_POWER.description": "打出升级牌时，手中每张其他升级牌使其每段伤害和格挡增加2点。不限流派，不含本命及固定值。",
+  "GZR_KZB_POWER_HEROES_POWER.smartDescription": "升级牌每点人意多打2、多挡2。人意按出牌时手中其他已升级的攻击、技能和能力牌计数。本命和固定值除外。",
   "GZR_KZB_POWER_REFRACTION_POWER.title": "折射",
   "GZR_KZB_POWER_REFRACTION_POWER.description": "接下来[blue]{Amount}[/blue]张单体攻击牌将总伤害的50%折向生命最低的另一名敌人。出手时仅一个目标则改为获得25%的固定格挡。",
   "GZR_KZB_POWER_REFRACTION_POWER.smartDescription": "还可折射[blue]{Amount}[/blue]次。单体攻击总伤害的50%折向生命最低的另一名敌人。出手时仅一个目标则改为获得25%的固定格挡。含被挡伤害，不计溢出。",

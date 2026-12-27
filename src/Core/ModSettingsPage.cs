@@ -10,7 +10,15 @@ namespace GZR_KZB.Core;
 
 public sealed class GzrKzbSettings
 {
-    public string ResonancePath { get; set; } = "auto";
+    private string _resonancePath = "auto";
+
+    // Migrate the old choice on load, without writing a settings file just to read it.
+    public string ResonancePath
+    {
+        get => _resonancePath;
+        set => _resonancePath = value == "gu" ? "human" : value;
+    }
+
     public bool FilterHeirlooms { get; set; } = true;
     public bool EnableMainDaoCardResonance { get; set; } = true;
     public bool EnableMainDaoRecipePriority { get; set; } = true;
@@ -35,7 +43,7 @@ public static class ModSettingsPage
         ("wind", "风道", "Wind", () => GuZhenRenTags.FengDao),
         ("theft", "偷道", "Theft", () => GuZhenRenTags.TouDao),
         ("food", "食道", "Food", () => GuZhenRenTags.ShiDao),
-        ("gu", "蛊虫组", "Gu Worm Group", () => GuZhenRenTags.GuChongDao),
+        ("human", "人道", "Human Path", () => ExpansionDaoTags.RenDao),
         ("luck", "运道", "Luck", () => GuZhenRenTags.YunDao),
         ("rule", "律道", "Rule", () => GuZhenRenTags.LuDao),
         ("metal", "金道", "Metal", () => GuZhenRenTags.JinDao),
@@ -78,7 +86,9 @@ public static class ModSettingsPage
 
     internal static CardTag? PreferredTag() => ResolvePath(SelectedPath());
 
-    internal static CardTag? ResolvePath(string id) => Paths.FirstOrDefault(p => p.Id == id).Tag?.Invoke();
+    // The refinement atlas still distinguishes miscellaneous Gu from Human materials.
+    internal static CardTag? ResolvePath(string id) => id == "gu" ? GuZhenRenTags.GuChongDao
+        : Paths.FirstOrDefault(p => p.Id == id).Tag?.Invoke();
 
     private static readonly ModSettingsCallbackValueBinding<string> PathBinding = new(
         Entry.ModId, DataKey, SaveScope.Global, SelectedPath,

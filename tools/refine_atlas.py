@@ -25,7 +25,7 @@ PARENTS = {'GuZhenRen': '原版', 'MyGuZhenRen': 'Kai 版'}
 # ModSettingsPage.Paths. The trace gives the *source* tags, not the product's.
 PATHS = {
     'light': '光道', 'refine': '炼道', 'kill': '杀道', 'wind': '风道', 'theft': '偷道',
-    'food': '食道', 'gu': '蛊虫组', 'luck': '运道', 'rule': '律道', 'metal': '金道',
+    'food': '食道', 'human': '人道', 'gu': '杂项蛊', 'luck': '运道', 'rule': '律道', 'metal': '金道',
     'wood': '木道', 'earth': '土道', 'bone': '骨道', 'time': '宙道', 'change': '变化道',
     'wisdom': '智道', 'strength': '力道', 'blood': '血道', 'fire': '炎道', 'sword': '剑道',
     'soul': '魂道', 'enslavement': '奴道',

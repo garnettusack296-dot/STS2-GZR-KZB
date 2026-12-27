@@ -44,6 +44,9 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
         get
         {
             if (this is RefiningCard or BranchGu) yield return CanonTips.Tip("HEAT");
+            if (this is HumanCard or StartHatch or StartHone or StartCocoon or StartRelic or CaiJianGu)
+                yield return CanonTips.Human(this);
+            if (this is ShuShengGu) yield return CanonTips.Tip("SCHOLAR");
             if (this is StartPrism or FenGuang or HongDun or BaoYueGuangWangGu) yield return CanonTips.Tip("REFRACT");
             if (this is StartBeam or HuiGuang) yield return HoverTipFactory.FromPower<ShanYaoPower>();
             if (WoodGrowth.Natural(this) || this is MuBenGu or DiZangHuaGu or CaoMuJieBingGu or MuMeiGu)
@@ -74,7 +77,7 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
             if (this is CaoRenGu or JiaoLeiTuDouGu or DouShuaiHua or CaoMuJieBingGu or QingTengGu)
                 yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
             if (this is LianYunGu or DuanYunGu) yield return HoverTipFactory.FromPower<Powers.LinkedLuckPower>();
-            if (this is FengDun or FenGuang or HuiGuang or HongDun or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi ||
+            if (this is FengDun or FenGuang or HuiGuang or HongDun or QingShang or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi ||
                 this is RefiningCard && Rank == 0)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.

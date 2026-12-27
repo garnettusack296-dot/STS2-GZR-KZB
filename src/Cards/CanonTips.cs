@@ -13,6 +13,14 @@ internal static class CanonTips
     private static LocString Text(string key) => new("card_keywords", "GZR_KZB_CANON_" + key);
     internal static IHoverTip Tip(string key) => new HoverTip(Text(key + ".title"), Text(key + ".description"));
 
+    internal static IHoverTip Human(CardModel card)
+    {
+        if (!card.IsMutable || card.CombatState == null) return Tip("HUMAN");
+        var live = Text("HUMAN.live");
+        live.Add("Will", HumanWill.Count(card));
+        return new HoverTip(Text("HUMAN.title"), live);
+    }
+
     internal static string Meter(Creature body)
     {
         var capacity = SoulPower.Capacity(body);
@@ -104,7 +112,12 @@ internal static class CanonTips
         };
         yield return new HoverTip(title, Text(detail + ".description"));
         var oldTitle = new LocString("card_keywords", $"{ParentMod.Keyword}PIN_JIE_{rank}.title").GetFormattedText();
-        foreach (var tip in card is XiWangGu ? Group(tips, "HUMAN") : tips)
+        if (card is XiWangGu)
+        {
+            yield return Human(card);
+            yield return HoverTipFactory.FromPower<PassTorchPower>();
+        }
+        foreach (var tip in tips)
             if (tip is not HoverTip h || h.Title != oldTitle) yield return tip;
     }
 }

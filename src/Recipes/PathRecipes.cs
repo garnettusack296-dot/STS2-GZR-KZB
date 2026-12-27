@@ -21,7 +21,8 @@ public abstract class PathRecipe<TMove, TFirst, TSecond> : ExtensionRecipeRelicB
         new(Key + "_AUX", static c => c is GuZhenRenCardTemplate { IsUpgraded: true }
             and not AbstractBenMingGuCard and not AbstractShaZhaoCard and not AbstractGuWuCard
             && c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare
-            && c.Tags.Contains(ModelDb.Card<TMove>().Tags.First()))
+            && (c.Tags.Contains(ModelDb.Card<TMove>().Tags.First()) ||
+                typeof(TMove) == typeof(TianGuangLunZhuan) && c.Tags.Contains(GuZhenRenTags.GuChongDao)))
     ];
     public sealed override IReadOnlyList<ExtensionRecipeIngredient> Ingredients => Materials;
 }
@@ -41,6 +42,12 @@ public sealed class RecipeImmortalGhostHand : PathRecipe<ImmortalGhostHand, DaDa
 public sealed class RecipeTunShiTianDi : PathRecipe<TunShiTianDi, ChiKu, ChiKui> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class RecipeTianGuangLunZhuan : PathRecipe<TianGuangLunZhuan, QingTongSheLiGu, BaiYinSheLiGu> { }
+[RegisterRelic(typeof(GuZhenRenRelicPool))]
+public sealed class RecipeZhongWangSuoGui : PathRecipe<ZhongWangSuoGui, ChiTieSheLiGu, HuangJinSheLiGu> { }
+[RegisterRelic(typeof(GuZhenRenRelicPool))]
+public sealed class RecipeRenZhongHaoJie : PathRecipe<RenZhongHaoJie, DaXiaGu, ShuShengGu> { }
+[RegisterRelic(typeof(GuZhenRenRelicPool))]
+public sealed class RecipeLiangBaiJuShang : PathRecipe<LiangBaiJuShang, QingShang, FuShangXianGu> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class RecipeJinDingNiuMao : PathRecipe<JinDingNiuMao, JinZhenGu, JinGangGu> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]

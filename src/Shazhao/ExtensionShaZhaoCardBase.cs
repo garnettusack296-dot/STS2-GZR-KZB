@@ -30,6 +30,7 @@ public abstract class ExtensionShaZhaoCardBase : AbstractShaZhaoCard
         HuiXuanLongYa => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("BONE_SHELL")),
         _ when IsSoulTrial => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("TRIAL")).Append(Cards.CanonTips.Soul(this)),
         _ when Tags.Contains(Cards.ExpansionDaoTags.HunDao) => base.AdditionalHoverTips.Append(Cards.CanonTips.Soul(this)),
+        _ when Tags.Contains(Cards.ExpansionDaoTags.RenDao) => base.AdditionalHoverTips.Append(Cards.CanonTips.Human(this)),
         _ when Tags.FirstOrDefault() == Cards.ExpansionDaoTags.LianDao => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("HEAT")),
         _ => base.AdditionalHoverTips
     };

@@ -75,8 +75,11 @@ internal static class PromotionSystem
         if (card is not GuZhenRenCardTemplate { Rank: >= 0 and <= 5 } || card is BranchGu or WanJiao ||
             card is not RefinedGu && !MainDaoResonanceSystem.IsStandardDroppableCard(card)) yield break;
         foreach (var next in Ordinary.Value[card.Id]) yield return next;
+        // The Human branch still accepts the old Gu materials. This does not
+        // give those cards Human tags, resonance or any other Human branch.
         foreach (var branch in Branches.Value)
-            if (ModSettingsPage.ResolvePath(branch.SourcePath) is { } tag && card.Tags.Contains(tag))
+            if ((ModSettingsPage.ResolvePath(branch.SourcePath) is { } tag && card.Tags.Contains(tag)) ||
+                (branch is CaiJianGu && card.Tags.Contains(GuZhenRenTags.GuChongDao)))
                 yield return branch;
     }
 

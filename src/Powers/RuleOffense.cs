@@ -133,6 +133,8 @@ public sealed class RuleFloorPower : ModPowerTemplate
             if (power == this) break;
             if (power is StrengthPower) amount -= power.Amount;
             if (power is RuleChainPower chain) amount -= chain.BonusFor(cardSource!);
+            if (power is HeroesPower heroes)
+                amount -= heroes.ModifyDamageAdditive(target, amount, props, dealer, cardSource, cardPlay);
         }
         return Math.Max(0m, Amount - amount);
     }

@@ -8,11 +8,11 @@ using STS2RitsuLib.Interop.AutoRegistration;
 namespace GZR_KZB.Cards;
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class ChiTieSheLiGu() : WormPathCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
+public sealed class ChiTieSheLiGu() : HumanCard(0, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     public override int Rank => 2;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<VigorPower>(5)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<VigorPower>(8)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await UpgradeOne(context);

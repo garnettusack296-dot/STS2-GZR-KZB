@@ -137,8 +137,12 @@ internal static class OpeningPlayCheck
         Check(state.Hand.Cards.Single() is StartCircle && me.Block==8,"pair from discard and recover");
         await Reset();
         var hone = await Put(ModelDb.Card<StartHone>());
-        await Play<StartRelic>(); await Play<StartCocoon>(); await Use(hone); await Play<StartHatch>();
-        Check(Damage()==19 && me.Block==11 && hone.IsUpgraded,"exhaust upgrade line");
+        await Play<StartRelic>(); await Play<StartCocoon>(); await Play<StartHatch>(); await Use(hone);
+        Check(Damage()==20 && me.Block==11 && hone.IsUpgraded,"hold the upgraded attack for Will");
+        await Reset();
+        hone = await Put(ModelDb.Card<StartHone>());
+        await Play<StartRelic>(); await Use(hone); await Play<StartCocoon>(); await Play<StartHatch>();
+        Check(Damage()==17 && me.Block==9 && hone.IsUpgraded,"playing the upgraded card first must spend its hand slot");
         await Reset();
         await Play<StartBrew>(); await Play<StartCarve>();
         Check(Damage()==9 && me.Block==2,"Carve must read Vigor before attacking and grant Block once");

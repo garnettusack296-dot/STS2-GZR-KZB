@@ -121,7 +121,7 @@ internal static class OpeningDeckCheck
                 var info = JsonSerializationUtility.GetTypeInfo<SerializablePlayer>();
                 p.SyncWithSerializedPlayer(JsonSerializer.Deserialize(JsonSerializer.Serialize(p.ToSerializable(), info), info)!);
                 Check(Fingerprint(p.Deck.Cards) == expected && p.Deck.Cards.All(c => c.Owner == p), "save round trip " + id);
-                if (vital is HunGu or ShengLianGu or ShaGu)
+                if (vital is HunGu or ShengLianGu or ShaGu or XiWangGu)
                 {
                     var snapshot = SaveManager.FromJson<SerializableRun>(SaveManager.ToJson(manager.ToSave(null))).SaveData!;
                     manager.CleanUp();

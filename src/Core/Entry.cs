@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.29.0";
+    public const string Version = "0.30.0";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -94,6 +94,9 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeImmortalGhostHand>();
         ExtensionRecipeRegistry.Register<RecipeTunShiTianDi>();
         ExtensionRecipeRegistry.Register<RecipeTianGuangLunZhuan>();
+        ExtensionRecipeRegistry.Register<RecipeZhongWangSuoGui>();
+        ExtensionRecipeRegistry.Register<RecipeRenZhongHaoJie>();
+        ExtensionRecipeRegistry.Register<RecipeLiangBaiJuShang>();
         ExtensionRecipeRegistry.Register<RecipeJinDingNiuMao>();
         ExtensionRecipeRegistry.Register<RecipeXueYunJinDao>();
         ExtensionRecipeRegistry.Register<RecipeDaErHuaXiao>();

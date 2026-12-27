@@ -126,8 +126,9 @@ internal static class CombatSmokeCheck
         Parent.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
         var row = original.GetParent();
         GD.Print($"[CombatCheck] mixed: {row.GetChildCount()} recipes in {row.Name}, normal={normal.GetParent().Name}");
-        // One workshop recipe alongside all 43 extension recipes, in inventory order.
-        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 44 ||
+        // The independent registration check verifies the total. This fixture
+        // has one ordinary relic, then a mix of workshop and extension recipes.
+        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != holders.Count - 1 ||
             !row.GetChildren().SequenceEqual(holders.Skip(1)))
             throw new InvalidOperationException("Incorrect recipe row");
         Parent.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
@@ -510,6 +511,10 @@ internal static class CombatSmokeCheck
                     text.Contains("GZR_KZB_") || card.Portrait.GetWidth() <= 0) throw new InvalidOperationException($"{model.Id}: {text}");
                 bool Tip(string key) => card.HoverTips.OfType<MegaCrit.Sts2.Core.HoverTips.HoverTip>().Any(t =>
                     t.Id.Contains($"GZR_KZB_CANON_{key}.title") && !t.Description.Contains('{'));
+                if (path == ExpansionDaoTags.RenDao && (!Tip("HUMAN") ||
+                    text.Split('\n')[0].Split('。').Count(word => word == "人道") != 1 ||
+                    card is ShuShengGu && !Tip("SCHOLAR")))
+                    throw new InvalidOperationException($"Human header or tooltip: {model.Id} {text}");
                 if (card is StartPrism or FenGuang or HongDun or BaoYueGuangWangGu && !Tip("REFRACT"))
                     throw new InvalidOperationException($"Refraction tip: {model.Id}");
                 if (card is PinChang or JinXiuShiHeGu && !Tip("TASTE"))
@@ -572,6 +577,21 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter is "human" or "humanroute")
+        {
+            if (filter == "human")
+            {
+                CheckPathPanels(ExpansionDaoTags.RenDao, 9, ModelDb.Power<HeroesPower>(), "Human");
+                await HumanCheck.Run(player, combat, run);
+            }
+            else
+            {
+                await HumanRouteCheck.Run(player, combat, run);
+                await RefiningWaiverCheck.Run(player, run, "human");
+            }
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter is "light" or "lightmoves")
         {
             if (filter == "light")
@@ -766,7 +786,7 @@ internal static class CombatSmokeCheck
         var cards = ModelDb.AllCards.OfType<ExtensionShaZhaoCardBase>()
             .Where(c => c.Type == CardType.Attack && (filter == "all" || c.GetType().Name == filter))
             .OrderByDescending(c => c is ChunJian).ToList();
-        if (cards.Count != (filter == "all" ? 16 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
+        if (cards.Count != (filter == "all" ? 17 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
         var blocked = false;
         var context = new ThrowingPlayerChoiceContext();
         if (filter == "all")

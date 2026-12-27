@@ -56,9 +56,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 353, vitalCount = 13;
+        const int count = 360, vitalCount = 13;
 #else
-        const int count = 357, vitalCount = 14;
+        const int count = 364, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -143,9 +143,16 @@ internal static class LineageSmokeCheck
         foreach (var p in ModelDb.AllPowers.Where(p => p is SoulBuff or CourtWardPower or FateClockPower or RefinementBuff ||
                      p.GetType().Name == "WolfPackPower" && p.GetType().Assembly == typeof(Entry).Assembly))
             Require(p.Icon != null && p.Icon.GetWidth() == 88, "Soul, Wolf or Court icon " + p.Id);
-        var human = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.RenDao)).ToArray();
+        var human = expansion.Where(c => c.Tags.Contains(ExpansionDaoTags.RenDao)).ToArray();
         var refinement = cards.Where(c => c.Tags.Contains(ExpansionDaoTags.LianDao)).ToArray();
-        Require(human.Length == 6 && human.All(c => c is XiWangGu or QingTongSheLiGu or ChiTieSheLiGu or BaiYinSheLiGu or HuangJinSheLiGu or ZiJingSheLiGu), "human tags");
+        Require(human.Length == 19 && human.Count(MainDaoResonanceSystem.IsStandardDroppableCard) == 9 &&
+            human.OfType<OpeningCard>().Count() == 4 && human.OfType<ExtensionShaZhaoCardBase>().Count() == 4 &&
+            human.OfType<BranchGu>().Single() is CaiJianGu && human.OfType<PathVitalGu>().Single() is XiWangGu &&
+            human.All(c => !c.Tags.Contains(GuZhenRenTags.GuChongDao)) && expansion.OfType<WormPathCard>().Count() == 5,
+            "Human and miscellaneous Gu split");
+        Require(heirlooms.Single(r => r is LianGuDing).PathTag == ExpansionDaoTags.RenDao &&
+            ModelDb.Power<PassTorchPower>().Icon.GetWidth() == 88 && ModelDb.Power<HeroesPower>().Icon.GetWidth() == 88,
+            "Human powers or heirloom");
         Require(ModSettingsPage.ResolvePath("refine") == ExpansionDaoTags.LianDao &&
             refinement.Count(c => c is ShengLianGu) == 1 && refinement.Count(c => c is RefinementToken) == 2 &&
             refinement.Count(c => c is ExtensionShaZhaoCardBase) == 7 && refinement.Count(c => c is BranchGu) == 21 &&
@@ -165,20 +172,21 @@ internal static class LineageSmokeCheck
                     card.ToMutable().HoverTips.OfType<HoverTip>().Any(t => t.Id.Contains("GZR_KZB_CANON_HEAT.title")),
                     "missing Heat tag or tip " + card.Id);
         }
-        foreach (var card in human.Append(refinement.Single(c => c is TianGuangLunZhuan)))
+        foreach (var card in human)
         {
             var effective = GuZhenRenTagRules.GetEffectiveDaoTags(card).ToArray();
-            Require(effective.SequenceEqual(card.Tags) && effective.Length == 2 && effective[0] == GuZhenRenTags.GuChongDao, "effective tags " + card.Id);
-            var key = card is TianGuangLunZhuan ? "REFINEMENT" : "HUMAN";
-            var tips = (IEnumerable<IHoverTip>)card.GetType().GetProperty("AdditionalHoverTips", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(card)!;
-            Require(tips.OfType<HoverTip>().Count(t => t.Id.Contains("GZR_KZB_CANON_" + key + ".title")) == 1, "missing path tip " + card.Id);
+            Require(effective.SequenceEqual(card is CaiJianGu or TianGuangLunZhuan
+                ? new[] { ExpansionDaoTags.RenDao, ExpansionDaoTags.LianDao } : [ExpansionDaoTags.RenDao]), "effective tags " + card.Id);
+            var tips = card.ToMutable().HoverTips.OfType<HoverTip>().ToList();
+            Require(tips.Count(t => t.Id.Contains("GZR_KZB_CANON_HUMAN.title")) == 1 &&
+                (card is not TianGuangLunZhuan || tips.Any(t => t.Id.Contains("GZR_KZB_CANON_REFINEMENT.title"))), "missing path tip " + card.Id);
         }
         foreach (var stem in "BIAN_HUA FENG GUANG GU GU_CHONG JIAN JIN LI LU MU SHA SHI TU TOU XUE YAN ZHI YUN ZHOU".Split(' '))
         {
             var text = new LocString("card_keywords", $"{ParentMod.Keyword}{stem}_DAO.description").GetFormattedText();
             Require(!string.IsNullOrWhiteSpace(text) && !text.EndsWith("流派。") && !text.EndsWith(" Path."), stem + ": " + text);
         }
-        Entry.Logger.Info("[Lineage] 6 Human Path cards and 7 Refinement Path moves passed.");
+        Entry.Logger.Info("[Lineage] 19 Human Path cards and 7 Refinement Path moves passed.");
         Require(tags.Distinct().Count() == (enslavement == null ? 21 : 22), "missing draft path");
         foreach (var tag in tags)
         {
@@ -193,7 +201,7 @@ internal static class LineageSmokeCheck
         var registered = (IReadOnlyList<RelicModel>)ParentMod.FindType("Systems.ShaZhaoRecipeDropSystem")!
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();
-        Require(recipes.Length == 43 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 43, "drop bridge count " + recipes.Length);
+        Require(recipes.Length == 46 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 46, "drop bridge count " + recipes.Length);
         foreach (var recipe in recipes)
         {
             Require(cards.Contains(recipe.RewardCard) && recipe.Ingredients.Count > 0 &&
@@ -201,7 +209,7 @@ internal static class LineageSmokeCheck
         }
         var added = recipes.Where(r => r.GetType().BaseType?.IsGenericType == true &&
             r.GetType().BaseType!.GetGenericTypeDefinition() == typeof(PathRecipe<,,>)).ToArray();
-        Require(added.Length == 27, "new recipe count");
+        Require(added.Length == 30, "new recipe count");
         foreach (var recipe in added)
         {
             var reward = recipe.RewardCard;
@@ -224,7 +232,7 @@ internal static class LineageSmokeCheck
                 !ingredients[1].Matches(Upgrade(reward)) && !vitals.Any(v => ingredients[1].Matches(Upgrade(v))),
                 "recipe constraints " + recipe.Id.Entry);
         }
-        Entry.Logger.Info("[Lineage] 27 recipes and moves passed; 43 extension recipes in workshop pool.");
+        Entry.Logger.Info("[Lineage] 30 recipes and moves passed; 46 extension recipes in workshop pool.");
         var foundation = ModelDb.Relic<ShiDaoDiYun>();
         Require(foundation.Rarity == MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Event && !foundation.IsAllowedInShops,
             "Food Path Foundation must not be a normal drop");
@@ -267,7 +275,7 @@ internal static class LineageSmokeCheck
             Require(missing.Length == 0, "Unregistered power targets: " + string.Join(",", missing));
             Entry.Logger.Info($"[Lineage] {powers.Split(',').Length} concrete power targets passed.");
         }
-        Entry.Logger.Info("[Lineage] 44 relics, linked luck and renewal passed.");
+        Entry.Logger.Info("[Lineage] 47 relics, linked luck and renewal passed.");
         foreach (var tag in tags)
         {
             var eligible = MainDaoResonanceSystem.WithHeirlooms(_ => true, [tag]);

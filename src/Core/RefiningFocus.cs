@@ -30,7 +30,7 @@ internal sealed class RefiningFocus
         foreach (var recipe in ExtensionRecipeCraftSystem.GetAvailableRecipes(player))
         {
             // Printed first tag = recipe family. Revolving Heavenly Light resonates
-            // via its second tag, but its ingredients remain in the Gu Worm group.
+            // via its second tag, but its ingredients belong to the Human Path.
             if (recipe.RewardCard.Tags.FirstOrDefault() != ExpansionDaoTags.LianDao) continue;
             // PathRecipe accepts either unupgraded core. Only the separate auxiliary
             // must be upgraded. A ready wildcard combination needs no more help.

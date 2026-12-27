@@ -74,6 +74,10 @@ def check(root):
     assert '魂蛊' in run('find', '魂道') and '魂道/奴道' in run('find', '狼魂蛊')
     assert '常规牌16' in run('find', '魂道') and '衍生9' in run('find', '魂道')
     assert '衍生 魂道' in run('find', '阎帝·号令')
+    human = run('find', '人道')
+    assert '常规牌9' in human and '合炼杀招4' in human and '开局基础牌4' in human, human
+    assert '常规牌 人道' in run('find', '赤铁舍利蛊') and '常规牌 杂项蛊' in run('find', '白玉蛊')
+    assert '常规牌5' in run('find', '蛊虫组') and '升炼专属 人道/炼道' in run('find', '彩茧蛊')
     bone = run('find', '骨道')
     assert '常规牌5' in bone and '衍生1' in bone and '衍生 骨道' in run('find', '碎骨反击'), bone
     assert '衍生 偷道' in run('find', '窃招·还击')

@@ -56,7 +56,12 @@ internal sealed class Catalog
     public List<NoteAt> Tips { get; } = [];
     public List<string> Errors { get; } = [];
     public List<string> Gaps { get; } = [];
-    public Dictionary<string, string> Paths { get; } = new() { ["LianDao"] = "炼道", ["RenDao"] = "人道" };
+    // Miscellaneous Gu no longer have a settings row, but old materials must
+    // remain discoverable independently of the Human Path.
+    public Dictionary<string, string> Paths { get; } = new()
+    {
+        ["LianDao"] = "炼道", ["RenDao"] = "人道", ["GuChongDao"] = "杂项蛊", ["蛊虫组"] = "杂项蛊"
+    };
 
     public Catalog(Index index)
     {

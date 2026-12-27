@@ -38,7 +38,8 @@ internal static class RefiningWaiver
         if (__1.Card is not GuZhenRenCardTemplate card ||
             card is not (RefiningCard or ShengLianGu or DiLiGu or ShaKengGu or ShiQiaoGu or StartPit or GuZhuGu or StartBamboo or TongPiGu or
                 StartFortune or HongYunGu or DiZangHuaGu or DouShuaiHua or TianYuanBaoHuangLian or
-                QiXiangJiuChong or StartBrew or JiuChong or ChaGu or GuangYuanGu) ||
+                QiXiangJiuChong or StartBrew or JiuChong or ChaGu or GuangYuanGu or
+                XiWangGu or StartRelic or QingTongSheLiGu or ChiTieSheLiGu) ||
             __1.IsAutoPlay || !__1.IsFirstInSeries || __1.PlayCount != 1 || card.IsClone || card.IsDupe ||
             __instance.Rank is < 2 or > 5 || card.Rank < 1 || card.Rank >= __instance.Rank ||
             card.Owner != __1.Player || __instance.Owner != __1.Player || __1.Resources.EnergySpent != 0 ||

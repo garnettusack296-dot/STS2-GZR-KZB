@@ -24,10 +24,10 @@ internal static class PromotionRoutes
         yield return (ModelDb.Card<JiuChong>(), ModelDb.Card<SiWeiJiuChong>());
         yield return (ModelDb.Card<SiWeiJiuChong>(), ModelDb.Card<JiuYanJiuChong>());
         yield return (ModelDb.Card<JiuNangHuaGu>(), ModelDb.Card<SiWeiJiuChong>());
-        // 唯一跨组例外：卷一105，酒虫另可升炼白虫茧（食道 → 蛊虫组）。
+        // 唯一跨组例外：卷一105，酒虫另可升炼白虫茧（食道 → 杂项蛊）。
         yield return (ModelDb.Card<JiuChong>(), ModelDb.Card<BaiChongJian>());
 
-        // 蛊虫组：五色舍利按适用修为排列，不声称原著存在逐色互炼的秘方。
+        // 人道：五色舍利按适用修为排列，不声称原著存在逐色互炼的秘方。
         yield return (ModelDb.Card<QingTongSheLiGu>(), ModelDb.Card<ChiTieSheLiGu>());
         yield return (ModelDb.Card<ChiTieSheLiGu>(), ModelDb.Card<BaiYinSheLiGu>());
         yield return (ModelDb.Card<BaiYinSheLiGu>(), ModelDb.Card<HuangJinSheLiGu>());

@@ -165,15 +165,13 @@ public abstract partial class OpeningCard
                 break;
 
             case StartHatch:
-                var spent = PileType.Exhaust.GetPile(Owner).Cards.Any(c =>
-                    GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.GuChongDao));
-                await Strike(ctx, play, spent ? 2 : 0);
+                await Strike(ctx, play);
                 break;
             case StartHone:
                 await Strike(ctx, play);
                 break;
             case StartCocoon:
-                await Guard(play, hand.Any(c => c != this && c.IsUpgraded) ? 2 : 0);
+                await Guard(play);
                 break;
             case StartRelic:
                 await Guard(play);

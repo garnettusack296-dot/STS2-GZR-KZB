@@ -222,7 +222,9 @@ internal static class BalanceSmokeCheck
         var rule = await Turn("Rule", false, C<GongPingGu>(), C<GuiGu>(), C<JuGu>());
         Require(rule is { Damage: 12, Block: 21, Draw: 2 }, "Paired rules");
         var refine = await Turn("Refinement", false, C<XiWangGu>(), C<BaiYuGu>(), C<JinCanGu>(), C<FengGu>());
-        Require(refine is { Damage: 33, Block: 18, Draw: 1 }, "Worm exhaust and upgrade");
+        Require(refine is { Damage: 36, Block: 18, Draw: 1 }, "Hope passes the torch and still fuels old Gu");
+        var human = await Turn("Human", false, C<XiWangGu>(), C<DaXiaGu>(), C<StartHatch>(), C<StartCocoon>());
+        Require(human is { Damage: 22, Block: 11, Draw: 1, EnergyLeft: 0 }, "Hope upgrades Hero, then Hatch");
         var change = await Turn("Transformation", false, C<JiaoJingGu>(), C<JiaoJiaoGu>(), C<JiaoZhuaGu>(), C<LingJiaGu>());
         Require(change is { Damage: 33, Block: 15, Draw: 3 }, "Transformation marks and refund");
         var start = await Turn("Time without delays", false, C<GuangYinGu>(), C<ShunXiToken>(), C<Gu.YueGuangGu>(), C<Gu.YueGuangGu>());

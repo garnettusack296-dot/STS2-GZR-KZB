@@ -317,7 +317,7 @@ public sealed class HongYunGu() : PathVitalGu(0, CardType.Power)
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class XiWangGu() : PathVitalGu(0)
 {
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao, ExpansionDaoTags.RenDao];
+    public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.RenDao];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars =>
         [new BlockVar(5m, ValueProp.Move), new CardsVar(1), new DynamicVar("Refine", 1m)];
@@ -327,9 +327,10 @@ public sealed class XiWangGu() : PathVitalGu(0)
         await Guard(play);
         await Draw(context);
         // No selection UI, no additional RNG. Upgrades affect combat copies only.
-        var picks = PileType.Hand.GetPile(Owner).Cards.Where(c => c.IsUpgradable)
-            .Take(DynamicVars["Refine"].IntValue).ToList();
-        foreach (var card in picks) CardCmd.Upgrade(card);
+        HumanCard.UpgradeLeft(this, DynamicVars["Refine"].IntValue);
+        var body = Owner.Creature;
+        if (body.IsAlive && !body.HasPower<PassTorchPower>())
+            await PowerCmd.Apply<PassTorchPower>(context, body, 1, body, this);
     }
 
     protected override void Grow(int rank)

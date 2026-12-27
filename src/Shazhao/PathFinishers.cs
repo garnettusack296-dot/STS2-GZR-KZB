@@ -82,18 +82,16 @@ public sealed class TunShiTianDi() : ExtensionShaZhaoCardBase(2, CardType.Attack
 public sealed class TianGuangLunZhuan() : ExtensionShaZhaoCardBase(1, CardType.Skill, TargetType.Self, true)
 {
     protected override IEnumerable<MegaCrit.Sts2.Core.HoverTips.IHoverTip> AdditionalHoverTips =>
-        GZR_KZB.Cards.CanonTips.Group(base.AdditionalHoverTips, "REFINEMENT");
+        base.AdditionalHoverTips.Append(CanonTips.Tip("REFINEMENT"));
 
     // The first tag remains the recipe affinity, not the move's lore path.
-    public override IEnumerable<CardTag> Tags => [GuZhenRenTags.GuChongDao, GZR_KZB.Cards.ExpansionDaoTags.LianDao];
+    public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.RenDao, ExpansionDaoTags.LianDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(3), new EnergyVar(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue, Owner);
-        var cards = PileType.Hand.GetPile(Owner).Cards.Where(c => c.IsUpgradable).Take(7).ToArray();
-        foreach (var card in cards) CardCmd.Upgrade(card);
-        if (cards.Length >= 3) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
+        if (HumanCard.UpgradeLeft(this, 7) >= 3) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
     }
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1);
 }

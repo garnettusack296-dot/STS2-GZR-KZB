@@ -230,7 +230,8 @@ public static class MainDaoResonanceSystem
             }
         }
 
-        if (preferred.Count > 0 && mainDaoTags.Contains(Cards.ExpansionDaoTags.HunDao))
+        if (preferred.Count > 0 && (mainDaoTags.Contains(Cards.ExpansionDaoTags.HunDao) ||
+            mainDaoTags.Contains(Cards.ExpansionDaoTags.RenDao)))
         {
             // Prefer a formula the player can actually use now, then one with
             // an available core. Never manufacture a new drop or spend an extra roll.
