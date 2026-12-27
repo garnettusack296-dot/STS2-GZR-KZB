@@ -9,6 +9,8 @@
   "GZR_KZB_CANON_EARTH_GUARD.title": "Earth Guard",
   "GZR_KZB_CANON_EARTH_GUARD.description": "For the rest of combat, gain 1 extra Energy at the start of each of your turns if you carried Block over from last turn. New Block doesn't count. Earth Guard doesn't stack.\nAccumulated Earth only raises the amount of Block you can keep. It grants no Block.",
   "GZR_KZB_CANON_WIND.title": "Wind Flow",
+  "GZR_KZB_CANON_REFRACT.title": "Refraction",
+  "GZR_KZB_CANON_REFRACT.description": "Your next single-target Attack deals 50% of its total damage to the lowest-HP other enemy. Against a lone target, gain 25% as fixed Block instead. Include blocked damage, not overkill. Round down after all hits. One stack per card; area attacks and replays spend none.",
   "GZR_KZB_CANON_WIND.description": "For the rest of combat, gain exactly 3 Block per card you discard. Playing cards and end-of-turn cleanup don't count.\nThe first time you shuffle on each of your turns, deal 6 damage to ALL enemies and gain 1 Energy. Does not stack.",
   "GZR_KZB_CANON_CYCLE.title": "Cycle",
   "GZR_KZB_CANON_ROOT.title": "Rooted",

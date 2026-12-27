@@ -120,7 +120,8 @@ internal static class OpeningPlayCheck
         Check(Damage()==25 && state.Energy==1 && Refine.Heat(me)==1,"Hammer, Blade and upgraded Moonlight preview");
         await Reset();
         await Play<Gu.XiaoGuangGu>(); await Play<StartPrism>(); await Play<StartBeam>();
-        Check(Damage()==12 && me.Block==6 && state.Hand.Cards.Count==1,"Shining guard/attack");
+        Check(Damage()==10 && me.Block==8 && state.Hand.IsEmpty && me.GetPowerAmount<ShanYaoPower>()==1 &&
+              !me.HasPower<RefractionPower>(),"old Shine spent, single-target Refraction and fresh Shine");
         await Reset();
         await Play<StartLining>(); await Play<StartIronSkin>(); await Play<StartRivet>();
         Check(Damage()==9 && me.Block==12,"layering");

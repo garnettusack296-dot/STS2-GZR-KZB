@@ -56,9 +56,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 346, vitalCount = 13;
+        const int count = 352, vitalCount = 13;
 #else
-        const int count = 350, vitalCount = 14;
+        const int count = 356, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -191,7 +191,7 @@ internal static class LineageSmokeCheck
         var registered = (IReadOnlyList<RelicModel>)ParentMod.FindType("Systems.ShaZhaoRecipeDropSystem")!
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();
-        Require(recipes.Length == 41 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 41, "drop bridge count " + recipes.Length);
+        Require(recipes.Length == 43 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 43, "drop bridge count " + recipes.Length);
         foreach (var recipe in recipes)
         {
             Require(cards.Contains(recipe.RewardCard) && recipe.Ingredients.Count > 0 &&
@@ -199,7 +199,7 @@ internal static class LineageSmokeCheck
         }
         var added = recipes.Where(r => r.GetType().BaseType?.IsGenericType == true &&
             r.GetType().BaseType!.GetGenericTypeDefinition() == typeof(PathRecipe<,,>)).ToArray();
-        Require(added.Length == 25, "new recipe count");
+        Require(added.Length == 27, "new recipe count");
         foreach (var recipe in added)
         {
             var reward = recipe.RewardCard;
@@ -222,7 +222,7 @@ internal static class LineageSmokeCheck
                 !ingredients[1].Matches(Upgrade(reward)) && !vitals.Any(v => ingredients[1].Matches(Upgrade(v))),
                 "recipe constraints " + recipe.Id.Entry);
         }
-        Entry.Logger.Info("[Lineage] 25 recipes and moves passed; 41 extension recipes in workshop pool.");
+        Entry.Logger.Info("[Lineage] 27 recipes and moves passed; 43 extension recipes in workshop pool.");
         var foundation = ModelDb.Relic<ShiDaoDiYun>();
         Require(foundation.Rarity == MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Event && !foundation.IsAllowedInShops,
             "Food Path Foundation must not be a normal drop");
@@ -265,7 +265,7 @@ internal static class LineageSmokeCheck
             Require(missing.Length == 0, "Unregistered power targets: " + string.Join(",", missing));
             Entry.Logger.Info($"[Lineage] {powers.Split(',').Length} concrete power targets passed.");
         }
-        Entry.Logger.Info("[Lineage] 42 relics, linked luck and renewal passed.");
+        Entry.Logger.Info("[Lineage] 44 relics, linked luck and renewal passed.");
         foreach (var tag in tags)
         {
             var eligible = MainDaoResonanceSystem.WithHeirlooms(_ => true, [tag]);

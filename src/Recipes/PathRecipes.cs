@@ -11,7 +11,7 @@ namespace GZR_KZB.Recipes;
 public abstract class PathRecipe<TMove, TFirst, TSecond> : ExtensionRecipeRelicBase
     where TMove : ExtensionShaZhaoCardBase
     where TFirst : ExtensionGuCardBase
-    where TSecond : ExtensionGuCardBase
+    where TSecond : GuZhenRenCardTemplate
 {
     public sealed override CardModel RewardCard => ModelDb.Card<TMove>();
     private static readonly string Key = "GZR_KZB_PATH_" + typeof(TMove).Name.ToUpperInvariant();
@@ -28,6 +28,11 @@ public abstract class PathRecipe<TMove, TFirst, TSecond> : ExtensionRecipeRelicB
 
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class RecipeQiShaHongGuang : PathRecipe<QiShaHongGuang, GuangHongGu, BaoYueGuangWangGu> { }
+[RegisterRelic(typeof(GuZhenRenRelicPool))]
+public sealed class RecipeBaiHongLueYing : PathRecipe<BaiHongLueYing, DaoGuangGu, GuangHongGu> { }
+// Both cores are natural Rare cards. The workshop's Light Gu is not the Vital Light Source Gu.
+[RegisterRelic(typeof(GuZhenRenRelicPool))]
+public sealed class RecipeWanXiangLiuGuang : PathRecipe<WanXiangLiuGuang, BaoYueGuangWangGu, Gu.GuangGu> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]
 public sealed class RecipeGangRouFengKui : PathRecipe<GangRouFengKui, LongJuanGu, XuanFengGu> { }
 [RegisterRelic(typeof(GuZhenRenRelicPool))]

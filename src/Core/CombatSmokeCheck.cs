@@ -126,7 +126,8 @@ internal static class CombatSmokeCheck
         Parent.Patches.KillerMoveRelicRowPatch.Postfix(inventory);
         var row = original.GetParent();
         GD.Print($"[CombatCheck] mixed: {row.GetChildCount()} recipes in {row.Name}, normal={normal.GetParent().Name}");
-        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 42 ||
+        // One workshop recipe alongside all 43 extension recipes, in inventory order.
+        if (row == inventory || normal.GetParent() != inventory || row.GetChildCount() != 44 ||
             !row.GetChildren().SequenceEqual(holders.Skip(1)))
             throw new InvalidOperationException("Incorrect recipe row");
         Parent.Patches.KillerMoveRelicRowPatch.Prefix(inventory);
@@ -509,6 +510,8 @@ internal static class CombatSmokeCheck
                     text.Contains("GZR_KZB_") || card.Portrait.GetWidth() <= 0) throw new InvalidOperationException($"{model.Id}: {text}");
                 bool Tip(string key) => card.HoverTips.OfType<MegaCrit.Sts2.Core.HoverTips.HoverTip>().Any(t =>
                     t.Id.Contains($"GZR_KZB_CANON_{key}.title") && !t.Description.Contains('{'));
+                if (card is StartPrism or FenGuang or HongDun or BaoYueGuangWangGu && !Tip("REFRACT"))
+                    throw new InvalidOperationException($"Refraction tip: {model.Id}");
                 if (card is PinChang or JinXiuShiHeGu && !Tip("TASTE"))
                     throw new InvalidOperationException($"Taste tip: {model.Id}");
                 if ((WoodGrowth.Natural(card) || card is MuBenGu or DiZangHuaGu or CaoMuJieBingGu or MuMeiGu) && !Tip("ROOT"))
@@ -569,6 +572,18 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] room");
         var combat = await EnterEncounter<MockMonsterEncounter>(run);
         var target = combat.Enemies.First();
+        if (filter is "light" or "lightmoves")
+        {
+            if (filter == "light")
+            {
+                CheckPathPanels(GuZhenRenTags.GuangDao, 7, ModelDb.Power<RefractionPower>(), "Light");
+                await LightCheck.Run(player, combat, run);
+                await RefiningWaiverCheck.Run(player, run, filter);
+            }
+            else await LightMovesCheck.Run(player, combat, run);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "taste")
         {
             CheckPathPanels(GuZhenRenTags.ShiDao, 11, ModelDb.Power<AftertastePower>(), "Food");

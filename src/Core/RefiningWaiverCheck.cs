@@ -47,6 +47,19 @@ internal static class RefiningWaiverCheck
                 await Play(combat.CreateCard<TongPiGu>(player), 0, 0, rank: 3);
                 await Play(state.Hand.Cards.OfType<ArmorBladeToken>().Single(), 0, 0, rank: 0);
             }
+            else if (path == "light")
+            {
+                await Play(combat.CreateCard<GuangYuanGu>(player), 0, 0);
+                await Play(combat.CreateCard<HongDun>(player), 0, 0, rank: 0);
+                // The rank-two aperture pays for Stone Skin before Rainbow Step.
+                await Play(combat.CreateCard<StartStoneSkin>(player), 1, 0);
+                if (!player.Creature.HasPower<Powers.RainbowStepPower>())
+                    throw new InvalidOperationException("Already-free skill consumed Rainbow Step");
+                await Play(combat.CreateCard<StartPrism>(player), 1, 0, rank: 0);
+                await Play(combat.CreateCard<StartPrism>(player), 1, 1, rank: 0);
+                GD.Print("[CombatCheck] Light: rank 2, Source + Step + Skin + two Prisms paid 0/0/0/0/1");
+                return;
+            }
             else if (path == "taste")
             {
                 await Play(combat.CreateCard<QiXiangJiuChong>(player), 0, 0);

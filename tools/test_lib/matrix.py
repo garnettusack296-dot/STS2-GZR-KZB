@@ -9,6 +9,7 @@ ALL_FILTERS: tuple[str, ...] = (
     'road', 'tempo', 'wolves', 'crown', 'seal',
     'soului', 'act4', 'future', 'voice', 'time', 'duke', 'party', 'slaves',
     *_REFINEMENT, 'opening', 'openplay', 'openroad', 'rule', 'theft', 'wind', 'earth', 'bone', 'metal', 'luck', 'roots', 'taste', 'foodoffers',
+    'light', 'lightmoves',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -16,6 +17,7 @@ _RECIPES = ('exhaust', 'realm', 'all')  # 分栏和营火、阎帝实炼、材�
 
 # 只列有现成断言或实战样例的组合，不代表覆盖整个流派。
 FEATURES: dict[str, tuple[str, ...]] = {
+    '光道': ('light', 'lightmoves', 'openplay', 'balance', 'refine', 'refinecamp', 'refinepaths', 'opening', 'exhaust', 'marks', 'all', 'openroad'),
     '魂道': ('soul', *_YAMA, 'soului'),
     '阎帝': _YAMA,
     '幽魂真传': ('realm', 'soul', 'soului'),

@@ -232,6 +232,7 @@ public sealed class BaoYueGuangWangGu : ExtensionGuCardBase
     {
         await PowerCmd.Apply<GuangDaoDaoHenPower>(choiceContext, Owner.Creature, DynamicVars["GuangDaoDaoHenPower"].BaseValue, Owner.Creature, this);
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).TargetingAllOpponents(CombatState!).Execute(choiceContext);
+        if (WindFlow.Live(this)) await PowerCmd.Apply<RefractionPower>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
     }
 
     protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(4m);

@@ -206,7 +206,9 @@ internal static class BalanceSmokeCheck
         Require(bone is { Block: 22, Draw: 2 }, "Bone defense");
         var light = await Turn("Light", false, C<GuangYuanGu>(), C<GuangHongGu>(), C<BaoYueGuangWangGu>(), C<Gu.YueGuangGu>());
         // Rainbow Light no longer spends Shine. Moon King hits for 28, Moonlight for 7.
-        Require(light is { Damage: 35, Block: 9, Draw: 4 }, "Light discount, mobility and Shine");
+        Require(light is { Damage: 35, Block: 10, Draw: 4 }, "Light discount, mobility, Shine and Refraction after Moon King");
+        var blades = await Turn("Light blades", false, C<StartBeam>(), C<StartPrism>(), C<DaoGuangGu>());
+        Require(blades is { Damage: 25, Block: 10, Draw: 1, EnergyLeft: 0 }, "Beam, Prism and twin blades");
         var bare = await Turn("Wood before planting", false, C<CaoMuJieBingGu>(), C<QingTengGu>());
         var wood = await Turn("Wood after planting", false, C<QingTengGu>(), C<CaoMuJieBingGu>());
         Require(bare.Damage == 26 && wood.Damage == 34, "Count the discarded Vine once, never a Vine still in hand");

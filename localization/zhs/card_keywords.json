@@ -9,6 +9,8 @@
   "GZR_KZB_CANON_EARTH_GUARD.title": "据守",
   "GZR_KZB_CANON_EARTH_GUARD.description": "本场战斗每个己方回合开始时，若保留了上回合的格挡，额外获得1点能量。新获得的格挡不算。据守不叠加。\n积土只提高格挡保留上限，不提供格挡。",
   "GZR_KZB_CANON_WIND.title": "风势",
+  "GZR_KZB_CANON_REFRACT.title": "折射",
+  "GZR_KZB_CANON_REFRACT.description": "下一张单体攻击牌结算后，对其他敌人中生命最低者造成该牌总伤害的50%；出手时仅一个目标则改为获得25%的固定格挡。\n含被挡伤害，不计溢出，多段合计向下取整。每张消耗1层，群攻与重放不消耗。",
   "GZR_KZB_CANON_WIND.description": "本场战斗每主动弃1张牌，获得3点固定格挡。出牌和回合末清手不算。\n每个己方回合首次洗牌时，对所有敌人造成6点伤害并获得1点能量。风势不叠加。",
   "GZR_KZB_CANON_CYCLE.title": "换气",
   "GZR_KZB_CANON_ROOT.title": "生根",

@@ -43,7 +43,8 @@ def check(table,key,conditional=False):
     assert Counter(re.findall(pattern,texts[0]))==Counter(re.findall(pattern,texts[1])),key
 
 files = {'Cards/PathVitalCards':11,'Cards/ChiTieSheLiGu':1,'Shazhao/PathFinishers':12,
-         'Relics/PathHeirlooms':12,'Recipes/PathRecipes':12,'Powers/LinkedLuckPower':1,
+         'Relics/PathHeirlooms':12,'Recipes/PathRecipes':14,'Powers/LinkedLuckPower':1,
+         'Shazhao/LightMoves':2,'Powers/LightMovePowers':2,'Powers/LightFlowPowers':2,
          'Powers/RuleLimits':2,'Powers/RuleOffense':3,
          'Cards/StolenMoves':3,'Powers/SnatchedHitPower':1,'Powers/ThiefDenPower':1,
          'Powers/WindFlowPower':1,'Powers/EarthGuardPower':1,
@@ -97,4 +98,4 @@ sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') i
 powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower'})  # parent-specific, checked by verify_parent.py
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
-else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 6 events and 50 ingredient prompts')
+else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 6 events and 54 ingredient prompts')

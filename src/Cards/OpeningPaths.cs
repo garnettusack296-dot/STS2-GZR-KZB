@@ -20,13 +20,11 @@ public abstract partial class OpeningCard
         switch (this)
         {
             case StartBeam:
-                // Shining multiplies powered Light attacks and consumes itself after play.
-                await Strike(ctx, play, HasStatus<ShanYaoPower>() ? 1 : 0);
+                await Strike(ctx, play);
                 break;
             case StartPrism:
-                var shining = HasStatus<ShanYaoPower>();
                 await Guard(play);
-                if (shining) await DrawOne(ctx);
+                await GiveSelf<RefractionPower>(ctx, 1);
                 break;
 
             case StartRivet:

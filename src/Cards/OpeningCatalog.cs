@@ -1,4 +1,5 @@
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using STS2RitsuLib.Interop.AutoRegistration;
 
 namespace GZR_KZB.Cards;
@@ -384,6 +385,13 @@ public sealed class StartBeam() : OpeningCard(OpeningFamily.Paths, OpeningRole.A
 {
     public override int Rank => 0;
     public override IEnumerable<CardTag> Tags => [CardTag.Strike, GuZhenRenTags.GuangDao];
+
+    // The workshop spends old Shine in AfterCardPlayed. Add the new stack
+    // afterwards so it survives for the next attack and enters Shine history.
+    public override Task AfterCardPlayedLate(PlayerChoiceContext context, CardPlay play) =>
+        play.Card == this && WindFlow.Live(this)
+            ? ShanYaoPower.Apply(context, Owner.Creature, 1, Owner.Creature, this)
+            : Task.CompletedTask;
 }
 
 // 折光
