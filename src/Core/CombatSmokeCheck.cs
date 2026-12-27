@@ -207,6 +207,46 @@ internal static class CombatSmokeCheck
         GD.Print("[CombatCheck] Vivid Memories: both free copies exhausted, original in discard");
     }
 
+    private static async Task CheckFiveFingerSword(Player player, CombatState combat)
+    {
+        var state = player.PlayerCombatState!;
+        var context = new ThrowingPlayerChoiceContext();
+        var target = combat.Enemies.Single();
+        var sword = combat.CreateCard<Gu.WuZhiQuanXinJian>(player);
+        await CardPileCmd.Add(sword, PileType.Hand, skipVisuals:true);
+        var label = DisplayCard(sword, PileType.Hand).Text;
+#if MY_GUZHENREN
+        const PileType returnTo = PileType.Hand;
+#else
+        const PileType returnTo = PileType.Draw;
+#endif
+        if (label.Contains("随机放回抽牌堆") != (returnTo == PileType.Draw))
+            throw new InvalidOperationException("Unexpected Five-Finger Sword text: " + label);
+        var rest = state.DrawPile.Cards.ToArray();
+        await PlayerCmd.GainEnergy(6, player);
+        foreach (var damage in new[] { 9, 27, 81, 243, 729 })
+        {
+            if (sword.Pile == state.DrawPile) await CardPileCmd.Add(sword, PileType.Hand, skipVisuals:true);
+            var uses = sword.RemainingUses;
+            if (sword.Pile != state.Hand || sword.DynamicVars.Damage.BaseValue != damage || !sword.CanPlayTargeting(target))
+                throw new InvalidOperationException($"Five-Finger Sword: expected {damage} before play, uses={uses}");
+            await CreatureCmd.GainBlock(target, damage, ValueProp.Unpowered, null);
+            var (energy, stars) = await sword.SpendResources();
+            var paid = new ResourceInfo { EnergySpent=energy, EnergyValue=energy, StarsSpent=stars, StarValue=stars };
+            await sword.OnPlayWrapper(context, target, false, paid, true).WaitAsync(TimeSpan.FromSeconds(4));
+            var expected = uses == 1 ? PileType.Exhaust : returnTo;
+            if (sword.RemainingUses != uses - 1 || sword.Pile?.Type != expected ||
+                !state.DrawPile.Cards.Where(c => c != sword).SequenceEqual(rest))
+                throw new InvalidOperationException($"Five-Finger Sword: {damage} went to {sword.Pile?.Type}, expected {expected}");
+        }
+        var unused = combat.CreateCard<Gu.WuZhiQuanXinJian>(player);
+        await CardPileCmd.Add(unused, PileType.Play, skipVisuals:true);
+        await unused.MoveToResultPileWithoutPlaying(context);
+        if (unused.Pile != state.DiscardPile || unused.RemainingUses != 5)
+            throw new InvalidOperationException("Unplayed Five-Finger Sword should discard normally");
+        GD.Print($"[CombatCheck] Five-Finger Sword: 9/27/81/243 -> {returnTo}, 729 -> Exhaust, unplayed -> Discard");
+    }
+
     private static void CheckCampfire(Player player)
     {
         var recipe = ModelDb.Relic<RecipeDuRiRuNian>().ToMutable();
@@ -780,6 +820,7 @@ internal static class CombatSmokeCheck
             CheckCampfire(player);
             await CheckExhaust(player, combat);
             KillPoolCheck.Run(player);
+            await CheckFiveFingerSword(player, combat);
             return;
         }
         if (filter == "balance")

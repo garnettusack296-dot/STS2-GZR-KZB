@@ -66,6 +66,7 @@ public static class Entry
 #if !MY_GUZHENREN
         // Kai's LongLinGu already upgrades Block by 1.
         LongLinGuPatch.Initialize();
+        FiveFingerSword.Initialize();
 #endif
         Cards.ExhaustingCopy.Initialize();
         ExtensionRecipeRegistry.Initialize();

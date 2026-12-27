@@ -59,6 +59,15 @@ public static class ModLocalizationLoader
 #if MY_GUZHENREN
                 if (entries.TryGetValue(wolf + (ParentMod.FindType("Powers.NuYiPower") == null ? ".legacy" : ".kai"), out var text))
                     entries[wolf] = text;
+#else
+                const string sword = "GU_ZHEN_REN_CARD_WU_ZHI_QUAN_XIN_JIAN.description";
+                if (FiveFingerSword.Active && locTable.HasEntry(sword) && normalizedLang is "zhs" or "eng")
+                {
+                    var original = locTable.GetRawText(sword);
+                    var rule = normalizedLang == "zhs" ? "次数未尽时，打出后随机放回抽牌堆。"
+                        : "If uses remain, return this card to a random position in your draw pile.";
+                    if (!original.Contains(rule, StringComparison.Ordinal)) entries[sword] = original + "\n" + rule;
+                }
 #endif
                 entries.Remove(wolf + ".kai");
                 entries.Remove(wolf + ".legacy");
