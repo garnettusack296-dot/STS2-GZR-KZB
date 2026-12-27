@@ -51,7 +51,7 @@ files = {'Cards/PathVitalCards':11,'Cards/ChiTieSheLiGu':1,'Shazhao/PathFinisher
          'Cards/BoneArms':1,'Powers/BoneShellPower':1,
          'Cards/MetalForge':1,'Powers/SpareLuckPower':1,'Powers/WoodPowers':2,'Powers/AftertastePower':1,
          'Relics/ShiDaoDiYun':1,'Powers/HuiChunPower':1,'Powers/SingleTriggerPowers':2,
-         'Cards/SoulArts':9,'Cards/SoulBeasts':4,'Cards/SoulDestinies':5,'Shazhao/SoulFinishers':4,
+         'Cards/SoulArts':9,'Cards/SoulBeasts':5,'Cards/SoulDestinies':5,'Shazhao/SoulFinishers':4,
          'Shazhao/SoulBeastMoves':3,'Recipes/SoulRecipes':7,'Relics/SoulSanctuaries':4,
           'Powers/SoulBeasts':3,'Powers/SoulForms':2,'Powers/CourtChallengePowers':2}
 refining = {'Cards/RefinementVital':3, 'Cards/RefinementBasics':12, 'Cards/RefinementArts':8,

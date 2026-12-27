@@ -134,6 +134,8 @@ internal static class SoulSelectionCheck
                         throw new InvalidOperationException($"Soul {level}: defer consumed the choice");
                     continue;
                 }
+                if (player.PlayerCombatState!.AllCards.OfType<Shazhao.ExtensionShaZhaoCardBase>().Count(c => c.IsSoulTrial) != 1)
+                    throw new InvalidOperationException($"Soul {level}: missing or duplicate trial move");
                 if (!ledger.Inherited || player.Relics.OfType<ExtensionRecipeRelicBase>().Count() != 1 ||
                     (level >= 10 && ledger.Legacy == 0) || (level == 15 && ledger.SoulForm == 0))
                     throw new InvalidOperationException($"Soul {level}: confirm did not resolve the choice");

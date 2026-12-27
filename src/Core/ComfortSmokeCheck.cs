@@ -49,7 +49,7 @@ internal sealed class ComfortSmokeCheck(Player player, CombatState combat)
                 var opts = CardCreationOptions.ForRoom(p, i == 4 ? RoomType.Elite : RoomType.Monster);
                 var choices = CardFactory.CreateForReward(p, 3, opts).Select(r => r.Card).ToList();
                 Check(choices.Count == 3 && choices.DistinctBy(c => c.Id).Count() == 3 &&
-                    !choices.Any(c => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or AbstractShaZhaoCard), "bad offer");
+                    !choices.Any(c => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or YanDiHaoLing or AbstractShaZhaoCard), "bad offer");
                 var path = choices.OfType<SoulCard>().ToArray();
                 if (path.Length > 0 && path.All(c => p.Deck.Cards.Any(old => old.Id == c.Id))) duplicates++;
                 seen.UnionWith(path.Select(c => c.Id));

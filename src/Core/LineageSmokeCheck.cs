@@ -56,9 +56,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 352, vitalCount = 13;
+        const int count = 353, vitalCount = 13;
 #else
-        const int count = 356, vitalCount = 14;
+        const int count = 357, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -111,13 +111,13 @@ internal static class LineageSmokeCheck
 #endif
         Require(ModSettingsPage.ResolvePath("soul") == ExpansionDaoTags.HunDao, "Soul preference missing");
         var soulCards = expansion.Where(c => c.Tags.Contains(ExpansionDaoTags.HunDao)).ToArray();
-        Require(soulCards.Length == 38 && soulCards.OfType<OpeningCard>().Count() == 4 &&
+        Require(soulCards.Length == 39 && soulCards.OfType<OpeningCard>().Count() == 4 &&
             soulCards.All(c => GuZhenRenTagRules.HasEffectiveTag(c, ExpansionDaoTags.HunDao)), "Soul tag registration");
         Require(soulCards.Count(MainDaoResonanceSystem.IsStandardDroppableCard) == 16 &&
             soulCards.OfType<ExtensionShaZhaoCardBase>().Count() == 7, "Soul reward split");
         foreach (var c in soulCards.OfType<SoulCard>()) CheckCard(c,500,380,1);
-        var choices = soulCards.Where(c => c is SoulDestiny or SoulOrder).ToArray();
-        Require(choices.Length == 8 && choices.All(c => c.Rarity == CardRarity.Token &&
+        var choices = soulCards.Where(c => c is SoulDestiny or SoulOrder or YanDiHaoLing).ToArray();
+        Require(choices.Length == 9 && choices.OfType<YanDiHaoLing>().Count() == 1 && choices.All(c => c.Rarity == CardRarity.Token &&
             !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers && !c.IsUpgradable), "choice cards leaked");
         foreach (var c in choices) CheckCard(c,500,380,c.MaxUpgradeLevel);
         var wolf = ModelDb.Card<LangHunGu>();

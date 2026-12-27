@@ -21,13 +21,15 @@ namespace GZR_KZB.Shazhao;
 public abstract class ExtensionShaZhaoCardBase : AbstractShaZhaoCard
 {
     protected virtual string ArtFileName => GetType().Name;
+    internal bool IsSoulTrial { get; set; }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => this switch
     {
         GangRouFengKui => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("WIND")),
         TianJiangSanShan => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("EARTH_GUARD")),
         HuiXuanLongYa => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("BONE_SHELL")),
-        _ when Tags.Contains(Cards.ExpansionDaoTags.HunDao) => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("SOUL")),
+        _ when IsSoulTrial => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("TRIAL")).Append(Cards.CanonTips.Soul(this)),
+        _ when Tags.Contains(Cards.ExpansionDaoTags.HunDao) => base.AdditionalHoverTips.Append(Cards.CanonTips.Soul(this)),
         _ when Tags.FirstOrDefault() == Cards.ExpansionDaoTags.LianDao => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("HEAT")),
         _ => base.AdditionalHoverTips
     };

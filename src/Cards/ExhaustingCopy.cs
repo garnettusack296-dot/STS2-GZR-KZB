@@ -6,7 +6,7 @@ using MegaCrit.Sts2.Core.Models;
 namespace GZR_KZB.Cards;
 
 // The game normally removes Powers from combat before checking the Exhaust keyword.
-// Mark only copies made by our two Time Path effects, never the original or a replay.
+// Opt in only specific combat instances: Time copies and Soul trial moves.
 internal static class ExhaustingCopy
 {
     private static readonly ConditionalWeakTable<CardModel, object> PowerCopies = new();
@@ -15,9 +15,14 @@ internal static class ExhaustingCopy
     {
         var copy = source.CreateClone();
         copy.EnergyCost.SetThisTurnOrUntilPlayed(0);
-        copy.AddKeyword(CardKeyword.Exhaust);
-        if (copy.Type == CardType.Power) PowerCopies.Add(copy, new object());
+        Mark(copy);
         return copy;
+    }
+
+    internal static void Mark(CardModel card)
+    {
+        if (!card.Keywords.Contains(CardKeyword.Exhaust)) card.AddKeyword(CardKeyword.Exhaust);
+        if (card.Type == CardType.Power) PowerCopies.GetOrCreateValue(card);
     }
 
     internal static void Initialize()

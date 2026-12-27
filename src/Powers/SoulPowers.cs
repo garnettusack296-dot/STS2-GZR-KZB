@@ -7,6 +7,7 @@ using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -34,7 +35,17 @@ public sealed class SoulPower : SoulBuff
         RoomType.Boss => 7,
         _ => 3
     };
-    internal static bool Pressure(Creature owner) => Current(owner) >= Threshold(owner);
+    // Human Soul may count sealed Soul toward pressure, but it cannot pay
+    // costs, increase raw-Soul Block or fuel an extra summon until returned.
+    internal static int Reserved(Creature owner) => owner.HasPower<HumanSoulPower>() && owner.HasPower<SoulRefinePower>() ? 3 : 0;
+    internal static bool Pressure(Creature owner, int bonus = 0) => Current(owner) + Reserved(owner) + bonus >= Threshold(owner);
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new SoulMeter()];
+
+    internal sealed class SoulMeter() : DynamicVar("Meter", 0)
+    {
+        public override string ToString() => _owner is SoulBuff { IsMutable: true, Owner: { CombatState: not null } body }
+            ? Cards.CanonTips.Meter(body) : "—";
+    }
 
     internal static async Task Gain(PlayerChoiceContext context, Creature owner, int amount, CardModel? card)
     {
@@ -45,9 +56,20 @@ public sealed class SoulPower : SoulBuff
 
     internal static Task<bool> SpendThree(PlayerChoiceContext context, CardModel card) => Spend(context, card, 3);
 
-    internal static async Task<bool> Spend(PlayerChoiceContext context, CardModel card, int amount)
+    // Only irrevocable, paid costs count. Deferring 3 Soul for cultivation and
+    // checking an affordability preview must never notify Desolate Soul.
+    internal static async Task<bool> Burn(PlayerChoiceContext context, CardPlay play, int amount)
     {
-        var owner = card.Owner.Creature;
+        if (!await Spend(context, play.Card, amount)) return false;
+        if (amount >= 2) play.Player.Creature.GetPower<DesolateSoulPower>()?.RecordBurn(play);
+        return true;
+    }
+
+    internal static Task<bool> Spend(PlayerChoiceContext context, CardModel card, int amount) =>
+        Spend(context, card.Owner.Creature, amount, card);
+
+    internal static async Task<bool> Spend(PlayerChoiceContext context, Creature owner, int amount, CardModel? card = null)
+    {
         if (amount <= 0 || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding ||
             Current(owner) < amount || owner.GetPower<SoulPower>() is not { } soul) return false;
         var before = soul.Amount;
@@ -70,6 +92,7 @@ public sealed class SoulMarkPower : SoulBuff
 public sealed class SoulRefinePower : SoulBuff
 {
     public override PowerStackType StackType => PowerStackType.Single;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new SoulPower.SoulMeter()];
 
     internal static async Task<bool> Begin(PlayerChoiceContext context, CardModel card)
     {
@@ -87,10 +110,12 @@ public sealed class SoulRefinePower : SoulBuff
         var body = Owner;
         Flash();
         await PowerCmd.Remove(this);
-        player.GetRelic<SoulLedger>()?.Settle();
+        var ledger = player.GetRelic<SoulLedger>();
+        var first = ledger?.Settle() == true;
         await SoulMarkPower.Gain(context, body, 1, null);
         // Refinement ties up Soul for a turn; only burning permanently spends it.
         await SoulPower.Gain(context, body, 3, null);
+        if (first) await ledger!.Teach(context);
         await CardPileCmd.Draw(context, 1, player);
     }
 }

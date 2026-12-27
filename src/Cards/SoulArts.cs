@@ -124,7 +124,7 @@ public sealed class ZangHunChan() : SoulCard(0, CardType.Skill, CardRarity.Uncom
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         // Release only a full charge. A partial reserve remains intact on the storage branch.
-        var release = await SoulPower.Spend(context, this, 3);
+        var release = await SoulPower.Burn(context, play, 3);
         if (release) await PlayerCmd.GainEnergy(DynamicVars.Energy.BaseValue, Owner);
         else await SoulPower.Gain(context, Owner.Creature, 3, this);
         await CardPileCmd.Draw(context, DynamicVars.Cards.BaseValue + (release ? 1 : 0), Owner);

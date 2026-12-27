@@ -74,7 +74,7 @@ public abstract partial class OpeningCard : ExtensionGuCardBase
     {
         get
         {
-            if (this is StartRend or StartKnock or StartShield or StartGather) yield return CanonTips.Tip("SOUL");
+            if (this is StartRend or StartKnock or StartShield or StartGather) yield return CanonTips.Soul(this);
             if (this is StartHammer or StartHearth) yield return CanonTips.Tip("HEAT");
             if (this is StartDust or StartExploit or StartHide) yield return CanonTips.Tip("SNATCH");
             if (this is StartCarve or StartBrew) yield return HoverTipFactory.FromPower<VigorPower>();

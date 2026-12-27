@@ -50,14 +50,14 @@ public sealed class YanDi() : ExtensionShaZhaoCardBase(2, CardType.Power, Target
     public override IEnumerable<CardTag> Tags => [ExpansionDaoTags.HunDao];
     public override bool GainsBlock => true;
     protected override IEnumerable<IHoverTip> AdditionalHoverTips => base.AdditionalHoverTips.Append(CanonTips.Tip("YAMA"));
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Children", 2), new BlockVar(9, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Children", 2), new BlockVar(15, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
         if (Owner.GetRelic<Parent.Relics.GuiBuJue>() is { IsMelted: false })
             await SoulPower.Gain(context, Owner.Creature, 2, this);
-        await YamaPower.Summon(context, this, DynamicVars["Children"].IntValue);
+        await YamaPower.Summon(context, play, DynamicVars["Children"].IntValue);
     }
 
     protected override void OnUpgrade() => DynamicVars["Children"].UpgradeValueBy(1);

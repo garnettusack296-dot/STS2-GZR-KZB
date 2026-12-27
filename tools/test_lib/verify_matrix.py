@@ -16,7 +16,7 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(ALL_FILTERS, tuple(
             'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
             'road tempo wolves crown seal soului act4 future voice time duke party slaves '
-            'refine refinecamp refineevents refinepool refinemoves refinepaths refineroad opening openplay openroad rule theft wind earth bone metal luck roots taste foodoffers light lightmoves retinue retinuebook'.split()))
+            'refine refinecamp refineevents refinepool refinemoves refinepaths refineroad opening openplay openroad rule theft wind earth bone metal luck roots taste foodoffers light lightmoves retinue retinuebook soulgrowth'.split()))
         for group in ALL_FILTERS:
             self.assertEqual(select(group), (group,))
         for name, groups in FEATURES.items():
@@ -39,7 +39,8 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(select('律道'), ('rule', 'canon', 'balance', 'opening', 'openplay', 'openroad', 'exhaust'))
         self.assertEqual(select('初始卡组,本命开局'), ('opening', 'openplay', 'openroad', 'exhaust'))
         self.assertEqual(select('阎帝'), ('court', 'moves', 'arts', 'realm', 'exhaust'))
-        self.assertEqual(select('魂道'), ('soul', *select('阎帝'), 'soului'))
+        self.assertEqual(select('魂道'), ('soul', *select('阎帝'), 'soulgrowth', 'soului', 'comfort', 'openplay', 'refinepaths', 'crown', 'seal', 'road', 'tempo'))
+        self.assertEqual(select('幽魂真传'), ('realm', 'soulgrowth', 'soul', 'soului'))
         self.assertLessEqual({'soul', 'exhaust', 'wolves', 'retinue', 'retinuebook', 'slaves'}, set(select('奴道')))
         self.assertEqual(select('合炼,蛊方'), ('exhaust', 'realm', 'all'))
         self.assertLessEqual({'balance', 'comfort', 'road', 'tempo', 'wolves'}, set(select('平衡')))

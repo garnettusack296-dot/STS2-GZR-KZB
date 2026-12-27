@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 # Both variants receive 77 common starting cards + 3 specific to their own Enslavement system.
-CARD_COUNTS = {'GuZhenRen': 356, 'MyGuZhenRen': 352}
+CARD_COUNTS = {'GuZhenRen': 357, 'MyGuZhenRen': 353}
 
 
 def check(log, parent=None):
@@ -30,7 +30,7 @@ def check(log, parent=None):
             if suffix:
                 assert pool.strip() == f'-> {parent}{suffix}', (key, pool)
     for name in ('HunGu', 'DanShiGu', 'MuJiGu', 'GuiJiaoGu', 'JingHunGu', 'HunXiaoGu', 'LangHunGu', 'MuMeiGu',
-                 'ShengLianGu', 'ChiRenToken', 'YuYiToken', 'YiShuGu', 'JiaFaGu', 'PinChang',
+                 'ShengLianGu', 'ChiRenToken', 'YuYiToken', 'YiShuGu', 'JiaFaGu', 'PinChang', 'YanDiHaoLing',
                  'DaoGuangGu', 'FenGuang', 'HuiGuang', 'HongDun', 'BaiHongLueYing', 'WanXiangLiuGuang',
                  'StolenStrike', 'StolenGuard', 'StolenEdge', 'BoneVolley', 'ArmorBladeToken'):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name

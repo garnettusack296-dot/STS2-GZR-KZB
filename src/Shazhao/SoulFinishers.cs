@@ -24,7 +24,7 @@ public sealed class HunYa() : ExtensionShaZhaoCardBase(1, CardType.Skill, Target
     {
         var body = Owner.Creature;
         var souls = SoulPower.Current(body);
-        var weak = DynamicVars[nameof(WeakPower)].BaseValue + (souls >= SoulPower.Threshold(body) ? 1 : 0);
+        var weak = DynamicVars[nameof(WeakPower)].BaseValue + (SoulPower.Pressure(body) ? 1 : 0);
         await CreatureCmd.GainBlock(body, DynamicVars.Block.BaseValue + souls, DynamicVars.Block.Props, play);
         await PowerCmd.Apply<WeakPower>(context, CombatState!.HittableEnemies.ToArray(), weak, body, this);
     }
@@ -44,7 +44,7 @@ public sealed class RanHunBaoYun() : ExtensionShaZhaoCardBase(0, CardType.Skill,
     {
         var body = Owner.Creature;
         var burn = Math.Min(SoulPower.Current(body), DynamicVars["Limit"].IntValue);
-        if (burn > 0 && await SoulPower.Spend(context, this, burn))
+        if (burn > 0 && await SoulPower.Burn(context, play, burn))
         {
             await PowerCmd.Apply<YunDaoDaoHenPower>(context, body,
                 burn * DynamicVars[nameof(YunDaoDaoHenPower)].BaseValue, body, this);
@@ -102,7 +102,7 @@ public sealed class BaiBaShiNu() : ExtensionShaZhaoCardBase(2, CardType.Attack, 
         var combat = CombatState!;
         var body = Owner.Creature;
         var units = Math.Min(ArmySize(Owner), DynamicVars["Limit"].IntValue);
-        var pressure = SoulPower.Current(body) + units * DynamicVars["Weight"].IntValue >= SoulPower.Threshold(body);
+        var pressure = SoulPower.Pressure(body, units * DynamicVars["Weight"].IntValue);
         var damage = DynamicVars.Damage.BaseValue + units * DynamicVars["PerUnit"].BaseValue;
         await DamageCmd.Attack(damage).FromCard(this, play).TargetingAllOpponents(combat).Execute(context);
         if (pressure && combat.HittableEnemies.Any())

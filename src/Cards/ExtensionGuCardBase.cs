@@ -61,8 +61,8 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
             if (this is DaDaoXianGu or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ZeiChao)
                 yield return CanonTips.Tip("SNATCH");
             if (this is RefinedGu) yield return CanonTips.Tip("REFINED");
-            if (this is SoulCard or SoulOrder || this is RefinedGu && Tags.Contains(ExpansionDaoTags.HunDao))
-                yield return CanonTips.Tip("SOUL");
+            if (this is SoulCard or SoulOrder or YanDiHaoLing || this is RefinedGu && Tags.Contains(ExpansionDaoTags.HunDao))
+                yield return CanonTips.Soul(this);
 #if !MY_GUZHENREN
             if (this is LangHunGu) yield return CanonTips.Tip("BIND");
             if (this is LangHunGu or LangHaoGu or LangYanGu or LangGuGu) yield return CanonTips.Tip("PACK");

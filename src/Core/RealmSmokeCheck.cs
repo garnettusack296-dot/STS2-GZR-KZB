@@ -44,12 +44,12 @@ internal static class RealmSmokeCheck
             player.Deck.AddInternal(card, silent:true);
             return card;
         }
-        async Task Play<T>() where T : CardModel
+        async Task Play<T>(CardModel? existing = null) where T : CardModel
         {
-            var c = combat.CreateCard<T>(player);
+            var c = existing ?? combat.CreateCard<T>(player);
             var state = player.PlayerCombatState!;
-            foreach (var spare in state.Hand.Cards.Skip(5).ToArray()) await CardPileCmd.Add(spare, PileType.Draw, skipVisuals:true);
-            await CardPileCmd.Add(c, PileType.Hand, skipVisuals:true);
+            foreach (var spare in state.Hand.Cards.Where(card => card != c).Skip(5).ToArray()) await CardPileCmd.Add(spare, PileType.Draw, skipVisuals:true);
+            if (c.Pile != state.Hand) await CardPileCmd.Add(c, PileType.Hand, skipVisuals:true);
             var target = c.TargetType == TargetType.AnyEnemy ? combat.Enemies.First() : null;
             Check(c.Pile == state.Hand && c.CanPlayTargeting(target), "cannot play " + c.Id);
             var (energy, stars) = await c.SpendResources();
@@ -68,6 +68,10 @@ internal static class RealmSmokeCheck
         var recipe = player.GetRelic<RecipeYanDi>();
         Check(ledger.Inherited && recipe != null && player.GetRelic<YouHunZhenChuan>() != null && SoulPower.Current(body) == 3,
             "existing 6-point save did not receive the craftable recipe");
+        var trial = player.PlayerCombatState!.Hand.Cards.OfType<YanDi>().Single();
+        Check(trial.DeckVersion == null && !trial.IsUpgraded && trial.Keywords.Contains(CardKeyword.Exhaust) &&
+            trial.EnergyCost.GetResolved() == 2 && !player.ToSerializable().Deck.Any(c => c.Id == trial.Id),
+            "Yama trial changed cost or leaked into the save before crafting");
         Check(ExtensionRecipeCraftSystem.GetCraftableRecipes(player).Single() == recipe, "wrong recipe offered");
         selector.PrepareToSelect(new[] { 0 });
         selector.PrepareToSelect(new[] { 0 });
@@ -78,10 +82,12 @@ internal static class RealmSmokeCheck
             "Yama craft: incorrect deck or vital removal penalty");
         Check(!await ExtensionRecipeCraftSystem.TryCraft(player), "duplicate recipe");
         var priorEnergy = player.PlayerCombatState!.Energy;
+        selector.PrepareToSelect(new[] { 0 });
+        await Play<YanDi>(trial);
+        Check(player.PlayerCombatState.Energy == priorEnergy - 1 && body.HasPower<YamaPower>() &&
+            trial.Pile?.Type == PileType.Exhaust, "Yama trial, destination or inheritance energy refund");
         await Play<HunYa>();
-        Check(player.PlayerCombatState.Energy == priorEnergy, "inheritance energy refund");
-        await Play<HunYa>();
-        Check(player.PlayerCombatState.Energy == priorEnergy - 1, "inheritance refunded twice");
+        Check(player.PlayerCombatState.Energy == priorEnergy - 2, "inheritance refunded twice");
         await Play<LingChiGu>();
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
         Check(ledger.Sessions == 8 && ledger.SettledThisCombat && player.Relics.OfType<ExtensionRecipeRelicBase>().Count() == 1,
@@ -91,6 +97,8 @@ internal static class RealmSmokeCheck
         ledger.Sessions = 10;
         selector.PrepareToSelect(new[] { 0 });
         combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+        var crafted = player.PlayerCombatState!.AllCards.OfType<YanDi>().Single();
+        Check(crafted.DeckVersion is YanDi && !crafted.Keywords.Contains(CardKeyword.Exhaust), "trial repeated or modified crafted Yama");
         Check(SoulPower.Current(body) == 4 && SoulPower.Capacity(body) == 7 && ledger.Legacy == 1 &&
             body.GetPower<JianDaoDaoHenPower>()?.Amount == 2, "million-man milestone");
         // Upgrade the actual deck copy to respect the parent mod's uniqueness rule.
@@ -123,13 +131,16 @@ internal static class RealmSmokeCheck
         var draws = DrawCount();
         await Play<GuiHuoGu>();
         await Play<GuiHuoGu>();
-        Check(body.Block == start + 5 && DrawCount() == draws + 1,
+        Check(body.Block == start + 8 && DrawCount() == draws + 1,
             $"human once per turn: block {body.Block - start} draws {DrawCount() - draws}");
         var info = JsonSerializationUtility.GetTypeInfo<SerializablePlayer>();
         var saved = JsonSerializer.Deserialize(JsonSerializer.Serialize(player.ToSerializable(), info), info)!;
         player.SyncWithSerializedPlayer(saved);
         Check(Ledger() is { Sessions: 15, Inherited: true, Legacy: 3, SoulForm: 1 } && player.GetRelic<RecipeYanDi>()!.IsCrafted,
             "form, progression or recipe lost on save");
+        var pathText = Ledger().DynamicDescription.GetFormattedText();
+        Check(pathText.Contains(ModelDb.Card<QinBaiShengFenHun>().Title) && pathText.Contains(ModelDb.Card<RenHunGuShou>().Title) &&
+            !pathText.Contains('{'), "missing chosen path after save: " + pathText);
         combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
         Check(body.HasPower<HumanSoulPower>() && SoulPower.Current(body) == 5 && SoulPower.Capacity(body) == 8 &&
             player.Relics.OfType<ExtensionRecipeRelicBase>().Count() == 1, "restore human without another choice");
@@ -142,13 +153,15 @@ internal static class RealmSmokeCheck
         var hp = other.CurrentHp;
         await Play<Gu.YueGuangGu>();
         await Play<Gu.YueGuangGu>();
-        Check(other.CurrentHp == hp - 10 && SoulPower.Current(body) == 3, "desolate paid once");
+        Check(other.CurrentHp == hp && SoulPower.Current(body) == 5, "first attack preempted a manual burn");
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        Check(other.CurrentHp == hp - 12 && SoulPower.Current(body) == 3, "desolate end-turn payment");
         await Play<Gu.YueGuangGu>();
-        Check(other.CurrentHp == hp - 20 && SoulPower.Current(body) == 1, "desolate next turn");
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        Check(other.CurrentHp == hp - 24 && SoulPower.Current(body) == 1, "desolate next turn");
         await Play<Gu.YueGuangGu>();
-        Check(other.CurrentHp == hp - 20 && SoulPower.Current(body) == 1, "unpaid desolate trigger");
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        Check(other.CurrentHp == hp - 24 && SoulPower.Current(body) == 1, "unpaid desolate trigger");
         Check(!player.Deck.Cards.Any(c => c is SoulOrder or SoulDestiny), "selection leaked into deck");
         GD.Print("[CombatCheck] Realm: 10/15 milestones, mutually exclusive forms, turn limits and saved choices passed");
 

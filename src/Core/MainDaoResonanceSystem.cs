@@ -332,7 +332,7 @@ public static class MainDaoResonanceSystem
         card is Cards.RefinedGu or Cards.RefinementToken;
 
     private static bool IsCombatToken(CardModel card) =>
-        card is Cards.StolenMove or Cards.BoneVolley or Cards.ArmorBladeToken;
+        card is Cards.StolenMove or Cards.BoneVolley or Cards.ArmorBladeToken or Cards.YanDiHaoLing;
 
     private static void ExcludeRefiningProducts(CardModel card, ref bool __result) =>
         __result |= IsRefiningProduct(card) || IsCombatToken(card) || card is Cards.ShengLianGu or Cards.OpeningCard or Cards.RetiredKillCard;

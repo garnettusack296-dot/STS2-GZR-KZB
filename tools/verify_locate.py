@@ -72,7 +72,8 @@ def check(root):
     assert '驭狼蛊' in enslavement and '狼魂蛊' in enslavement, enslavement
     assert 'BenMingGuBridge.cs:' in run('find', '奴隶蛊') and 'GuardVitalRewards' in run('find', '反复出现本命蛊')
     assert '魂蛊' in run('find', '魂道') and '魂道/奴道' in run('find', '狼魂蛊')
-    assert '常规牌16' in run('find', '魂道') and '衍生8' in run('find', '魂道')
+    assert '常规牌16' in run('find', '魂道') and '衍生9' in run('find', '魂道')
+    assert '衍生 魂道' in run('find', '阎帝·号令')
     bone = run('find', '骨道')
     assert '常规牌5' in bone and '衍生1' in bone and '衍生 骨道' in run('find', '碎骨反击'), bone
     assert '衍生 偷道' in run('find', '窃招·还击')

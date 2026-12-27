@@ -133,9 +133,10 @@ public sealed class HunXiaoGu() : SoulCard(1, CardType.Attack, CardRarity.Rare, 
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(7, ValueProp.Move), new DynamicVar("Bonus", 10)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        var paid = await SoulPower.SpendThree(context, this);
+        var paid = await SoulPower.Burn(context, play, 3);
         // Auto-plays and repeats must never silently confiscate a pending settlement.
-        if (!paid && !play.IsAutoPlay && play.IsFirstInSeries && Owner.Creature.GetPower<SoulRefinePower>() is { } pending &&
+        if (!paid && !play.IsAutoPlay && play.IsFirstInSeries && !IsDupe && !IsClone &&
+            Owner.Creature.GetPower<SoulRefinePower>() is { } pending &&
             Owner.GetRelic<SoulLedger>() is { Pending: true } ledger)
         {
             var prefs = new CardSelectorPrefs(new LocString("card_selection", "GZR_KZB_SOUL_BREAK_SEAL"), 0, 1)
@@ -145,6 +146,8 @@ public sealed class HunXiaoGu() : SoulCard(1, CardType.Attack, CardRarity.Rare, 
             {
                 ledger.Pending = false;
                 await PowerCmd.Remove(pending);
+                // A confirmed break turns the sealed reserve into a real payment.
+                Owner.Creature.GetPower<DesolateSoulPower>()?.RecordBurn(play);
                 paid = true;
             }
         }

@@ -291,7 +291,7 @@ internal static class CombatSmokeCheck
     private static void CheckSparseRewards(Player player, CardModel vital)
     {
         // Three ordinary alternatives, no eligible card of the selected path.
-        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or RetiredKillCard or QingTengGu or SanBuFangCaoGu or MuBenGu;
+        static bool Sample(CardModel c) => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or YanDiHaoLing or RetiredKillCard or QingTengGu or SanBuFangCaoGu or MuBenGu;
         var pool = player.Character.CardPool;
         var owned = player.RunState.CreateCard(vital, player);
         player.Deck.AddInternal(owned, silent: true);
@@ -316,7 +316,7 @@ internal static class CombatSmokeCheck
                 for (var size = 0; size < 3; size++)
                 {
                     var allowed = options.Where(c => c is QingTengGu or SanBuFangCaoGu).Take(size).Select(c => c.Id).ToHashSet();
-                    var narrow = (source with { }).WithFilter(c => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny || allowed.Contains(c.Id));
+                    var narrow = (source with { }).WithFilter(c => c is AbstractBenMingGuCard or SoulOrder or SoulDestiny or YanDiHaoLing || allowed.Contains(c.Id));
                     var rewards = CardFactory.CreateForReward(player, 3, narrow).ToList();
                     if (rewards.Count != size || !allowed.SetEquals(rewards.Select(r => r.Card.Id)) || !narrow.CardPoolFilter!(vital))
                         throw new InvalidOperationException($"Padded or mutated sparse {source.RarityOdds} pool of {size}");
@@ -684,7 +684,7 @@ internal static class CombatSmokeCheck
             await new ComfortSmokeCheck(player, combat).Capstone(run, filter == "crown");
             return;
         }
-        if (filter is "arts" or "court" or "moves" or "realm")
+        if (filter is "arts" or "court" or "moves" or "realm" or "soulgrowth")
         {
             switch (filter)
             {
@@ -692,6 +692,10 @@ internal static class CombatSmokeCheck
                 case "court": await SoulBeastSmokeCheck.Run(player, combat); break;
                 case "moves": await SoulMovesSmokeCheck.Run(player, combat); break;
                 case "realm": await RealmSmokeCheck.Run(player, combat, run); break;
+                case "soulgrowth":
+                    CheckPathPanels(ExpansionDaoTags.HunDao, 16, ModelDb.Power<HumanSoulPower>(), "Soul");
+                    await SoulGrowthCheck.Run(player, combat, run);
+                    break;
             }
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;

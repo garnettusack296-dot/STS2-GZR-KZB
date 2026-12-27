@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using GZR_KZB.Cards;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Powers;
@@ -64,7 +66,31 @@ public sealed class SoulHuntPower : SoulBuff
 public sealed class YamaPower : SoulBuff
 {
     private const int Limit = 3;
-    private int _lastOrderRound = -1;
+    internal const int Strike = 7, RepairBlock = 5, Blast = 20;
+    private const int GuardPerChild = 4, FinalBlast = 30;
+
+    // A last blast can remove this power and another robe can be played on the
+    // very same turn. Keep the allowance on the player's combat, not the robe.
+    private sealed class Orders
+    {
+        internal int Turn = -1;
+        internal bool Resolved;
+        internal bool AwaitingRoom;
+        internal YanDiHaoLing? Token;
+    }
+    private static readonly ConditionalWeakTable<PlayerCombatState, Orders> Windows = new();
+
+    private static Orders? Begin(PlayerCombatState state, bool deliver)
+    {
+        var orders = Windows.GetOrCreateValue(state);
+        if (orders.Turn == state.TurnNumber) return null;
+        orders.Turn = state.TurnNumber;
+        orders.Resolved = false;
+        orders.AwaitingRoom = deliver;
+        orders.Token = null;
+        return orders;
+    }
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar(nameof(Wounded), 0)];
     internal int Wounded
     {
@@ -75,8 +101,12 @@ public sealed class YamaPower : SoulBuff
     private bool Active => Owner.IsAlive && Owner.GetPower<YamaPower>() == this && Amount > 0 &&
         !CombatManager.Instance.IsOverOrEnding && Owner.CombatState?.HittableEnemies.Any(c => c.IsAlive) == true;
 
-    internal static async Task Summon(PlayerChoiceContext context, CardModel card, int children)
+    private static bool Manual(CardPlay play) => !play.IsAutoPlay && play.IsFirstInSeries &&
+        !play.Card.IsClone && !play.Card.IsDupe && play.Player == play.Card.Owner;
+
+    internal static async Task Summon(PlayerChoiceContext context, CardPlay play, int children)
     {
+        var card = play.Card;
         var owner = card.Owner.Creature;
         if (!owner.IsAlive || CombatManager.Instance.IsOverOrEnding) return;
         var previous = owner.GetPower<YamaPower>()?.Amount ?? 0;
@@ -84,16 +114,60 @@ public sealed class YamaPower : SoulBuff
         if (gain > 0) await PowerCmd.Apply<YamaPower>(context, owner, gain, owner, card);
         if (previous != 0 || owner.GetPower<YamaPower>() is not { } yama) return;
         if (SoulPower.Current(owner) == 0) await SoulPower.Gain(context, owner, 1, card);
-        await yama.GiveOrder(context, card.Owner);
+        if (card.Owner.PlayerCombatState is { } state && Begin(state, deliver: false) is { } orders && Manual(play))
+            await yama.GiveOrder(context, card.Owner, orders);
     }
 
-    public override Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player) =>
-        Owner == player.Creature ? GiveOrder(context, player) : Task.CompletedTask;
-
-    private async Task GiveOrder(PlayerChoiceContext context, Player player)
+    public override Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player)
     {
-        if (!Active || Owner.CombatState is not { } combat || _lastOrderRound == combat.RoundNumber) return;
-        _lastOrderRound = combat.RoundNumber;
+        if (player.Creature != Owner || player.PlayerCombatState is not { } state ||
+            Begin(state, deliver: true) is not { } orders) return Task.CompletedTask;
+        return Deliver(player, state, orders);
+    }
+
+    public override Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
+    {
+        if (play.Player.Creature != Owner || play.Player.PlayerCombatState is not { } state ||
+            !Windows.TryGetValue(state, out var orders) || orders.Turn != state.TurnNumber || !orders.AwaitingRoom)
+            return Task.CompletedTask;
+        return Deliver(play.Player, state, orders);
+    }
+
+    private async Task Deliver(Player player, PlayerCombatState state, Orders orders)
+    {
+        if (!Active || Owner.CombatState is not { CurrentSide: CombatSide.Player } combat ||
+            state.Hand.Cards.Count >= CardPile.MaxCardsInHand) return;
+        orders.AwaitingRoom = false;
+        orders.Token = combat.CreateCard<YanDiHaoLing>(player);
+        await CardPileCmd.AddGeneratedCardToCombat(orders.Token, PileType.Hand, player);
+    }
+
+    private Orders? Available(YanDiHaoLing token) => !token.IsClone && !token.IsDupe &&
+        token.Owner.Creature == Owner && token.Owner.PlayerCombatState is { } state &&
+        Windows.TryGetValue(state, out var orders) && orders.Turn == state.TurnNumber &&
+        !orders.Resolved && orders.Token == token && Owner.CombatState?.CurrentSide == CombatSide.Player &&
+        Active && SoulPower.Current(Owner) > 0 ? orders : null;
+
+    internal bool CanCommand(YanDiHaoLing token) => Available(token) != null;
+
+    internal Task Command(PlayerChoiceContext context, CardPlay play) =>
+        Manual(play) && play.Card is YanDiHaoLing token && token.Pile?.Type == PileType.Play &&
+        Available(token) is { } orders ? GiveOrder(context, play.Player, orders) : Task.CompletedTask;
+
+    public override async Task BeforeSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants)
+    {
+        if (side != CombatSide.Player || !participants.Contains(Owner) || Owner.Player?.PlayerCombatState is not { } state ||
+            !Windows.TryGetValue(state, out var orders) || orders.Turn != state.TurnNumber || orders.Resolved) return;
+        orders.AwaitingRoom = false;
+        orders.Resolved = true;
+        if (orders.Token is { IsInCombat: true } token) await CardPileCmd.RemoveFromCombat(token);
+        await Guard();
+    }
+
+    private async Task GiveOrder(PlayerChoiceContext context, Player player, Orders ordersThisTurn)
+    {
+        if (!Active || Owner.CombatState is not { } combat || ordersThisTurn.Resolved) return;
+        ordersThisTurn.Resolved = true;
         Flash();
         if (SoulPower.Current(Owner) == 0)
         {
@@ -110,16 +184,19 @@ public sealed class YamaPower : SoulBuff
             {
                 var strike = combat.CreateCard<YanLuoChuZheng>(player);
                 orders.Add(strike);
-                strike.DynamicVars["Strike"].BaseValue = 5 * Ready;
+                strike.DynamicVars["Strike"].BaseValue = Strike * Ready;
             }
             if (Wounded > 0 || (Amount < Limit && Owner.HasPower<SoulBeastPower>()))
             {
                 var recall = combat.CreateCard<YanLuoGuiPao>(player);
                 orders.Add(recall);
                 recall.DynamicVars["Wounded"].BaseValue = Wounded;
+                recall.DynamicVars["RepairBlock"].BaseValue = RepairBlock * Wounded;
             }
-            orders.Add(combat.CreateCard<YanLuoHunBao>(player));
-            foreach (var order in orders) order.DynamicVars["Guard"].BaseValue = 2 * Ready;
+            var blast = combat.CreateCard<YanLuoHunBao>(player);
+            orders.Add(blast);
+            blast.DynamicVars["Blast"].BaseValue = Amount == 1 ? FinalBlast : Blast;
+            foreach (var order in orders) order.DynamicVars["Guard"].BaseValue = GuardPerChild * Ready;
             var choice = await CardSelectCmd.FromChooseACardScreen(context, orders, player, canSkip: true);
             if (!Active) return;
             if (choice == null || !orders.Contains(choice) || !await SoulPower.Spend(context, choice, 1))
@@ -137,7 +214,10 @@ public sealed class YamaPower : SoulBuff
                     await CreatureCmd.Damage(context, target, choice.DynamicVars["Strike"].BaseValue, ValueProp.Unpowered, Owner);
                     break;
                 case YanLuoGuiPao:
+                    var repaired = Wounded;
                     Wounded = 0;
+                    if (repaired > 0) await CreatureCmd.GainBlock(Owner, RepairBlock * repaired, ValueProp.Unpowered, null);
+                    if (!Active) return;
                     if (Amount < Limit && Owner.GetPower<SoulBeastPower>() is { Amount: > 0 } beasts)
                     {
                         var before = beasts.Amount;
@@ -166,6 +246,6 @@ public sealed class YamaPower : SoulBuff
 
     private async Task Guard()
     {
-        if (Active && Ready > 0) await CreatureCmd.GainBlock(Owner, 2 * Ready, ValueProp.Unpowered, null);
+        if (Active && Ready > 0) await CreatureCmd.GainBlock(Owner, GuardPerChild * Ready, ValueProp.Unpowered, null);
     }
 }
