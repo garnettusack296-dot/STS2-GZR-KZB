@@ -1,7 +1,7 @@
 # Keep this wrapper ASCII for Windows PowerShell 5.1. All user text is passed as data.
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Doctor','Publish','Verify','Status','Help')][string]$Action='Check',
+    [ValidateSet('Check','Doctor','Publish','RetryWorkshop','Verify','Status','Help')][string]$Action='Check',
     [ValidateSet('Both','GitHub','Workshop')][string]$Target,
     [string]$Title, [string]$Notes, [string]$NotesFile, [string]$Plan, [string]$Version,
     [switch]$Offline, [switch]$ViaApi

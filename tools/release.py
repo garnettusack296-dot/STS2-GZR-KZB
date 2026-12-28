@@ -16,6 +16,7 @@ HELP = '''蛊真人扩展包统一发布工具（PowerShell：.\\tools\\release.
   -Offline                          仅本地构建、核验和打包（不部署）
   -Title '更新标题' -Notes '更新内容'  预检并生成计划，不推送、不上传；也可用 -NotesFile
   -Action Publish -Plan 计划号        仅按已核准的计划执行，需用户明确授权
+  -Action RetryWorkshop -Plan 计划号  仅限 Steam 日志证实清单下载失败，人工核实并获授权后重试一次
   -Action Verify  -Plan 计划号        只回读，不补发；-Version 可改查工坊历史包
   -Action Status [-Version 0.10.0]   只查审核，默认当前版本，也可传 -Plan
   预检目标 -Target Both（默认）/ GitHub / Workshop；-ViaApi 显式选择 gh 备用通道。
@@ -25,7 +26,7 @@ HELP = '''蛊真人扩展包统一发布工具（PowerShell：.\\tools\\release.
 def parse(argv):
     parser = argparse.ArgumentParser(description=HELP, formatter_class=argparse.RawDescriptionHelpFormatter,
                                      allow_abbrev=False)
-    parser.add_argument('action', choices=['check', 'doctor', 'publish', 'verify', 'status', 'help'],
+    parser.add_argument('action', choices=['check', 'doctor', 'publish', 'retryworkshop', 'verify', 'status', 'help'],
                         default='check', nargs='?')
     parser.add_argument('--target', type=str.lower, choices=['both', 'github', 'workshop'])
     parser.add_argument('--title')
@@ -37,7 +38,7 @@ def parse(argv):
     parser.add_argument('--offline', action='store_true')
     parser.add_argument('--via-api', action='store_true')
     args = parser.parse_args(argv)
-    require(not args.plan or args.action in ('publish', 'verify', 'status'), '计划号只用于 Publish、Verify 或 Status。')
+    require(not args.plan or args.action in ('publish', 'retryworkshop', 'verify', 'status'), '计划号只用于发布、恢复、回读或审核。')
     require(not args.version or (args.action in ('status', 'verify') and not args.plan), '仅 Status 或 Verify 可单独指定版本。')
     require(not args.target or args.action in ('doctor', 'check'), '发布目标已锁定在计划内，请勿覆盖。')
     require(not (args.notes or args.notesfile) or args.title, '更新说明必须同时指定标题。')
@@ -173,11 +174,38 @@ def publish(plan, via_api):
                     '推送期间代码或待发文件变化，跳过工坊。')
             workshop.submit(plan, sdk, stage)
     if has_steam:
-        try:
-            workshop.status(plan['package']['version'], plan['package']['key'])
-        except (Stop, OSError, ValueError) as e:
-            print(f'工坊已提交并回读，审核结果暂不可用：{e}')
-        print('复查审核：.\\tools\\release.ps1 -Action Status -Plan ' + digest(plan)[:16])
+        report_review(plan)
+
+
+def report_review(plan):
+    try:
+        workshop.status(plan['package']['version'], plan['package']['key'])
+    except (Stop, OSError, ValueError) as e:
+        print(f'工坊已提交并回读，审核结果暂不可用：{e}')
+    print('复查审核：.\\tools\\release.ps1 -Action Status -Plan ' + digest(plan)[:16])
+
+
+def retry_workshop(plan, via_api):
+    """Recover only the original immutable package. Never rebuild or push Git here."""
+    require('workshop' in plan, '纯 GitHub 计划没有工坊内容。')
+    head = github.head()
+    if head != plan['head']:
+        # A local release-tool repair may be necessary after the original upload failed.
+        # Permit only a direct child with no changes outside this tool and its docs/tests.
+        allowed = {'tools/release.ps1', 'tools/release.py', 'tools/release_lib/workshop.py',
+                   'tools/verify_release.py', 'docs/发布说明书.md', 'docs/项目经验.md'}
+        require(github.git('rev-list', '--parents', '-1', head).decode().split() == [head, plan['head']] and
+                set(github.git('diff', '--no-renames', '--name-only', '-z', plan['head'], head).decode().split('\0')[:-1]) <= allowed,
+                '本地提交不是原发布版本或仅含发布工具维护的直接后继，停止。')
+    if 'base' in plan:
+        require(github.remote(via_api) == plan['head'], 'GitHub 未处于原计划提交，停止。')
+    stage = bundle.check_package(plan['package'])
+    with steam.client() as sdk:
+        require(sdk.inspect() == plan['workshop']['before'], '工坊已变化，勿重传。')
+        require(github.head() == head and bundle.fingerprint(bundle.files(stage))['key'] == plan['package']['key'],
+                '本地提交或原包已改变，停止。')
+        workshop.submit(plan, sdk, stage, retry_manifest=True)
+    report_review(plan)
 
 
 def main(argv):
@@ -200,6 +228,8 @@ def main(argv):
         plan = load_plan(args.plan)
         if args.action == 'verify':
             verify(plan, args.via_api)
+        elif args.action == 'retryworkshop':
+            retry_workshop(plan, args.via_api)
         else:
             publish(plan, args.via_api)
 

@@ -4,9 +4,11 @@ import os
 import re
 import urllib.error
 import urllib.request
+from collections import deque
+from datetime import datetime
 
 from . import bundle
-from .common import ITEM, LIB, MOD, ROOT, STORE, Stop, digest, encode, local_dir, plain, read_json, require, save_once, version_tuple
+from .common import APP, ITEM, LIB, MOD, ROOT, STORE, Stop, digest, encode, local_dir, plain, read_json, require, save_once, version_tuple
 
 FEEDBACK = 'https://docs.qq.com/smartsheet/form/CxqOzufEpqcL%2Ft00i2h%2Fv2JgCS'
 HEADLINE = re.compile(r'\A\[h1\][^\n]+\[/h1\]\nv(?P<version>\d+\.\d+\.\d+)(?:｜[^\n]*)?\n\n')
@@ -45,7 +47,7 @@ def receipt(version):
 
 def ensure_fresh(version):
     folder = receipt(version)
-    require(not any((folder / name).exists() for name in ('attempt.json', 'submitted.json', 'uploaded_content.txt')),
+    require(not any((folder / name).exists() for name in ('attempt.json', 'retry.json', 'submitted.json', 'uploaded_content.txt')),
             f'v{version} 已有尝试或回执，只能 Verify / Status，勿重传。')
 
 
@@ -65,18 +67,46 @@ def confirm(plan, current):
     print(f'工坊已回读：{ITEM}，v{info["version"]}，{info["bytes"]} 字节，完整简介、封面标识和依赖一致。')
 
 
-def submit(plan, sdk, stage):
+def manifest_failure(folder, record):
+    """No success, timeout or ambiguous log is permission to resubmit."""
+    attempt = plain(folder / 'attempt.json')
+    require(attempt.is_file() and read_json(attempt) == record, '没有匹配原计划和原包的首次尝试。')
+    require(not any(plain(folder / n).exists() for n in ('retry.json', 'submitted.json', 'mod_id.txt',
+                                                        'uploaded_content.txt', 'verified.txt')),
+            '已有重试或成功记录，勿重传。')
+    log = plain(bundle.game().parent.parent.parent / 'logs' / 'workshop_log.txt')
+    with log.open(encoding='utf-8-sig', errors='replace') as stream:
+        pair = deque((line.rstrip() for line in stream if f'[AppID {APP}] Upload ' in line and
+                      f'workshop item {ITEM} ' in line), maxlen=2)
+    require(len(pair) == 2, '未找到 Steam 最近一次上传的完整起止记录。')
+    prefix = rf'\[([0-9-]+ [0-9:]+)\] \[AppID {APP}\] Upload '
+    start = re.fullmatch(prefix + rf'starting for workshop item {ITEM} by AppID {APP}', pair[0])
+    failed = re.fullmatch(prefix + rf'workshop item {ITEM} failed \(Failed to download manifest '
+                          rf'"[^"\s]+/depot/{APP}/manifest/(\d+)/[^"\s]+" \(request failed\)\)', pair[1])
+    require(start and failed, '日志没有明确证明最近一次下载旧清单失败，勿重传。')
+    when = datetime.fromisoformat(start[1]).timestamp()
+    require(abs(when - attempt.stat().st_mtime) <= 5 and 0 <= datetime.fromisoformat(failed[1]).timestamp() - when <= 600,
+            'Steam 日志与首次尝试时间不匹配，勿重传。')
+    return dict(record, started=start[1], failed=failed[1], manifest=failed[2])
+
+
+def submit(plan, sdk, stage, *, retry_manifest=False):
     data, info = plan['workshop'], plan['package']
     folder = receipt(info['version'])
-    ensure_fresh(info['version'])
-    require(sdk.inspect() == data['before'], '线上物品或简介发生变化，停止。请重新预检。')
     record = {'plan': digest(plan), 'item': ITEM, 'key': info['key']}
+    if retry_manifest:
+        manifest_failure(folder, record)
+    else:
+        ensure_fresh(info['version'])
+    require(sdk.inspect() == data['before'], '线上物品或简介发生变化，停止。请重新预检。')
 
     def mark():
         # Atomic even across two simultaneous Publish processes, and never auto-cleared on timeout.
+        marker = 'retry.json' if retry_manifest else 'attempt.json'
+        evidence = manifest_failure(folder, record) if retry_manifest else record
         try:
-            with plain(folder / 'attempt.json').open('xb') as f:
-                f.write(encode(record))
+            with plain(folder / marker).open('xb') as f:
+                f.write(encode(evidence))
                 f.flush()
                 os.fsync(f.fileno())
         except FileExistsError as exc:

@@ -7,6 +7,7 @@ import tempfile
 import unittest
 import urllib.error
 from contextlib import nullcontext, redirect_stdout
+from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -65,10 +66,11 @@ class ReleaseTests(unittest.TestCase):
         self.push.side_effect = lambda *args: setattr(self.remote, 'return_value', NEW)
         self.enterContext(patch.object(release, 'current_version', return_value=VERSION))
         self.enterContext(patch.object(bundle, 'check_versions', return_value=VERSION))
-        self.enterContext(patch.object(bundle, 'game', return_value=self.root))
+        self.game = self.root / 'steamapps' / 'common' / 'game'
+        self.enterContext(patch.object(bundle, 'game', return_value=self.game))
         self.src = self.root / 'src.dll'
         self.src.write_bytes(b'MZ-Release')
-        self.live = self.root / 'mods' / MOD / 'test.dll'
+        self.live = self.game / 'mods' / MOD / 'test.dll'
         self.live.parent.mkdir(parents=True)
         self.live.write_bytes(self.src.read_bytes())
         mapping = {'test.dll': self.src}
@@ -218,6 +220,82 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(Stop):
             release.main(['publish', '--plan', token])
         self.assertEqual(self.sdk.calls, 0)
+
+    def manifest_failure(self):
+        token = self.plan()
+        self.sdk.timeout = True
+        with self.assertRaisesRegex(Stop, 'timeout'):
+            release.main(['publish', '--plan', token])
+        self.sdk.timeout = False
+        folder = workshop.receipt(VERSION)
+        stamp = datetime.fromtimestamp((folder / 'attempt.json').stat().st_mtime).strftime('%Y-%m-%d %H:%M:%S')
+        prefix = f'[{stamp}] [AppID {APP}] Upload '
+        log = self.root / 'logs' / 'workshop_log.txt'
+        log.parent.mkdir()
+        log.write_text(f'{prefix}starting for workshop item {ITEM} by AppID {APP}\n'
+                       f'{prefix}workshop item {ITEM} failed (Failed to download manifest '
+                       f'"cdn/depot/{APP}/manifest/123/5/456" (request failed))\n', encoding='utf8')
+        return token, folder, log
+
+    def test_recover_only_proven_manifest_failure(self):
+        token, folder, log = self.manifest_failure()
+        before = (folder / 'attempt.json').read_bytes()
+        with self.assertRaises(Stop):
+            release.main(['publish', '--plan', token])
+        self.assertEqual(self.sdk.calls, 1)
+        self.head.return_value = THIRD
+        with patch.object(github, 'git', side_effect=[f'{THIRD} {NEW}'.encode(), b'tools/release.py\0']):
+            release.main(['retryworkshop', '--plan', token])
+        self.assertEqual((folder / 'attempt.json').read_bytes(), before)
+        self.assertEqual(common.read_json(folder / 'retry.json')['manifest'], '123')
+        self.assertEqual(workshop.review_key(VERSION), self.info['key'])
+        self.assertEqual(self.sdk.calls, 2)
+        self.push.assert_called_once()
+        release.main(['verify', '--plan', token])
+
+    def test_recovery_rejects_missing_stale_inflight_or_success(self):
+        token, folder, log = self.manifest_failure()
+        lines = log.read_text(encoding='utf8').splitlines()
+        for text in ('', lines[0], '\n'.join(lines).replace('download manifest', 'submit'),
+                     '\n'.join(lines).replace(lines[0][1:11], '2000-01-01'), '\n'.join(lines + [lines[0]]),
+                     '\n'.join(lines + [lines[0].split('starting')[0] + f'finished for workshop item {ITEM} : OK'])):
+            log.write_text(text, encoding='utf8')
+            with self.assertRaises(Stop):
+                release.main(['retryworkshop', '--plan', token])
+        self.assertFalse((folder / 'retry.json').exists())
+        self.assertEqual(self.sdk.calls, 1)
+
+    def test_recovery_rejects_changed_inputs(self):
+        token, folder, log = self.manifest_failure()
+        args = ['retryworkshop', '--plan', token]
+        self.head.return_value = THIRD
+        with patch.object(github, 'git', side_effect=[f'{THIRD} {NEW}'.encode(), b'src/Core/Entry.cs\0']), self.assertRaises(Stop):
+            release.main(args)
+        self.head.return_value = NEW
+        self.remote.return_value = THIRD
+        with self.assertRaises(Stop): release.main(args)
+        self.remote.return_value = NEW
+        self.sdk.live['updated'] += 1
+        with self.assertRaises(Stop): release.main(args)
+        self.sdk.live = item()
+        for path in (folder / 'attempt.json', self.live, self.stage / 'test.dll'):
+            old = path.read_bytes()
+            path.write_bytes(b'{}')
+            with self.assertRaises(Stop): release.main(args)
+            path.write_bytes(old)
+        (folder / 'submitted.json').write_bytes(b'{}')
+        with self.assertRaises(Stop): release.main(args)
+        self.assertEqual(self.sdk.calls, 1)
+        self.assertFalse((folder / 'retry.json').exists())
+
+    def test_recovery_timeout_never_repeats(self):
+        token, folder, log = self.manifest_failure()
+        self.sdk.timeout = True
+        for action in ('retryworkshop', 'retryworkshop', 'publish'):
+            with self.assertRaises(Stop): release.main([action, '--plan', token])
+        self.assertEqual(self.sdk.calls, 2)
+        self.assertTrue((folder / 'retry.json').exists())
+        self.assertFalse((folder / 'submitted.json').exists())
 
     def test_same_version_and_downgrade_blocked(self):
         for v in ('1.2.2', '1.2.1', '../1'):
