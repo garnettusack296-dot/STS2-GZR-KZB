@@ -50,6 +50,8 @@ internal static class RetinueBookCheck
         var saved = JsonSerializer.Deserialize(json, info)!.Deck.Single(c => c.Id == book.Id);
         var restored = (YuLangGu)CardModel.FromSerializable(saved);
         Check(restored.Roster.SequenceEqual(expected), "player JSON round trip");
+        var usage = restored.HoverTips.OfType<HoverTip>().Single(t => t.Id.Contains("GZR_KZB_DOMINION.title"));
+        Check(usage.Description.Contains("7/3") && !usage.Description.Contains('{'), "legacy roster command visibility");
         var tip = restored.HoverTips.OfType<HoverTip>().Single(t => t.Id.Contains("GZR_KZB_ROSTER.title"));
         Check(tip.Description.Split('\n').Length == 5 && tip.Description.Contains(beetle.Title.GetFormattedText()) &&
             tip.Description.Contains("4/23") && tip.Description.Contains("25") && !tip.Description.Contains('{'), "roster hover text");

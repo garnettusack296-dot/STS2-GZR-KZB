@@ -61,6 +61,7 @@ internal static class RefinePickerCheck
             screen?.QueueFree();
         }
         await CheckGrids(player, cards.First(c => c is Gu.YueGuangGu), nativeBack);
+        await CampPagerCheck.Run(player);
     }
 
     // No NRun in this test. Supply the missing overlay stack, not a selector:

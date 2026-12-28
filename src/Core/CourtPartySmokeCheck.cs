@@ -49,6 +49,10 @@ internal static class CourtPartySmokeCheck
                 Check(opening == baseline, $"unequal opening: {baseline} vs {opening}");
             }
         }
+#if MY_GUZHENREN
+        // Keep the legacy five-slave idle samples above identical across tiers.
+        if (filter == "slaves") await KaiDominionSmokeCheck.Run(player);
+#endif
 
         async Task<string> Collect(string sample, string tier)
         {

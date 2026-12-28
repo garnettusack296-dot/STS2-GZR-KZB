@@ -215,7 +215,7 @@ public abstract class RulePathCard : ExtensionGuCardBase
 public sealed class GuiGu : RulePathCard
 {
     public GuiGu() : base(1, CardType.Skill, CardRarity.Common, TargetType.Self) { }
-    public override int Rank => 0;
+    public override int Rank => 9;
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(10m, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
@@ -231,7 +231,7 @@ public sealed class GuiGu : RulePathCard
 public sealed class JuGu : RulePathCard
 {
     public JuGu() : base(1, CardType.Attack, CardRarity.Common, TargetType.AnyEnemy) { }
-    public override int Rank => 0;
+    public override int Rank => 9;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(12m, ValueProp.Move)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {

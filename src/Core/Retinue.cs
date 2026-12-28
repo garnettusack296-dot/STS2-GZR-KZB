@@ -18,7 +18,6 @@ namespace GZR_KZB.Core;
 // the source of truth is the live ally list, ordered by recruitment.
 internal static class Retinue
 {
-    internal const int Capacity = 5;
     internal static YuLangGu? Book(Player owner) => owner.Deck.Cards.OfType<YuLangGu>().FirstOrDefault();
 
     // A self-contained monster has its own visuals and doesn't require the
@@ -65,13 +64,14 @@ internal static class Retinue
         if (!CanBind(target) || target.CombatState is not { } combat || player.Creature.CombatState != combat ||
             !player.Creature.IsAlive || Book(player) is not { } book || CombatManager.Instance.IsOverOrEnding) return;
         var team = Team(player).ToArray();
-        var retiring = team.Length >= Capacity ? team[0] : null;
-        var hp = (int)Math.Min(target.MaxHp, (long)target.CurrentHp + (retiring?.CurrentHp ?? 0));
+        var retiring = Dominion.EvictCount(player, team, target.Monster!);
+        // A single transfer, even when a boss occupies several slots.
+        var hp = (int)Math.Min(target.MaxHp, (long)target.CurrentHp + (retiring == 0 ? 0 : team[0].CurrentHp));
         var record = new RetainerRecord(target.Monster!.Id, hp, target.MaxHp, StrikeValue(target));
         // Spawn before escape: after removing the last primary enemy, commands
         // may be skipped by the engine. A captured enemy is never a Fatal kill.
         if (!await Deploy(player, combat, record)) return;
-        if (retiring != null) await CreatureCmd.Escape(retiring);
+        for (var i = 0; i < retiring; i++) await CreatureCmd.Escape(team[i]);
         await CreatureCmd.Escape(target);
         book.SaveRoster(LiveRecords(player));
         Arrange(player);

@@ -2,6 +2,7 @@
 using Godot;
 using GZR_KZB.Cards;
 using GZR_KZB.Powers;
+using GZR_KZB.Relics;
 using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -42,6 +43,9 @@ internal static class RetinueCheck
         var vital = run.CreateCard<YuLangGu>(player);
         await CardPileCmd.Add(vital, PileType.Deck, skipVisuals: true);
         Check(player.Deck.Cards.OfType<YuLangGu>().Single() == vital, "missing permanent vital");
+        Check(Dominion.Limit(player) == 3 && Dominion.Cost(ModelDb.Monster<ShrinkerBeetle>()) == 1 &&
+              Dominion.Cost(ModelDb.Monster<Byrdonis>()) == 2 && Dominion.Cost(ModelDb.Monster<CeremonialBeast>()) == 3 &&
+              Dominion.Cost(ModelDb.Monster<KinFollower>()) == 1, "base limit or mixed encounter costs");
 
         async Task Enter()
         {
@@ -146,6 +150,19 @@ internal static class RetinueCheck
 
         await Enter();
         Check(Team() is [{ Monster: ShrinkerBeetle, CurrentHp: 1 }], "last enemy was killed instead of recruited");
+        Check(Dominion.Limit(player) == 3, "aperture progression or temporary Soul granted command");
+        await Play<LingChiGu>(dummy);
+        var ledger = player.GetRelic<SoulLedger>()!;
+        ledger.Sessions = 2;
+        Check(ledger.Pending && Dominion.Limit(player) == 3, "pending refinement granted command");
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        Check(ledger.Sessions == 3 && Dominion.Limit(player) == 4, "settlement on a non-Soul Vital Gu");
+        ledger.Sessions = 9;
+        Check(Dominion.Limit(player) == 4, "early fifth slot");
+        ledger.Inherited = true;
+        ledger.Legacy = 3; // Avoid the Wisdom end-turn picker in this isolated encounter.
+        ledger.Sessions = 10;
+        Check(Dominion.Limit(player) == 5, "missing fifth slot");
         var oldest = Team().Single();
         await PlayerCmd.GainEnergy(1, player);
         for (var hpLeft = 2; hpLeft <= 5; hpLeft++) await Bind(9 + vital.Rank + hpLeft, vital.Rank);
@@ -180,6 +197,10 @@ internal static class RetinueCheck
         var beast = combat.Enemies.Single();
         Check(Team().Length == 4 && Team()[0].CurrentHp == hpBefore + 6 && beast.Monster is CeremonialBeast,
             "lost permanent healing or wrong boss");
+        var beforeBoss = Team();
+        var inheritedHp = 27 + beforeBoss[0].CurrentHp;
+        Check(Dominion.EvictCount(player, beforeBoss, beast.Monster!) == 2, "boss requires two retirements");
+        var survivors = Retinue.LiveRecords(player).Skip(2).ToArray();
         await CreatureCmd.SetCurrentHp(beast, 45);
         await Play<YuLangGu>(beast, rank: 9);
         Check(Mark(beast) == 33 && beast.CurrentHp == 27, "real boss binding");
@@ -192,14 +213,22 @@ internal static class RetinueCheck
             await bossWin.Task.WaitAsync(TimeSpan.FromSeconds(5));
         }
         finally { manager.CombatEnded -= OnBossEnd; }
-        Check(vital.Roster.Count == 5 && vital.Roster.Last().Id == beast.Monster!.Id && vital.Roster.Last().Hp == 27,
-            "boss was killed or lost on victory");
+        Check(vital.Roster.Count == 3 && vital.Roster.Take(2).SequenceEqual(survivors) &&
+              vital.Roster.Last().Id == beast.Monster!.Id && vital.Roster.Last().Hp == inheritedHp,
+            "boss must replace oldest two, inherit only first HP and finish the room");
         await Enter();
-        Check(Team().Last() is { Monster: CeremonialBeast, CurrentHp: 27 } && Team().Length == 5, "boss did not return");
+        Check(Team().Length == 3 && Team().Last().Monster is CeremonialBeast && Team().Last().CurrentHp == inheritedHp &&
+              Team().Sum(c => Dominion.Cost(c.Monster!)) == 5, "boss did not return or wrong slot count");
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
         var expected = Team().Sum(c => c.GetPower<RetainerPower>()!.Amount);
         Check(dummy.CurrentHp == 200 - expected, "formation did not attack once each");
-        GD.Print($"[CombatCheck] Retinue: smoke +6, sight cap, Ceremonial Beast 45->27 recruited and restored; 5 retainers dealt {expected}");
+        // A v0.32 roster is not cut down on load. Only the next recruitment
+        // reconciles it to the current budget, in FIFO order (even for a boss).
+        ledger.Sessions = 0;
+        Check(Dominion.Limit(player) == 3 && Team().Length == 3 &&
+              Dominion.EvictCount(player, Team(), ModelDb.Monster<ShrinkerBeetle>()) == 3,
+            "over-budget roster or oldest large recruit");
+        GD.Print($"[CombatCheck] Retinue: command 3/4/5, first-only HP, boss 45->27+transfer={inheritedHp}, 3 survivors dealt {expected}");
     }
 }
 #endif

@@ -38,6 +38,7 @@ internal static class CourtChallengeSmokeCheck
         {
             if (filter == "duke") await CheckRules(player, run);
             else await CourtPartySmokeCheck.Run(player, combat, run, filter);
+            if (filter == "party") await DominionCourtCheck.Run();
         }
         finally { probe.Unpatch(intro, HarmonyPatchType.Prefix, probe.Id); }
     }

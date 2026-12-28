@@ -181,8 +181,12 @@ internal static class RefinementCheck
         }
         var expectedPaths = ModSettingsPage.ResolvePath("enslavement") == null ? 19 : 20;
         Check(paths.Count == expectedPaths && !paths.Contains("kill"), "reachable paths " + string.Join(',', paths));
+        foreach (var gu in new RulePathCard[] { ModelDb.Card<GuiGu>(), ModelDb.Card<JuGu>() })
+            Check(!PromotionSystem.Options(player, Add(gu)).Any(), "rank-nine Gu offered for promotion: " + gu.Id);
+        Check(PromotionSystem.Options(player, deck.Cards.OfType<GuiJuGu>().First()).Any(c => c is LiangYiChiGu),
+            "combined rules lost the Rule Path branch");
         var edges = PromotionRoutes.Steps().ToList();
-        Check(edges.Count == (ParentMod.Id == "GuZhenRen" ? 95 : 92), "unexpected promotion route count " + edges.Count);
+        Check(edges.Count == (ParentMod.Id == "GuZhenRen" ? 93 : 90), "unexpected promotion route count " + edges.Count);
         Check(edges.Any(e => e.Source is AnShaGu && e.Result is BaiShaGu), "missing direct Wisdom finisher");
         foreach (var (source, target) in edges)
         {
@@ -226,6 +230,8 @@ internal static class RefinementCheck
             !deck.Cards.Contains(self) && player.Creature.CurrentHp == hp && deck.Cards.Contains(vital), "two-core or vital safety");
         var info = JsonSerializationUtility.GetTypeInfo<SerializablePlayer>();
         player.SyncWithSerializedPlayer(JsonSerializer.Deserialize(JsonSerializer.Serialize(player.ToSerializable(), info), info)!);
+        Check(deck.Cards.OfType<GuiGu>().Single().Rank == 9 && deck.Cards.OfType<JuGu>().Single().Rank == 9,
+            "rank-nine Compass and Square must coexist after reload");
         Check(deck.Cards.Count(c => c is WanJiao) == 1 && deck.Cards.Count(c => c is JianJiaoXianGu) == 1 &&
             deck.Cards.Any(c => c is JinZhongZhaoGu && c.IsUpgraded) && deck.Cards.Any(c => c is YueMangGu), "save round trip");
         GD.Print($"[CombatCheck] RefineCamp: {paths.Count} source paths, {edges.Count} ordinary steps, Light recipe, both Wisdom branches, four lunar recipes, 4 condensations, Myriad Dragons, cancellation and saved upgrades passed");

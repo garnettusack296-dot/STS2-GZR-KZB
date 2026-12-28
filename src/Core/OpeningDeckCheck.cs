@@ -14,11 +14,14 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Runs;
+using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.Unlocks;
+using STS2RitsuLib.Networking.ManagedActions;
 
 namespace GZR_KZB.Core;
 
@@ -171,12 +174,123 @@ internal static class OpeningDeckCheck
             }
             finally { manager.CleanUp(); }
         }
-        var party = RunState.CreateForTest([Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1),
-            Player.CreateForNewRun<Ironclad>(UnlockState.all, 2)]);
-        var arm = AccessTools.Method(typeof(OpeningDeckBridge), "Begin");
-        arm.Invoke(null, [party]);
-        Check(!HasPreview(ModelDb.Card<HunGu>()), "multiplayer");
-        GD.Print($"[CombatCheck] Opening: {count} choices, {used.Count} models, reroll, extra card, saves and protected runs passed");
+        await CheckParty();
+        GD.Print($"[CombatCheck] Opening: {count} choices, {used.Count} models, reroll, extra card, saves, protected runs and party drafts passed");
+    }
+
+    // Exercise the real multiplayer setup and receiver in TestMode, without a
+    // transport, a lobby UI or a write to the host's multiplayer save file.
+    private static RunState StartParty(bool mixed = false)
+    {
+        var first = mixed ? Player.CreateForNewRun<Ironclad>(UnlockState.all, 1)
+            : Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1);
+        var second = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 2);
+        LocalContext.NetId = first.NetId;
+        var party = RunState.CreateForNewRun([first, second], [ModelDb.Act<Overgrowth>().ToMutable()], [],
+            GameMode.Standard, false, 0, "OPENING-PARTY");
+        var lobby = new StartRunLobby(GameMode.Standard, false, new NetSingleplayerGameService(), null!, 2);
+        try
+        {
+            foreach (var p in party.Players)
+                lobby.Players.Add(new() { id = p.NetId, character = p.Character, unlockState = UnlockState.all.ToSerializable() });
+            RunManager.Instance.SetUpNewMultiplayer(party, lobby, shouldSave: false);
+            party.ActFloor = 1;
+            return party;
+        }
+        finally { lobby.CleanUp(disconnectSession: false); }
+    }
+
+    private static async Task<RunState> ReloadParty()
+    {
+        var manager = RunManager.Instance;
+        // RitsuLib attaches the join data to SerializableRun; a bare ToJson
+        // round trip bypasses its save-store and lobby-message patches.
+        var save = manager.ToSave(null);
+        manager.CleanUp();
+        var run = RunState.FromSerializable(save);
+        LocalContext.NetId = run.Players[0].NetId;
+        var lobby = new LoadRunLobby(new NetSingleplayerGameService(), null!, save);
+        try
+        {
+            foreach (var p in run.Players) lobby.Players.Add(new() { id = p.NetId });
+            await manager.SetUpSavedMultiplayer(run, lobby);
+            AccessTools.Property(typeof(RunManager), nameof(RunManager.ShouldSave)).SetValue(manager, false);
+            return run;
+        }
+        finally { lobby.CleanUp(disconnectSession: false); }
+    }
+
+    private static Task Receive(Player p, CardModel vital)
+    {
+        var receiver = AccessTools.Method(Coordinator, "ExecuteManagedSelectionAsync");
+        var contextType = receiver.GetParameters().Single().ParameterType;
+        var payload = Activator.CreateInstance(contextType.GetGenericArguments().Single(), [vital.Id.ToString()]);
+        var action = new RitsuLibManagedGameAction(p, 0, default, []);
+        var context = Activator.CreateInstance(contextType, [payload, p, action, new GameActionPlayerChoiceContext(action)]);
+        return (Task)receiver.Invoke(null, [context])!;
+    }
+
+    private static async Task CheckParty()
+    {
+        var manager = RunManager.Instance;
+        Check(TestMode.IsOn && !manager.IsInProgress, "party requires idle TestMode");
+        var soul = ModelDb.Card<HunGu>();
+        var strength = ModelDb.Card<LiLiangGu>();
+        static void Committed(Player p, CardModel vital)
+        {
+            Check(Fingerprint(p.Deck.Cards) == Fingerprint(OpeningDecks.For(vital)!.Append(vital)) &&
+                p.Deck.Cards.All(c => c.Owner == p && c.Pile == p.Deck && p.RunState.ContainsCard(c)) &&
+                p.Deck.Cards.OfType<OpeningCard>().All(c => p.DiscoveredCards.Contains(c.Id)), "party ownership " + p.NetId);
+        }
+        try
+        {
+            var run = StartParty();
+            Check(run.Players.All(p => OpeningDraftSave.Pending(run, p.NetId)) && HasPreview(soul), "new party tickets");
+            run = await ReloadParty();
+            var first = run.Players[0];
+            var second = run.Players[1];
+            var before = first.Deck.Cards.ToArray();
+            var hp = second.Creature.MaxHp;
+            // CombatStateSynchronizer replaces every remote card before room entry.
+            second.SyncWithSerializedPlayer(second.ToSerializable());
+            await Receive(second, strength);
+            Committed(second, strength);
+            Check(second.Creature.MaxHp == hp - (int)(hp * 0.33m) && first.Deck.Cards.SequenceEqual(before) &&
+                HasPreview(soul) && !HasPreview(second.Deck.Cards.OfType<AbstractBenMingGuCard>().Single()) &&
+                !OpeningDraftSave.Pending(run, second.NetId), "remote commit affected local draft");
+            var committed = second.Deck.Cards.ToArray();
+            await Receive(second, strength);
+            Check(second.Deck.Cards.SequenceEqual(committed) && second.Creature.MaxHp == hp - (int)(hp * 0.33m), "duplicate selection");
+
+            run = await ReloadParty();
+            Check(HasPreview(soul) && OpeningDraftSave.Pending(run, 1) && !OpeningDraftSave.Pending(run, 2), "partial party reload");
+            await Receive(run.Players[0], soul);
+            Check(!HasPreview(soul), "settled local preview");
+            Committed(run.Players[0], soul);
+            Committed(run.Players[1], strength);
+            run = await ReloadParty();
+            Check(!HasPreview(soul) && run.Players.All(p => !OpeningDraftSave.Pending(run, p.NetId)), "settled party reload");
+            Committed(run.Players[0], soul);
+            Committed(run.Players[1], strength);
+            manager.CleanUp();
+
+            run = StartParty(mixed: true);
+            before = run.Players[0].Deck.Cards.ToArray();
+            Check(!HasPreview(soul) && !OpeningDraftSave.Pending(run, 1), "non-Fang player saw remote preview");
+            LocalContext.NetId = 2;
+            Check(HasPreview(soul), "guest preview");
+            await Receive(run.Players[1], soul);
+            Committed(run.Players[1], soul);
+            Check(run.Players[0].Deck.Cards.SequenceEqual(before), "changed other character");
+            manager.CleanUp();
+
+            run = StartParty(mixed: true);
+            OpeningDraftSave.Set(run, 2, false); // simulate a pre-feature save without a ticket
+            run = await ReloadParty();
+            await Receive(run.Players[1], soul);
+            Check(run.Players[1].Deck.Cards.Count == 10 && !run.Players[1].Deck.Cards.OfType<OpeningCard>().Any(), "retroactive party draft");
+        }
+        finally { manager.CleanUp(); }
     }
 }
 #endif

@@ -86,14 +86,16 @@ public sealed class YuLangGu() : PathVitalGu(1, CardType.Attack)
         Roster = members.Where(m => m.Hp > 0 && m.Hp <= m.MaxHp && m.Attack is >= 1 and <= 25 &&
             m.Id is { Entry.Length: > 0 } && m.Id.Category == MonsterCategory &&
             ModelDb.GetByIdOrNull<AbstractModel>(m.Id) is MonsterModel monster && Retinue.Allowed(monster))
-            .Take(Retinue.Capacity).ToList().AsReadOnly();
+            .Take(Dominion.MaxSlots).ToList().AsReadOnly();
     }
 
     protected override IEnumerable<IHoverTip> AdditionalHoverTips
     {
         get
         {
-            var members = IsMutable && Owner?.Creature.CombatState != null ? Retinue.LiveRecords(Owner) : Roster;
+            var owner = IsMutable ? Owner : null;
+            var members = owner?.Creature.CombatState != null ? Retinue.LiveRecords(owner) : Roster;
+            yield return Dominion.Tip(owner, members.Select(m => ModelDb.GetById<MonsterModel>(m.Id)));
             if (members.Count > 0)
                 yield return new HoverTip(new LocString("card_keywords", "GZR_KZB_ROSTER.title"),
                     string.Join('\n', members.Select(Describe)));
@@ -103,9 +105,11 @@ public sealed class YuLangGu() : PathVitalGu(1, CardType.Attack)
 
     private static string Describe(RetainerRecord member)
     {
-        var name = ModelDb.GetById<MonsterModel>(member.Id).Title;
+        var monster = ModelDb.GetById<MonsterModel>(member.Id);
+        var name = monster.Title;
         var line = new LocString("card_keywords", "GZR_KZB_ROSTER.description");
         line.Add("Name", name.Exists() ? name.GetFormattedText() : member.Id.Entry);
+        line.Add("Cost", Dominion.Cost(monster));
         line.Add("Hp", member.Hp);
         line.Add("MaxHp", member.MaxHp);
         line.Add("Attack", member.Attack);

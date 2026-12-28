@@ -36,9 +36,7 @@ internal static class PromotionRoutes
 
         // 运道：察运已是五转，升级后是仙蛊。普通材料直通专属分支，不绕道造仙蛊。
 
-        // 律道：合式是普通池的配套牌，不是第三只蛊。再择技能或攻击倍增。
-        yield return (ModelDb.Card<GuiGu>(), ModelDb.Card<GuiJuGu>());
-        yield return (ModelDb.Card<JuGu>(), ModelDb.Card<GuiJuGu>());
+        // 律道：规、矩是九转仙蛊，不作普通升炼主材。合式可单独获得。
         yield return (ModelDb.Card<GuiJuGu>(), ModelDb.Card<GongBeiGu>());
         yield return (ModelDb.Card<GuiJuGu>(), ModelDb.Card<GongBeiAttackGu>());
 

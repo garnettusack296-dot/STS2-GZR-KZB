@@ -27,6 +27,7 @@ internal static class RefiningRestSite
         patcher.RegisterPatch<CampSelection>();
         _active = patcher.PatchAll();
         if (!_active) Entry.Logger.Warn("Campfire refinement unavailable; keeping the original rest options.");
+        CampPager.Initialize();
     }
 
     internal static bool CanOffer(Player player) => player.Character is FangYuanCharacter &&

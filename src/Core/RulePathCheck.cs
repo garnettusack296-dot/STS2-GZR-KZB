@@ -2,11 +2,14 @@
 using Godot;
 using GZR_KZB.Cards;
 using GZR_KZB.Powers;
+using GZR_KZB.Recipes;
 using GZR_KZB.Shazhao;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
@@ -14,6 +17,7 @@ using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
 using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.TestSupport;
 
 namespace GZR_KZB.Core;
 
@@ -40,6 +44,18 @@ internal static class RulePathCheck
                 Check(!string.IsNullOrWhiteSpace(title) && !text.Contains('{') && !text.Contains("GZR_KZB_") &&
                     card.Portrait is { } portrait && portrait.GetWidth() > 0 &&
                     !card.HoverTips.OfType<HoverTip>().Any(h => h.Description.Contains('{')), $"{model.Id} +{i}: {text}");
+                if (card is GuiGu or JuGu)
+                {
+                    var tips = card.HoverTips.OfType<HoverTip>().ToArray();
+                    Check(card is RulePathCard { Rank: 9, MaxUpgradeLevel: 1, Rarity: CardRarity.Common } &&
+                        card.EnergyCost.Canonical == 1 && card.Tags.Contains(GuZhenRenTags.LuDao) &&
+                        tips.Any(t => t.Id.Contains(ParentMod.Keyword + "PIN_JIE_9.title")) &&
+                        tips.Any(t => t.Id.Contains(ParentMod.Keyword + "XIAN_GU.title")), $"rank or tips {card.Id} +{i}");
+                    Check(card is GuiGu ? card.DynamicVars.Block.BaseValue == 10 + 3 * i :
+                        card.DynamicVars.Damage.BaseValue == 12 + 3 * i, $"upgrade {card.Id} +{i}");
+                    Check(ModelDb.Relic<RecipeDaErHuaXiao>().Ingredients[1].Matches(card) == (i == 1),
+                        $"Great to Small needs an upgraded auxiliary: {card.Id} +{i}");
+                }
             }
         }
         foreach (var power in new PowerModel[] { ModelDb.Power<RuleChainPower>(), ModelDb.Power<RuleFloorPower>(),
@@ -51,6 +67,43 @@ internal static class RulePathCheck
         await RuleOffenseCheck.Run(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         await Hands(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         Check(player.Deck.Cards.Select(c => (c.Id, c.CurrentUpgradeLevel)).SequenceEqual(deck), "combat changed deck");
+        await NativeRecipe(player, run);
+    }
+
+    private static async Task NativeRecipe(Player player, RunState run)
+    {
+        var selector = new TestCardSelector();
+        using var tests = CardSelectorStack.SetTestSelector(selector);
+        var core = run.CreateCard<Gu.Xian>(player);
+        await CardPileCmd.Add(core, PileType.Deck, skipVisuals: true);
+        var recipe = await RelicCmd.Obtain<Parent.Relics.RecipeWuJinXuanGuangQi>(player);
+        selector.PrepareToSelect(new CardModel[] { core });
+        Check(await new SmithRestSiteOption(player).OnSelect() && core.IsUpgraded, "smith Limit");
+
+        // Missing binds the workshop's actual ingredient predicates, not our own recipe rules.
+        var candidates = Pilgrimage.Missing(player).Where(x => x.Move is Gu.WuJinXuanGuangQi)
+            .Select(x => x.Material).Where(c => !c.IsUpgraded).ToArray();
+        Check(candidates.Any(c => c is GuiGu) && candidates.Any(c => c is JuGu) &&
+            !candidates.Any(c => c is GuiJuGu), "Five Restrictions: both real Gu, not the combined technique");
+        var compass = run.CreateCard<GuiGu>(player);
+        var square = run.CreateCard<JuGu>(player);
+        await CardPileCmd.Add(compass, PileType.Deck, skipVisuals: true);
+        await CardPileCmd.Add(square, PileType.Deck, skipVisuals: true);
+        Check(compass.Pile == player.Deck && square.Pile == player.Deck &&
+            !Pilgrimage.Pool(player).Any(c => c is GuiGu or JuGu), "both immortals must coexist and leave the reward pool");
+        var craft = new Parent.RestSite.AssembleShaZhaoRestSiteOption(player);
+        Check(craft.IsEnabled, "Five Restrictions unavailable");
+        // The game's selector drains the model queue before any index choices.
+        selector.PrepareToSelect(new CardModel[] { ModelDb.Card<Gu.WuJinXuanGuangQi>() });
+        selector.PrepareToSelect(new CardModel[] { core });
+        selector.PrepareToSelect(new CardModel[] { compass });
+        await craft.OnSelect(); // The parent can return false even after successful synthesis.
+        Check(recipe.IsCrafted && player.Deck.Cards.Count(c => c is Gu.WuJinXuanGuangQi) == 1 &&
+            !player.Deck.Cards.Contains(core) && !player.Deck.Cards.Contains(compass) && player.Deck.Cards.Contains(square),
+            "Five Restrictions consumed the wrong materials");
+        Check(Pilgrimage.Pool(player).Where(c => c is GuiGu or JuGu).ToArray() is [GuiGu],
+            "only the consumed immortal should return to the reward pool");
+        GD.Print("[CombatCheck] Rule Path: rank-nine Compass and Square, native Five Restrictions crafted with Limit+ and Compass; Square kept");
     }
 
     private static async Task Hands(Player player, CombatState combat)
@@ -100,7 +153,7 @@ internal static class RulePathCheck
         Check(start - enemy.CurrentHp == 26, "Add must start a chain without Fairness");
         var measure = await Put<StartSquare>();
         var compass = await Put<GuiGu>();
-        var catchable = await Put<TieShouGu>(PileType.Draw);
+        var catchable = await Put<JuGu>(PileType.Draw);
         await Put<StartStoneSkin>(PileType.Draw);
         await Use(compass, 1);
         Check(catchable.Pile == state.Hand && state.Hand.Cards.Any(c => c is StartStoneSkin), "starter did not complete Compass");
@@ -111,7 +164,7 @@ internal static class RulePathCheck
         state.ResetEnergy();
         var circle = await Put<StartCircle>();
         var square = await Put<JuGu>();
-        var prize = await Put<JinZhenGu>(PileType.Draw);
+        var prize = await Put<GuiGu>(PileType.Draw);
         var block = body.Block;
         await Use(circle, 1);
         await Use(square, 1);
@@ -143,6 +196,19 @@ internal static class RulePathCheck
         await DamageCmd.Attack(30).FromMonster(other.Monster!).WithHitCount(4).WithNoAttackerAnim().Execute(ctx);
         Check(block - body.Block == 8 && hp - other.CurrentHp == 12, "actual hit or backlash differs from the finisher preview");
         GD.Print("[CombatCheck] Rule Path: mixed pairs, Add, One discount, Small and Great to Small 30x4 -> 8x1 + 12 recoil passed");
+
+        await CardPileCmd.RemoveFromCombat(state.AllCards.ToArray(), skipVisuals: true);
+        state.ResetEnergy();
+        var aperture = ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable();
+        player.AddRelicInternal(aperture, silent: true);
+        try
+        {
+            await Use(await Put<GuiGu>(), 1);
+            await Use(await Put<JuGu>(), 1);
+            await Use(await Put<Gu.YueGuangGu>(), 0);
+            await Use(await Put<Gu.YueGuangGu>(), 1);
+        }
+        finally { player.RemoveRelicInternal(aperture, silent: true); }
     }
 }
 #endif
