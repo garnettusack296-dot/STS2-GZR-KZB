@@ -9,10 +9,11 @@ from math import atan2, cos, pi, sin, tau
 import numpy as np
 from PIL import Image, ImageDraw
 
+import fortune_omens as omens
 import vital_art as v
 from light_path_art import backdrop, finish, flash, rng, u
-from renewal_art import ROOT, dew, mote, paint, path, stream, wash
-from vital_art import arc, brush, curve, glow, leaf, local, mix, oval, poly, ray, spark, stroke, swipe
+from renewal_art import ROOT, mote, paint, path, stream, wash
+from vital_art import arc, brush, curve, glow, local, mix, oval, poly, ray, spark, stroke, swipe
 
 
 INK = '130f23'
@@ -59,135 +60,6 @@ def limb(points, size, color, rim):
         if i:
             oval(a, w*.31, w*.38, color, INK, 2, t)
             brush(arc(a, w*.27, w*.31, 3.4, 5.5), rim, w*.17)
-
-
-def metal():
-    # Stag beetle catching a discharge between the two tines of its antlers.
-    backdrop((298, 137), '14102b', '57366c', 'ea735a')
-    for i in range(11):
-        p = (u(-110, 245), u(160, 460))
-        end = ray(p, u(270, 570), u(-.84, -.5))
-        swipe(rng.choice(['322147', '92527e', 'd77959']), u(4, 31), p, end)
-    for p in [(80, 30), (469, -30), (528, 231), (447, 346)]:
-        line = curve(p, (294, 66), (392, 212), (336, 101))
-        filament(line, 5)
-        flecks(line, 11, 38, [GOLD, 'e57645'], -.55)
-    for leg in [[(180, 212), (79, 154), (16, 172), (-12, 152)],
-                [(202, 177), (152, 87), (176, 38), (163, 16)],
-                [(236, 199), (323, 237), (375, 228), (401, 261)],
-                [(226, 240), (290, 318), (272, 366), (296, 398)]]:
-        limb(leg, 35, 'ad5434', SUN)
-    # Open wing covers, one in deep purple reflection, one in the direct light.
-    shape('ffd777 b45632 552039 1f1436', (130, 196), (167, 307),
-          (233, 191), (208, 282, 104, 340, -8, 355), (38, 251, 112, 170, 233, 191))
-    for i in range(6):
-        swipe('e89049', 3, (219, 200), (145, 293+i*9), (19+i*22, 338-i*12))
-    shape('ffe884 f39928 903327 321533', (140, 126), (154, 234),
-          (209, 178), (168, 224, 93, 255, 10, 222), (58, 157, 143, 113, 209, 178))
-    paint('713039', (22, 221), (115, 217, 174, 160), (179, 176), (111, 240, 22, 221))
-    swipe(SUN, 9, (35, 207), (93, 155), (140, 144), (180, 164))
-    shape('fff89d ffa51c c44b21 522138', (248, 216), (175, 356),
-          (239, 195), (271, 216, 263, 329, 148, 382), (134, 340, 146, 251, 239, 195))
-    paint('893227', (152, 368), (198, 328, 210, 275, 214, 222), (226, 257),
-          (240, 260), (212, 334, 152, 368))
-    swipe(SUN, 10, (160, 351), (152, 297), (205, 234), (235, 219))
-    for p in [(139, 185), (103, 199), (203, 269), (185, 308)]:
-        oval(p, 14, 9, '5a2633', GOLD, 2, -.6)
-        swipe(SUN, 4, p, ray(p, 16, -.65))
-    # Mandibles have different silhouettes and converge on the same light.
-    shape('ffffad ffa916 b7481d 391532', (261, 54), (290, 143),
-          (209, 149), (194, 87, 258, 29, 346, 34), (302, 47, 284, 68), (314, 61),
-          (273, 89), (266, 119), (293, 100), (267, 154), (237, 174))
-    paint('a64124', (221, 137), (221, 89, 255, 68), (240, 112), (259, 105), (235, 145))
-    swipe(IVORY, 6, (218, 113), (233, 63), (277, 40), (331, 36))
-    shape('ffffac f6a920 b64221 532035', (335, 154), (368, 216),
-          (263, 166), (313, 136), (307, 156), (349, 140), (384, 103), (375, 131),
-          (416, 118, 436, 68), (430, 145, 353, 214, 264, 201))
-    swipe(SUN, 9, (281, 186), (358, 178), (397, 156), (426, 98))
-    paint('8b3628', (299, 199), (364, 182, 378, 165), (358, 188), (330, 198))
-    shape('fee65d ce6923 7c3025 281832', (227, 121), (236, 212),
-          (183, 158), (212, 122, 240, 112), (256, 137), (285, 144), (301, 189),
-          (269, 237, 217, 215), (174, 205, 183, 158))
-    paint(INK, (193, 146), (236, 160), (283, 196), (265, 215), (196, 183))
-    eye((210, 155), 17, .49)
-    eye((269, 190), 19, .44)
-    shape('fff8a1 e7841d 77301d', (237, 134), (220, 201), (221, 148), (248, 120),
-          (277, 140), (268, 170), (233, 187), (244, 158), w=3)
-    shape('ffeb7d e69114 8d3223 381633', (175, 172), (201, 244),
-          (157, 208), (154, 180, 185, 150), (194, 201, 250, 219), (221, 248), (183, 225))
-    swipe(SUN, 7, (174, 172), (184, 209), (234, 228))
-    swipe(IVORY, 4, (231, 146), (248, 130), (265, 140))
-    glow((337, 104), 109, GOLD, .8)
-    for angle in (.35, 2.25, 4.45):
-        filament(arc((336, 104), 35, 25, .12, 2.95, angle), 7)
-    flash((336, 104), 48, GOLD, -.42)
-    flash((188, 203), 15, GOLD, -.44)
-
-
-def wood():
-    # A twig mantis bends to feed a single drop to the newly-opened blossom.
-    backdrop((303, 140), '0b1a29', '1e6252', 'e7dc65')
-    for i in range(13):
-        x = u(-90, 570)
-        swipe(rng.choice(['144047', '234f42', '327356']), u(5, 38),
-              (x, 405), (x+u(-118, 36), 180), (x+u(-80, 65), -46))
-    glow((328, 113), 217, 'ffe878', .53)
-    for i in range(9):
-        p = (u(12, 505), u(8, 340))
-        leaf(p, ray(p, u(18, 51), -.83), u(5, 22), '1e5843 709842 c2d456', .18)
-    for p, q, w in [((-39, 392), (174, 228), 100), ((546, 443), (406, 182), 117),
-                    ((31, 414), (336, 302), 115), ((406, 409), (565, 220), 102)]:
-        leaf(p, q, w, '0c2330 115044 4f9861', .3)
-    for leg in [[(143, 169), (72, 227), (103, 293), (57, 337)],
-                [(167, 131), (117, 71), (79, 41), (62, -7)],
-                [(228, 119), (201, 202), (298, 176), (323, 197)]]:
-        limb(leg, 30, '59953a', 'dded7e')
-    shape('c6ea62 439843 185f49 132d39', (134, 113), (162, 219),
-          (261, 118), (154, 38, 96, 201, -31, 156), (61, 274, 182, 218, 261, 118))
-    for j in range(3):
-        leaf((231-j*13, 135+j*7), (4+j*21, 37+j*11), 98-j*21,
-             ['154b43 478139 b8e153', '1e6745 78b738 e5f278', '427c35 97cb38 eef785'][j], .15)
-    shape('c2e957 3f983d 0e4c40', (187, 153), (213, 188), (143, 181),
-          (158, 112, 242, 91), (269, 89), (251, 130), (191, 142, 172, 183))
-    # Leaf-shaped raptorial arm, with jagged inner teeth.
-    shape('aace43 28774b 103347', (161, 186), (175, 251),
-          (193, 128), (164, 226, 141, 253), (195, 230, 231, 173), (201, 189), (223, 124))
-    shape('fcf684 92be36 125b47', (205, 211), (219, 252),
-          (138, 259), (171, 213, 226, 172, 289, 198), (248, 195, 227, 215),
-          (213, 214), (216, 226), (198, 223), (200, 232), (178, 230), (164, 253))
-    swipe(SUN, 5, (150, 248), (207, 181), (263, 194))
-    for strand in [((252, 105), (185, 25), (284, 23), (286, -24)),
-                   ((298, 101), (346, 13), (394, 69), (439, -23))]:
-        stream(curve(*strand), 11, INK, '5b9838', SUN)
-    for p, q in [((249, 104), (168, 49)), ((281, 99), (246, 22)),
-                 ((315, 107), (359, 28))]:
-        leaf(p, q, 42, '216341 8cbf3e f4fa7c', .19)
-    shape('e7ef84 6aca4c 248448 0d3744', (256, 78), (275, 164),
-          (211, 74), (277, 116, 331, 78), (324, 141, 291, 165), (246, 148), (218, 124))
-    paint('195945', (226, 105), (278, 131), (324, 105), (293, 161), (262, 149))
-    eye((250, 120), 23, .46, 'f29e18', 'fffe96')
-    eye((309, 114), 18, -.68, 'f29e18', 'fffe96')
-    paint('bbdc49', (260, 96), (282, 103), (303, 94), (282, 145), edge=INK, w=2.5)
-    swipe(IVORY, 5, (263, 99), (277, 104), (282, 134))
-    swipe(SUN, 4, (272, 152), (289, 164), (298, 146))
-    # Petals are bent around the incoming drop, not a circular flower emblem.
-    center = (309, 287)
-    for i, q in enumerate([(416, 225), (317, 244), (235, 242), (175, 289), (458, 299),
-                           (214, 346), (368, 349), (327, 363)]):
-        a = atan2(q[1]-287, q[0]-309)
-        c = ((309+q[0])/2, (287+q[1])/2)
-        left, right = ray(c, 56, a-1.35), ray(c, 60, a+1.77)
-        wash(curve(center, left, q) + curve(q, right, center), center, q,
-             'fff794', 'ff987e', 'c64262', '712c51', edge='401c38', w=3)
-        swipe('fff1c0', 7, center, left, q)
-    glow(center, 82, GOLD, .79)
-    for _ in range(16):
-        oval(ray(center, u(2, 30), u(0, tau)), 3, 5, SUN)
-    filament(curve((479, 122), (452, 244), (340, 146), (298, 221)), 5)
-    dew((295, 222), 31, True)
-    glow((292, 224), 76, '54ffaf', .55)
-    flash((279, 207), 17, 'b4ff96')
-    flecks(curve((219, 261), (357, 275), (389, 163)), 16, 26, [SUN, 'd1f064'], -1, 6)
 
 
 def flying_lots():
@@ -760,71 +632,6 @@ def stride():
         stone(p, u(6, 15), u(-1, 1), 'eacc70', '805435', '262337')
 
 
-def season():
-    # Sun and moon occupy opposite wings of an hourglass moth. Tilt the entire
-    # thorax, but let the last few grains drop vertically onto the dawn horizon.
-    backdrop((251, 247), '100e2b', '473074', 'ff7959')
-    for i in range(5):
-        y = 272+i*23
-        line = curve((-12, y-24), (125, y+36), (362, y+36), (523, y-69))
-        stream(line, 60, '301644', '763066', 'db5364', 'ff9869')
-    for i in range(17):
-        p = (u(14, 484), u(9, 282))
-        spark(p, u(2, 7), 'ffe7b5', .13)
-    oval((247, 351), 65, 65, 'ffd16a')
-    glow((247, 351), 112, 'ffac37', .71)
-    for i in range(6):
-        swipe('81264b', 4+i, (114-i*19, 327+i*13), (257, 339+i*13), (413+i*23, 321+i*13))
-    # Unequal wing spans and scalloped edges.
-    for s, tip, tint, shadow in [(-1, (11, 28), 'ca64bf', '38235f'), (1, (451, 11), '39c6d4', '19306b')]:
-        root = (269+12*s, 144)
-        wing = path(root, (266+111*s, 46, *tip), (260+216*s, 99, 266+174*s, 147),
-                    (264+187*s, 151), (263+146*s, 187, 268+104*s, 182),
-                    (263+206*s, 238, 245+130*s, 291), (251+116*s, 266),
-                    (249+72*s, 300, 240+123*s, 353), (262+40*s, 317, 239+13*s, 205))
-        wash(wing, tip, (249, 242), SUN, tint, shadow, '1c1437', edge=INK, w=5)
-        for j in range(3):
-            pt = (262+(180-j*27)*s, 61+j*45)
-            swipe(shadow, 5, root, (250+s*102, 93+j*37), pt)
-        swipe(SUN, 6, root, (270+113*s, 53), tip)
-        swipe(tint, 18, root, (258+168*s, 222), (259+116*s, 265))
-        swipe('ffbd5e', 4, root, (250+s*100, 237), (250+68*s, 291), (245+119*s, 345))
-        for j in range(4):
-            p = (246+s*(67+18*j), 249-17*j)
-            oval(p, 5+j, 8+j, SUN if j == 2 else tint, INK, 2, -.7*s)
-    # Waning moon at left; a radiant sun at right.
-    oval((130, 116), 41, 41, 'ffe9ad', INK, 4)
-    oval((143, 106), 36, 36, '63347e')
-    spark((149, 102), 19, IVORY, .21)
-    for i in range(10):
-        a = i*tau/10
-        swipe(SUN, 6, ray((369, 101), 30, a), ray((369, 101), 54, a))
-    oval((369, 101), 32, 32, 'ff9927', INK, 4)
-    oval((369, 101), 23, 23, SUN)
-    glow((365, 103), 83, GOLD, .6)
-    for s in [-1, 1]:
-        stream(curve((274+s*17, 115), (277+s*12, 34), (288+s*93, 72), (277+s*87, 8)),
-               13, INK, 'b67b56', SUN)
-    oval((271, 116), 35, 29, '332044', INK, 4)
-    for s in (-1, 1):
-        eye((273+19*s, 109+3*s), 12, -.5*s, '5bc7ea')
-    shape('c1ffff 4688b8 211e4f 503576', (281, 139), (246, 268),
-          (219, 125), (322, 146), (308, 193, 271, 200), (300, 238, 286, 289),
-          (187, 265), (199, 214, 245, 194), (215, 169, 219, 125))
-    paint('ffb226', (231, 156), (303, 170), (254, 187, 259, 200), (239, 258),
-          (277, 277), (203, 258), (241, 244), (255, 197))
-    swipe(IVORY, 5, (227, 132), (222, 170), (249, 190))
-    swipe(ICE, 5, (273, 209), (289, 242), (280, 279))
-    for a, b in [((216, 125), (324, 147)), ((183, 263), (290, 289))]:
-        stroke([a, b], INK, 19)
-        stroke([a, b], GOLD, 10)
-        swipe(SUN, 6, a, b)
-    for i in range(6):
-        oval((239+i*.5, 218+i*8), 2, 3, SUN)
-    flash((256, 197), 26, 'ffcd44', .23)
-    filament(curve((-20, 270), (159, 371), (453, 322), (535, 154)), 5)
-
-
 def antlers():
     for s in (-1, 1):
         def at(x, y):
@@ -935,10 +742,10 @@ def omen():
     spark((55, 28), 14, IVORY, .16)
 
 
-CARDS = {'JinYunGu': metal, 'MuYunGu': wood, 'FeiQian': flying_lots,
+CARDS = {'JinYunGu': omens.metal, 'MuYunGu': omens.wood, 'FeiQian': flying_lots,
          'ShuiYunGu': water, 'HuoYunGu': fire, 'TuYunGu': earth,
          'BiHuo': dodge, 'NaYun': gather, 'SanYun': scatter, 'XiaoZai': ward, 'PoYun': shatter,
-         'ZouYunGu': stride, 'ShiYunGu': season}
+         'ZouYunGu': stride, 'ShiYunGu': omens.season}
 POWERS = {'JinYunPower': antlers, 'MuYunPower': sprout, 'ShuiYunPower': tide,
           'HuoYunPower': blaze, 'TuYunPower': ridge, 'ZouYunPower': hare,
           'ShiYunPower': hourglass, 'StoredLuckPower': omen}
@@ -950,7 +757,10 @@ def render(name, draw, seed):
     if name in CARDS:
         v.S = 3
         draw()
-        finish(name)
+        if draw in (omens.metal, omens.wood, omens.season):
+            omens.finish(name)
+        else:
+            finish(name)
     else:
         v.S = 7
         v.canvas = Image.new('RGBA', (88*v.S, 88*v.S))
