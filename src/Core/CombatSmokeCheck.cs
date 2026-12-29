@@ -870,6 +870,13 @@ internal static class CombatSmokeCheck
             var card = combat.CreateCard(model, player);
             if (card is NianFuLiQiang)
                 await CardPileCmd.Add(combat.CreateCard<SuiYingToken>(player), PileType.Hand, skipVisuals: true);
+            // The attack sweep calls OnPlayWrapper directly. Supply the Blade's
+            // actual cost here; FortuneCheck also tests the empty and replay cases.
+            if (card is XueYunJinDao)
+            {
+                await PowerCmd.Apply<StoredLuckPower>(context, player.Creature, 3, player.Creature, null);
+                if (LuckRoll.Stock(player) < 3) throw new InvalidOperationException("Golden Blade fixture lacks Luck");
+            }
             if (card is ChunJian or BenLeiHuangNiaoBian) await CreatureCmd.GainBlock(target, 10m, ValueProp.Unpowered, null);
             var hp = target.CurrentHp;
             GD.Print($"[CombatCheck] playing {card.Id}: HP {hp}");
@@ -884,6 +891,8 @@ internal static class CombatSmokeCheck
             }
             if (hp <= target.CurrentHp || card.Pile?.Type == PileType.Play)
                 throw new InvalidOperationException($"{card.Id} stalled or dealt no damage");
+            if (card is XueYunJinDao && LuckRoll.Stock(player) != 0)
+                throw new InvalidOperationException("Golden Blade must spend all Luck");
             if (card is ChunJian)
             {
                 if (hp - target.CurrentHp != 30) throw new InvalidOperationException("Expected 30 piercing damage");
