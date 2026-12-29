@@ -51,7 +51,7 @@
   "GZR_KZB_CANON_BIND.title": "Bind Mark · Recruitment",
   "GZR_KZB_CANON_BIND.description": "Recruit marked foes at or below the gold line when their turn starts. Regular attacks can still kill. Minions, story characters and special parts cannot join.\nRetainers attack at turn start and intercept unblocked attacks in order. Excess damage reaches you. Rest at camps.",
   "GZR_KZB_DOMINION.title": "Enslavement · Command",
-  "GZR_KZB_DOMINION.description": "[blue]{Used}/{Limit}[/blue] slots used. Normal foes cost 1, elites 2 and bosses 3.\nStart with 3 slots. Gain 1 at both 3 and 10 Soul progress.\nReplace the oldest recruits first to make room. Only the first passes on remaining HP.",
+  "GZR_KZB_DOMINION.description": "[blue]{Used}/{Limit}[/blue] slots used. Normal foes cost 1, elites 2 and bosses 3.\nStart with 3 slots. Gain 1 at both 3 and 10 Soul progress. Lingchi Gu can start refinement at 0 Souls. The first settlement each combat gives progress; recruiting and temporary Souls do not.\nReplace the oldest recruits first to make room. Only the first passes on remaining HP.",
   "GZR_KZB_ROSTER.title": "Retainers · Front to back",
   "GZR_KZB_ROSTER.description": "{Name} ({Cost})  {Hp}/{MaxHp} HP  Attack {Attack}",
   "GU_ZHEN_REN_KEYWORD_GUANG_DAO.description": "Each point of light was a Gu. Its name was Hope.",

@@ -72,6 +72,27 @@ public static class ModLocalizationLoader
                 entries.Remove(wolf + ".kai");
                 entries.Remove(wolf + ".legacy");
             }
+            if (tableName == "relics" && normalizedLang is "zhs" or "eng")
+            {
+#if MY_GUZHENREN
+                const string prefix = "MY_GU_ZHEN_REN_RELIC_";
+#else
+                const string prefix = "GU_ZHEN_REN_RELIC_";
+#endif
+                // Append to the parent's translation; keep its live ExtraSmith variable.
+                void Explain(string id, string zh, string en)
+                {
+                    var key = prefix + id + ".description";
+                    if (!locTable.HasEntry(key)) return;
+                    var original = locTable.GetRawText(key);
+                    var rule = normalizedLang == "zhs" ? zh : en;
+                    if (!original.Contains(rule, StringComparison.Ordinal)) entries[key] = original + "\n" + rule;
+                }
+                Explain("XIAN_GU_CAN_HAI", "牌组中重复的仙蛊因唯一性被销毁时，每只补充1次。",
+                    "Gain 1 charge for each duplicate Immortal Gu destroyed by the uniqueness rule in your deck.");
+                Explain("CUN_GUANG_YIN", "在同一次锻造中选两张牌，一起确认。仅剩一张可升级时选一张。",
+                    "Select both cards in the same Smith action. If only one can be upgraded, select it alone.");
+            }
             if (tableName == "card_keywords")
             {
                 // CardRankDescriptionPatch prepends the active parent's keyword namespace.

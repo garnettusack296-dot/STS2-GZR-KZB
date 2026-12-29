@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Reflection.Emit;
 using GZR_KZB.Core;
 using HarmonyLib;
+using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.Runs;
@@ -22,6 +23,17 @@ internal static class KaiCampfireBridge
 
     internal static void Initialize()
     {
+        // Kai's single-to-double upgrade patch asks for exactly two even when
+        // only one card remains. Skip only that expansion, not the game picker.
+        try
+        {
+            if (ParentMod.FindType("Patches.CunGuangYinSmithPatch") is { } smith &&
+                AccessTools.DeclaredMethod(smith, "Prefix", [typeof(Player), typeof(CardSelectorPrefs).MakeByRefType()]) is { } prefix)
+                new Harmony(Entry.ModId + ".LastSmith").Patch(prefix,
+                    prefix: new HarmonyMethod(typeof(KaiCampfireBridge), nameof(CanDouble)));
+        }
+        catch (Exception ex) { Entry.Logger.Warn($"Last-card smith guard unavailable: {ex.Message}"); }
+
         var type = ParentMod.FindType("Patches.RestSiteOptionPrunePatch");
         var sync = ParentMod.FindType("Patches.RestSiteChoiceSyncPatch");
         if (type == null || sync == null) return;
@@ -54,6 +66,10 @@ internal static class KaiCampfireBridge
             Entry.Logger.Warn($"Campfire integration unavailable: {ex.Message}");
         }
     }
+
+    private static bool CanDouble(Player __0, CardSelectorPrefs __1) =>
+        __1.MinSelect != 1 || __1.MaxSelect != 1 || __0.GetRelic<Parent.Relics.CunGuangYin>() == null ||
+        __0.Deck.UpgradableCardCount >= 2;
 
     private static bool IsRecipeQuery(CodeInstruction code) => code.opcode == OpCodes.Call &&
         code.operand is MethodInfo { Name: "GetAvailableRecipes" } query &&

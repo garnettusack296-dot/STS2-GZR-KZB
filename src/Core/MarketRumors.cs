@@ -1,5 +1,6 @@
 using GZR_KZB.Events;
 using GZR_KZB.Relics;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -7,6 +8,7 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Odds;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 
@@ -18,6 +20,28 @@ internal static class MarketRumors
 {
     internal const int GuLead = 1, Inheritance = 2, Ingredient = 3;
     private static readonly HashSet<Player> Buying = [];
+
+    internal static void Initialize()
+    {
+        try
+        {
+            new Harmony(Entry.ModId + ".MarketTutorial").Patch(
+                AccessTools.DeclaredMethod(typeof(UnknownMapPointOdds), nameof(UnknownMapPointOdds.Roll)),
+                postfix: new HarmonyMethod(typeof(MarketRumors), nameof(TutorialQuestion)));
+        }
+        catch (Exception ex) { Entry.Logger.Warn($"Market: tutorial exception unavailable: {ex.Message}"); }
+    }
+
+    // The first run's third ? returns Monster before the game's normal room
+    // modifiers. Honour a paid ring without rerolling or changing other rooms.
+    private static void TutorialQuestion(IRunState runState, ref RoomType __result)
+    {
+        if (__result != RoomType.Monster || runState.UnlockState.NumberOfRuns != 0 ||
+            runState.Players is not [var p] || p.GetRelic<MarketLetter>() is not { } note || !AtMarkedPoint(note) ||
+            runState.MapPointHistory.SelectMany(act => act).Count(point => point.MapPointType == MapPointType.Unknown) != 2) return;
+        __result = RoomType.Event;
+    }
+
     private static int Price(int kind) => kind switch { GuLead => 40, Inheritance => 60, Ingredient => 80, _ => 0 };
     private static string Text(string key) => new LocString("card_selection", "GZR_KZB_MARKET_" + key).GetFormattedText();
     internal static bool Visible(Player p) => Pilgrimage.Solo(p) && p.Creature.IsAlive &&

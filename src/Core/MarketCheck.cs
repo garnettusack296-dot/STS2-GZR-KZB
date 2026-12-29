@@ -44,7 +44,59 @@ internal static class MarketCheck
             try { await Purchase(run,p,Math.Abs(kind),kind < 0); }
             finally { manager.CleanUp(); }
         }
-        GD.Print("[CombatCheck] Market: shop, picker, map route, three deliveries, three refunds and contract reloads passed");
+        await RepeatMap(UnlockState.all);
+        await RepeatMap(UnlockState.none);
+        GD.Print("[CombatCheck] Market: shop, picker, map route, repeat maps, three deliveries, three refunds and contract reloads passed");
+    }
+
+    // Two different merchants on one path. One earlier ? puts the second paid
+    // room at the tutorial's forced fight, not just a lucky event roll.
+    private static async Task RepeatMap(UnlockState unlocks)
+    {
+        var p = Player.CreateForNewRun<FangYuanCharacter>(unlocks, 1);
+        LocalContext.NetId = p.NetId;
+        var run = RunState.CreateForTest([p], [ModelDb.Act<Overgrowth>()], seed: "TWO-LETTERS");
+        var manager = RunManager.Instance;
+        manager.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
+        try
+        {
+            var start = new MapPoint(0, 0) { PointType = MapPointType.Unknown };
+            var boss = new MapPoint(0, 5) { PointType = MapPointType.Boss };
+            var map = new MockCraftedActMap(1, 6, start, boss);
+            var previous = start;
+            for (int row = 1; row <= 4; row++)
+            {
+                map.Put(0, row, row % 2 == 1 ? MapPointType.Shop : MapPointType.Unknown);
+                var next = map.GetPoint(0, row)!;
+                previous.AddChildPoint(next);
+                previous = next;
+            }
+            previous.AddChildPoint(boss);
+            run.Map = map;
+            run.Act.GenerateRooms(run);
+            run.AppendToMapPointHistory(MapPointType.Unknown, RoomType.Event, null);
+            p.Gold = 200;
+            for (int purchase = 1; purchase <= 2; purchase++)
+            {
+                var shop = map.GetPoint(0, 2 * purchase - 1)!;
+                var question = map.GetPoint(0, 2 * purchase)!;
+                await manager.EnterMapCoord(shop.coord).WaitAsync(TimeSpan.FromSeconds(5));
+                if (purchase == 2 && run.UnlockState.NumberOfRuns == 0)
+                    Check(run.Odds.UnknownMapPoint.Roll(Array.Empty<RoomType>(), run) == RoomType.Monster,
+                        "the unpurchased tutorial fight must remain intact");
+                var offer = MarketRumors.Offers(p).Single(o => o.Kind == MarketRumors.Inheritance);
+                Check(await MarketRumors.Buy(p, offer) && MarketRumors.Mark(p, question), "repeat receipt or ring " + purchase);
+                if (purchase == 2) p.SyncWithSerializedPlayer(p.ToSerializable());
+                var letter = p.GetRelic<MarketLetter>()!;
+                Check(MarketRumors.Mark(p, question) && letter.Floor == run.ActFloor, "ring missing after reload");
+                await manager.EnterMapCoord(question.coord).WaitAsync(TimeSpan.FromSeconds(5));
+                GD.Print($"[RepeatMap] {ParentMod.Id} runs={run.UnlockState.NumberOfRuns} purchase={purchase} " +
+                    $"room={run.CurrentRoom?.RoomType} id={run.CurrentRoom?.ModelId} pending={letter.Kind} gold={p.Gold}");
+                Check(run.CurrentRoom is EventRoom ev && ev.CanonicalEvent.Id == EncounterPaths.ForRumor(p).Id &&
+                    letter.Kind == 0 && p.Gold == 200 - 60 * purchase, $"marked question #{purchase} was not delivered");
+            }
+        }
+        finally { manager.CleanUp(); }
     }
 
     private static async Task Purchase(RunState run, Player p, int kind, bool refund)

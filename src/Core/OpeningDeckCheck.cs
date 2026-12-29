@@ -268,11 +268,24 @@ internal static class OpeningDeckCheck
             Check(!HasPreview(soul), "settled local preview");
             Committed(run.Players[0], soul);
             Committed(run.Players[1], strength);
+            // Depart the start floor with both players committed. The host's
+            // save must restore the same streams, not merely two valid decks.
+            run.ActFloor = 8;
+            _ = run.Rng.MonsterAi.NextInt(127);
+            _ = run.Rng.CombatTargets.NextInt(127);
+            _ = run.Players[1].PlayerRng.Rewards.NextInt(127);
+            var streams = StreamState(run);
             run = await ReloadParty();
             Check(!HasPreview(soul) && run.Players.All(p => !OpeningDraftSave.Pending(run, p.NetId)), "settled party reload");
             Committed(run.Players[0], soul);
             Committed(run.Players[1], strength);
+            Check(StreamState(run) == streams, "mid-run party RNG changed on reload");
             manager.CleanUp();
+            Check(ResourceLoader.Load<Texture2D>(ParentMod.Images + "character_select/char_select_fang_yuan.png")?.GetWidth() > 0 &&
+                ResourceLoader.Load<PackedScene>($"res://{ParentMod.Id}/scenes/fang_yuan_bg.tscn")?.CanInstantiate() == true &&
+                ResourceLoader.Load<PackedScene>($"res://{ParentMod.Id}/scenes/fang_yuan_icon.tscn")?.CanInstantiate() == true,
+                "character assets unavailable after lobby cleanup");
+            GD.Print("[PartyReload] two decks, AI/targets/shuffle/reward streams and character assets after cleanup passed");
 
             run = StartParty(mixed: true);
             before = run.Players[0].Deck.Cards.ToArray();
@@ -292,5 +305,9 @@ internal static class OpeningDeckCheck
         }
         finally { manager.CleanUp(); }
     }
+
+    internal static string StreamState(RunState run) => string.Join('|',
+        new[] { run.Rng.MonsterAi, run.Rng.CombatTargets, run.Rng.Shuffle }.Concat(run.Players.Select(p => p.PlayerRng.Rewards))
+            .Select(r => r.ToSerializable()).Select(s => $"{s.counter}:{s.state0}:{s.state1}:{s.state2}:{s.state3}"));
 }
 #endif

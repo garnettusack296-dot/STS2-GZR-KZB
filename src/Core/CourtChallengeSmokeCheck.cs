@@ -5,13 +5,18 @@ using GZR_KZB.Powers;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Unlocks;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Data;
 
@@ -36,11 +41,46 @@ internal static class CourtChallengeSmokeCheck
         probe.Patch(intro, prefix: new HarmonyMethod(typeof(CourtChallengeSmokeCheck), nameof(SkipIntro)));
         try
         {
-            if (filter == "duke") await CheckRules(player, run);
+            if (filter == "duke")
+            {
+                await CheckRules(player, run);
+                RunManager.Instance.CleanUp();
+                var host = await TwoPlayers(1);
+                var guest = await TwoPlayers(2);
+                Check(host == guest, "different Long Gong phase state by local player");
+                GD.Print("[DukeParty] both local viewpoints: two players, phase change, HP and RNG agree (offline)");
+            }
             else await CourtPartySmokeCheck.Run(player, combat, run, filter);
             if (filter == "party") await DominionCourtCheck.Run();
         }
         finally { probe.Unpatch(intro, HarmonyPatchType.Prefix, probe.Id); }
+    }
+
+    // Isolate viewer-dependent game logic. These are sequential deterministic
+    // simulations on one machine, not Steam clients or a transport test.
+    private static async Task<string> TwoPlayers(ulong viewer)
+    {
+        var party = new[] { Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1),
+            Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 2) };
+        var run = RunState.CreateForTest(party, [ModelDb.Act<Overgrowth>()], seed: "COURT-PAIR");
+        LocalContext.NetId = viewer;
+        RunManager.Instance.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
+        try
+        {
+            LocalContext.NetId = viewer;
+            var combat = await CombatSmokeCheck.EnterEncounter<Parent.Encounters.LongGongEncounter>(run);
+            var boss = combat.Enemies.Single(c => c.Monster is Parent.Monsters.LongGong);
+            Check(combat.Players.Count == 2 && !boss.HasPower<CourtWardPower>() && !boss.HasPower<FateClockPower>(), "party difficulty");
+            await CreatureCmd.Kill(combat.Enemies.Single(c => c != boss), true);
+            await CreatureCmd.Kill(boss);
+            await CombatSmokeCheck.NextPlayerTurn(party[0], combat);
+            Check(boss.Monster is Parent.Monsters.LongGong { IsInSecondPhase: true } && boss.IsAlive, "party transition");
+            var state = $"{boss.CurrentHp}:{party[0].Creature.CurrentHp}:{party[1].Creature.CurrentHp}:{OpeningDeckCheck.StreamState(run)}";
+            await CreatureCmd.Kill(boss);
+            await CombatManager.Instance.CheckWinCondition();
+            return state;
+        }
+        finally { RunManager.Instance.CleanUp(); }
     }
 
     private static async Task CheckRules(Player player, RunState run)

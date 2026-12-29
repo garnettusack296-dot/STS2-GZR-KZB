@@ -82,9 +82,10 @@ internal static class FutureCampCheck
         player.RemoveRelicInternal(other, silent: true);
         player.RemoveRelicInternal(plain, silent: true);
         await CheckCamp(player, run, recipe, native);
+        await SmithRelicCheck.Run(player, run);
     }
 
-    private static RestSiteOption[] Visible(IReadOnlyList<RestSiteOption> options)
+    internal static RestSiteOption[] Visible(IReadOnlyList<RestSiteOption> options)
     {
 #if MY_GUZHENREN
         // A detached room skips VFX and button creation but still runs Kai's patched UI filter.
@@ -172,6 +173,8 @@ internal static class FutureCampCheck
         sync.BeginRestSite();
         Check(!Options().OfType<AssembleExtensionShaZhaoRestSiteOption>().Any() && await Choose<HealRestSiteOption>() &&
             Options().Count == 0, "crafted relic granted a repeat action");
+        sync.BeforeLocalRestSiteExited();
+        player.RemoveRelicInternal(bonus, silent: true);
         GD.Print("[CombatCheck] Camp: bonus smith, ordinary action, crafting, consumption and exit passed");
     }
 }

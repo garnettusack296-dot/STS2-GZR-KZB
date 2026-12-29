@@ -126,6 +126,7 @@ public static class Entry
         RefiningRestSite.Initialize();
         Events.RefinementEvents.Initialize();
         Ascension.Initialize();
+        MarketRumors.Initialize();
         MarketPanel.Initialize();
 
         Logger.Info($"{ModId} v{Version} initialized (dir: {ModDirectory}).");

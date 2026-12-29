@@ -273,9 +273,18 @@ public static class MainDaoResonanceSystem
     internal static bool IsPermanentMeal(CardModel card) =>
         card is Cards.ChiKu or Cards.ChiKui or Cards.ChiJi or Gu.ChiLi;
 
-    internal static bool CanReplace(CardCreationResult result) =>
-        !result.HasBeenModified && result.Card.CurrentUpgradeLevel <= 1 &&
-        IsStandardDroppableCard(result.Card) && !IsPermanentMeal(result.Card);
+    internal static bool CanReplace(CardCreationResult result)
+    {
+        var card = result.Card;
+        if (card.CurrentUpgradeLevel > 1 || !IsStandardDroppableCard(card) || IsPermanentMeal(card)) return false;
+        if (!result.HasBeenModified) return true;
+
+        // Silver upgrades every choice, irrespective of type. Only carry over that
+        // one upgrade. ModifyCard can retain old relic provenance after a swap.
+        return card.CurrentUpgradeLevel == 1 && !result.originalCard.IsUpgraded && card.Id == result.originalCard.Id &&
+            card.Enchantment == null && card.Affliction == null &&
+            result.ModifyingRelics.ToArray() is [MegaCrit.Sts2.Core.Models.Relics.SilverCrucible];
+    }
 
     internal static HashSet<ModelId> OwnedImmortals(Player player) =>
         player.Deck.Cards.Where(IsUniqueImmortalGu).Select(c => c.Id).ToHashSet();

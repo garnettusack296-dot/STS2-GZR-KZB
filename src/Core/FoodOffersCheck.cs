@@ -160,6 +160,7 @@ internal static class FoodOffersCheck
             $"uncommonGroups={uncommon} supplyGroups={supply} supplyRuns={suppliedRuns}/{Seeds} tasteRuns={tasteRuns}/{Seeds}");
         Check(mealSwaps == 0, "permanent finisher added or removed by resonance");
         Check(swaps > 0 && common > 0 && uncommon > 0, "missing regular Food supply or resonance");
+        CrucibleCheck.Run();
     }
 }
 #endif

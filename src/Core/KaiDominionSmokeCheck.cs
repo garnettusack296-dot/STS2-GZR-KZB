@@ -96,6 +96,7 @@ internal static class KaiDominionSmokeCheck
             GD.Print("[CombatCheck] Kai dominion: 5 legacy, 3/4/5 slots, first donor only, elite + boss persisted");
         }
         finally { RunManager.Instance.CleanUp(); }
+        await DominionSwapCheck.Run(previous);
     }
 }
 #endif

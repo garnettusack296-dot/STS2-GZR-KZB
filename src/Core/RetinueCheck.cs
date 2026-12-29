@@ -229,6 +229,8 @@ internal static class RetinueCheck
               Dominion.EvictCount(player, Team(), ModelDb.Monster<ShrinkerBeetle>()) == 3,
             "over-budget roster or oldest large recruit");
         GD.Print($"[CombatCheck] Retinue: command 3/4/5, first-only HP, boss 45->27+transfer={inheritedHp}, 3 survivors dealt {expected}");
+        RunManager.Instance.CleanUp();
+        await DominionSwapCheck.Run(player);
     }
 }
 #endif
