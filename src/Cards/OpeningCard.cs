@@ -135,6 +135,6 @@ public abstract class OpeningRoll : OpeningCard, IProbabilityCard
     public void IncreaseBaseChance(decimal percentagePoints)
     {
         var chance = DynamicVars["Chance"];
-        chance.BaseValue = Math.Clamp(chance.BaseValue + percentagePoints, 0m, 100m);
+        chance.BaseValue = Math.Max(0m, chance.BaseValue + percentagePoints);
     }
 }

@@ -5,6 +5,7 @@ using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
@@ -121,13 +122,24 @@ public sealed class JinDingNiuMao() : ExtensionShaZhaoCardBase(2, CardType.Attac
 public sealed class XueYunJinDao() : ExtensionShaZhaoCardBase(1, CardType.Attack, TargetType.AnyEnemy, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.YunDao];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(17, ValueProp.Move), new DynamicVar("ChanceGain", 25)];
+    protected override bool IsPlayable => IsInCombat && LuckRoll.Stock(Owner) > 0;
+    public override bool ShouldPlay(CardModel card, AutoPlayType autoPlayType) =>
+        card != this || autoPlayType == AutoPlayType.None || IsPlayable;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(6, ValueProp.Move), new LuckHits()];
+    private sealed class LuckHits() : DynamicVar("Hits", 0)
+    {
+        public override string ToString() => _owner is XueYunJinDao { IsMutable: true, Owner: { } player }
+            ? LuckRoll.Stock(player).ToString() : "—";
+    }
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        ProbabilitySystem.IncreaseHandProbabilities(Owner, DynamicVars["ChanceGain"].BaseValue);
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!).Execute(context);
+        int hits = LuckRoll.Stock(Owner);
+        if (play.Target is not { IsAlive: true } target || !await LuckRoll.Spend(context, play, hits)) return;
+        if (target.IsAlive && Owner.Creature.IsAlive)
+            await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(target).WithHitCount(hits).Execute(context);
+        await ZouYunPower.Trigger(context, play);
     }
-    protected override void OnUpgrade() { DynamicVars.Damage.UpgradeValueBy(4); DynamicVars["ChanceGain"].UpgradeValueBy(5); }
+    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(2);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]

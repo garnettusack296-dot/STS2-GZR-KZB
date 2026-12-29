@@ -199,22 +199,23 @@ internal static partial class LuckCheck
         var a = await Hold<StartDrawLot>();
         var b = await Hold<StartDrawLot>();
         await Use(await Hold<HongYunGu>(), 0, 0);
-        Panel(a, 34);
-        Aim(run, 34);
+        Check(LuckRoll.Stock(player) == 1 && player.PlayerCombatState!.DrawPile.Cards.Count == 2, "rank-one Luck and draw");
+        Panel(a, 45);
+        Aim(run, 45);
         await Use(a, 1);
         Hits(a, 7);
-        Check(a.DynamicVars["Chance"].BaseValue == 29 && b.DynamicVars["Chance"].BaseValue == 25 && Stock() == 1,
-            "native transfer should be once on the exact card");
-        Panel(b, 49);
+        Check(a.DynamicVars["Chance"].BaseValue == 25 && b.DynamicVars["Chance"].BaseValue == 25 && Stock() == 1,
+            "vital no longer grants rerouting");
+        Panel(b, 60);
         await Use(await Hold<StartFortune>(true), 0, 0);
-        Check(player.Creature.Block == 6 && b.DynamicVars["Chance"].BaseValue == 35 && Stock() == 1, "Guide or bank");
-        Panel(b, 59);
-        Aim(run, 58);
+        Check(player.Creature.Block == 6 && player.PlayerCombatState!.DrawPile.Cards.Count == 1 && Stock() == 1, "Primer or bank");
+        Panel(b, 60);
+        Aim(run, 59);
         await Use(b, 1);
         Hits(b, 7, 4);
-        Check(Stock() == 0 && b.DynamicVars["Chance"].BaseValue == 35, "Guide's bonus was temporary");
+        Check(Stock() == 0 && b.DynamicVars["Chance"].BaseValue == 25 && LuckRoll.Stock(player) == 1, "win spent stored luck");
         await CardPileCmd.Add(a, PileType.Hand, skipVisuals: true);
-        Panel(a, 38);
+        Panel(a, 45);
 
         combat = await Fresh(player, run, 4);
         await Use(await Hold<HongYunGu>(), 0, 0);
@@ -224,7 +225,7 @@ internal static partial class LuckCheck
         bool draws = independent.NextInt(2) == 0;
         await Use(await Hold<DuBoGu>(), 0, 0);
         Check(Stock() == 1 && player.PlayerCombatState!.Energy == (draws ? 2 : 3) &&
-            player.PlayerCombatState.Hand.Cards.Count == (draws ? 4 : 2) &&
+            player.PlayerCombatState.Hand.Cards.Count == (draws ? 3 : 1) &&
             new Rng(run.Rng.Niche.ToSerializable()).NextFloat() == independent.NextFloat(), "independent Gambling Gu");
 
         combat = await Fresh(player, run);
@@ -259,7 +260,7 @@ internal static partial class LuckCheck
             Check(theirs.CombatState == combat && LuckRoll.Bonus(theirs) == 0 && !other.Creature.HasPower<SpareLuckPower>(), "shared with ally");
         }
         finally { combat.RemoveCreature(other.Creature); }
-        GD.Print("[CombatCheck] Luck: independent cards and owner, Guide, transferred base +4, clone, dupe, autoplay passed");
+        GD.Print("[CombatCheck] Luck: independent cards and owner, Primer, clone, dupe, autoplay passed");
 
         combat = await Fresh(player, run, 6);
         var replay = await Hold<StartSmallBet>();
@@ -287,17 +288,18 @@ internal static partial class LuckCheck
         Panel(transfer, 0);
         await Use(transfer, 1);
         Check(Stock() == 2 && keeper.DynamicVars["Chance"].BaseValue == 75, "refined card consumed or received bank");
-        Panel(keeper, 100);
+        Panel(keeper, 105);
+        Aim(run, 99);
         await Use(keeper, 1);
         Hits(keeper, 8, 8, 8);
-        Check(Stock() == 0, "capped win");
+        Check(Stock() == 0, "105% guaranteed win");
 
         combat = await Fresh(player, run);
         var empty = await Hold<ChaYunGu>();
         var eligible = await Hold<StartSmallBet>();
         await Use(await Hold<StartFortune>(), 0, 0);
         Panel(empty, 30);
-        Panel(eligible, 35);
+        Panel(eligible, 25);
         await Use(empty, 0, 0);
         Check(Stock() == 0 && player.Creature.Block == 4, "Inspect Luck rolled with no cards or lost Block");
         combat = await Fresh(player, run, 2);

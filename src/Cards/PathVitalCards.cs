@@ -297,21 +297,15 @@ public sealed class HongYunGu() : PathVitalGu(0, CardType.Power)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.YunDao];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new PowerVar<YunDaoDaoHenPower>(3m), new PowerVar<ZhuanYunPower>(4m), new CardsVar(2)];
+        [new PowerVar<StoredLuckPower>(1m), new CardsVar(1)];
 
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await Give<YunDaoDaoHenPower>(context);
-        await Give<ZhuanYunPower>(context);
+        await LuckRoll.Gain(context, play, DynamicVars[nameof(StoredLuckPower)].IntValue);
         await Draw(context);
     }
 
-    protected override void Grow(int rank)
-    {
-        SetPower<YunDaoDaoHenPower>(rank + 2);
-        SetPower<ZhuanYunPower>(4 + rank / 2);
-        SetValue("Cards", rank >= 9 ? 4 : rank >= 5 ? 3 : 2);
-    }
+    protected override void Grow(int rank) => SetPower<StoredLuckPower>(rank);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]

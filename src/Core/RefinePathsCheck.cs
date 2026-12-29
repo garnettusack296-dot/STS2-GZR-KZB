@@ -191,7 +191,7 @@ internal static class RefinePathsCheck
         Hits(await Play(held: miss), 1, 10);
         Check(Drawn() == 0 && lucky.DynamicVars["Chance"].IntValue == 50, "failed roll did not improve the held card");
         var win = await Put<ZhuanFuGu>();
-        win.IncreaseBaseChance(100);
+        win.IncreaseBaseChance(50);
         Hits(await Play(held: win), 1, 10);
         Check(Drawn() == 2 && lucky.DynamicVars["Chance"].IntValue == 50, "successful roll did not draw exactly two");
         await Reset();

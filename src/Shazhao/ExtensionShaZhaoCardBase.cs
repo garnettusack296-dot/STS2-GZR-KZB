@@ -28,6 +28,7 @@ public abstract class ExtensionShaZhaoCardBase : AbstractShaZhaoCard
         GangRouFengKui => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("WIND")),
         TianJiangSanShan => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("EARTH_GUARD")),
         HuiXuanLongYa => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("BONE_SHELL")),
+        XueYunJinDao => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("LUCK")),
         _ when IsSoulTrial => base.AdditionalHoverTips.Append(Cards.CanonTips.Tip("TRIAL")).Append(Cards.CanonTips.Soul(this)),
         _ when Tags.Contains(Cards.ExpansionDaoTags.HunDao) => base.AdditionalHoverTips.Append(Cards.CanonTips.Soul(this)),
         _ when Tags.Contains(Cards.ExpansionDaoTags.RenDao) => base.AdditionalHoverTips.Append(Cards.CanonTips.Human(this)),

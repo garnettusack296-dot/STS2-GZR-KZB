@@ -51,8 +51,11 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
             if (this is StartBeam or HuiGuang) yield return HoverTipFactory.FromPower<ShanYaoPower>();
             if (WoodGrowth.Natural(this) || this is MuBenGu or DiZangHuaGu or CaoMuJieBingGu or MuMeiGu)
                 yield return CanonTips.Tip("ROOT");
-            if (this is OpeningRoll or LuckRollCard or StartFortune or ZhaoZaiGu or MingYunGu)
+            if (this is OpeningRoll or LuckRollCard or ZhaoZaiGu or MingYunGu or ZhuanFuGu or
+                NaYun or SanYun or XiaoZai or PoYun or ZouYunGu or ShiYunGu)
                 yield return CanonTips.Tip("LUCK");
+            if (this is OpeningRoll or LuckRollCard and not ElementLuckCard or MingYunGu)
+                yield return CanonTips.Tip("SPARE_LUCK");
             if (this is StartLining or TieShouGu or TongPiGu or YanChiGu or JinGangGu or JinLvYiGu or JinZhongZhaoGu or ArmorBladeToken)
                 yield return CanonTips.Tip("ARMOR_FORGE");
             if (this is ShaKengGu or PanShiGu or LingTuGu or StartPit) yield return CanonTips.Tip("EARTH_GUARD");
@@ -78,12 +81,12 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
                 yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
             if (this is LianYunGu or DuanYunGu) yield return HoverTipFactory.FromPower<Powers.LinkedLuckPower>();
             if (this is FengDun or FenGuang or HuiGuang or HongDun or QingShang or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi ||
-                this is RefiningCard && Rank == 0)
+                this is FeiQian or BiHuo or NaYun or SanYun or XiaoZai or PoYun || this is RefiningCard && Rank == 0)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.
             var original = this is WillGu or SuoHouGu or CangFengGu or NianShouLinGu or NianShouTongGu or BranchGu
                 or CuiHuoGu or WenLuGu or NingCuiGu or RongCaiGu or LengCuiGu or DingHuoGu or FengXiangGu or JingLianGu;
-            var adapted = original || this is LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
+            var adapted = original || this is ElementLuckCard or ZouYunGu or ShiYunGu or LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
                 or FanRanGu or JianJiaoXianGu or BuGuaGuiXianGu or BaiBaShiNuXianGu
                 or QingTengGu or SanBuFangCaoGu or MuBenGu or ChaGu or HunXiaoGu
                 or LingChiGu or SheHunGu or LongHunGu

@@ -108,7 +108,7 @@ internal static class OpeningDecks
             C<StartPurse>(), C<StartPurse>(), C<StartExploit>(), C<StartExploit>(),
             C<StartHide>(), C<StartHide>(), C<StartCricket>(), C<StartCricket>(), C<StartDust>()
         ],
-        HongYunGu => // 运道 · 鸿运蛊
+        HongYunGu => // 运道 · 鸿运齐天蛊
         [
             C<StartDrawLot>(), C<StartDrawLot>(), C<StartTakeLot>(), C<StartTakeLot>(),
             C<StartSmallBet>(), C<StartSmallBet>(), C<StartStoneSkin>(), C<StartStoneSkin>(), C<StartFortune>()

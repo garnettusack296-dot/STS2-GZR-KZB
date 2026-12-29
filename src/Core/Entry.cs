@@ -57,6 +57,7 @@ public static class Entry
         TribulationBalance.Initialize();
         RuleIntent.Initialize();
         WoodPreview.Initialize();
+        NativeLuck.Initialize();
         Powers.AftertastePower.Initialize();
 
         // Initialize Three Beasts coordinator, BenMingGu bridge, MainDao resonance, LongLinGu patch and ShaZhao recipe drop/craft bridge.

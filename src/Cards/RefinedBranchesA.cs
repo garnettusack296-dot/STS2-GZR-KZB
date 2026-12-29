@@ -113,20 +113,21 @@ public sealed class ZhuanFuGu() : BranchGu("luck", 1, CardType.Attack, TargetTyp
     public override int Rank => 5;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [GuZhenRenKeywords.GaiLv];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(10, ValueProp.Move), new ProbabilityVar("Chance", 50), new DynamicVar("Increase", 20)];
+        [new DamageVar(10, ValueProp.Move), new LuckChance(50), new DynamicVar("Increase", 20)];
 
     public void IncreaseBaseChance(decimal percentagePoints)
     {
         var chance = DynamicVars["Chance"];
-        chance.BaseValue = Math.Clamp(chance.BaseValue + percentagePoints, 0m, 100m);
+        chance.BaseValue = Math.Max(0m, chance.BaseValue + percentagePoints);
     }
 
     protected override async Task Resolve(PlayerChoiceContext context, CardPlay play)
     {
         await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!).Execute(context);
         if (!Owner.Creature.IsAlive || CombatState?.HittableEnemies.Any() != true) return;
-        if (ProbabilitySystem.Roll(this, DynamicVars["Chance"].BaseValue))
-            await CardPileCmd.Draw(context, 2, Owner);
+        int times = await LuckRoll.Times(context, play);
+        if (times > 0)
+            await CardPileCmd.Draw(context, 2m * times, Owner);
         else
             ProbabilitySystem.IncreaseHandProbabilities(Owner, DynamicVars["Increase"].BaseValue);
     }

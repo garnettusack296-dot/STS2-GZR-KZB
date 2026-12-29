@@ -19,10 +19,9 @@ internal static partial class LuckCheck
     {
         int? Spare() => player.Creature.GetPower<SpareLuckPower>()?.DisplayAmount;
 
-        foreach (var (win, lastPoint) in new[] { (true, false), (false, false), (true, true) })
+        foreach (var extra in new[] { true, false })
         {
             var combat = await Fresh(player, run, 5);
-            if (!win) await CreatureCmd.Add<BigDummy>(combat);
             var state = player.PlayerCombatState!;
             var body = player.Creature;
             int Drawn() => state.Hand.Cards.OfType<StartStoneSkin>().Count();
@@ -35,34 +34,26 @@ internal static partial class LuckCheck
 
             Check(state.Energy == 3 && vital.Rank == 1, "expected three Energy and rank-one Hong Yun");
             await Use(vital, 0, 0);
-            Check(Drawn() == 2 && body.GetPower<YunDaoDaoHenPower>()?.Amount == 3 &&
-                body.GetPower<ZhuanYunPower>()?.Amount == 4, "Hong Yun: marks, rerouting or draw");
-            await Use(disaster, 1, 0);
-            Check(Drawn() == 4 && state.Energy == 2 && body.GetPower<YunDaoDaoHenPower>()?.Amount == 8 &&
-                body.GetPower<VulnerablePower>()?.Amount == 1, "Disaster: cost, draw, risk or eight marks");
-            Panel(qi, 74);
-            Panel(strike, 79);
-            Aim(run, win ? 73 : 74);
+            Check(Drawn() == 1 && LuckRoll.Stock(player) == 1 && !body.HasPower<YunDaoDaoHenPower>() &&
+                !body.HasPower<ZhuanYunPower>(), "Hong Yun: expected Luck only and draw one");
+            await Use(disaster, 0, 0);
+            Check(Drawn() == 1 && state.Energy == 3 && LuckRoll.Stock(player) == 3 &&
+                body.GetPower<VulnerablePower>()?.Amount == 1 && disaster.Pile == state.ExhaustPile, "Disaster risk or cost");
+            Panel(qi, 110);
+            Panel(strike, 115);
+            Aim(run, extra ? 9 : 10);
             await Use(qi, 1);
-            Check(Drawn() == 5 && state.Energy == (win ? 2 : 1) && Spare().GetValueOrDefault() == (win ? 0 : 1) &&
-                combat.Enemies.All(e => (e.GetPower<WeakPower>()?.Amount ?? 0) == (win ? 0 : 1)),
-                $"Qi Yun win={win}: draw, refund, bank or group Weak");
+            Check(Drawn() == 2 && state.Energy == (extra ? 4 : 3) && Spare() == null && qi.Pile == state.ExhaustPile,
+                $"Qi Yun extra={extra}: draw, refund, bank or exhaust");
             Check(strike.Pile == state.Hand && strike.DynamicVars["Chance"].BaseValue == 75, "Qi Yun did not add exactly 20 in hand");
-            Panel(strike, win ? 99 : 100);
-            Aim(run, win && !lastPoint ? 98 : 99); // The same 99.x must miss at 99% and win at 100%.
+            Panel(strike, 135);
+            Aim(run, extra ? 34 : 35);
             await Use(strike, 1);
-            if (lastPoint)
-            {
-                Hits(strike, 8);
-                Badge(player, 1, "spent");
-                Check(combat.Enemies.Single().GetPower<WeakPower>()?.Amount == 1 &&
-                    strike.DynamicVars["Chance"].BaseValue == 79, "99% was guaranteed or missed transfer");
-            }
-            else Hits(strike, 8, 8, 8);
-            Check(state.Energy == (win ? 1 : 0) && Spare().GetValueOrDefault() == (lastPoint ? 1 : 0),
-                $"Ying Yun after win={win}: Energy {state.Energy}, spare {Spare()}");
+            Hits(strike, Enumerable.Repeat(8, extra ? 5 : 3).ToArray());
+            Check(state.Energy == (extra ? 3 : 2) && Spare() == null && LuckRoll.Stock(player) == 3,
+                $"Ying Yun after extra={extra}: Energy {state.Energy}, spare {Spare()}");
         }
-        GD.Print("[CombatCheck] Luck: 0+1+1+1, drew 2+2+1, Qi Yun 74%, Ying Yun 99/100% hit 8x3, 1/0 Energy left; 99.x missed at 99% only");
+        GD.Print("[CombatCheck] Luck: vital + Disaster, Qi Yun 110% 1/2 refunds, Ying Yun 135% 3/5 hits");
 
         var ctx = new ThrowingPlayerChoiceContext();
         var fate = await Fresh(player, run, 1);
@@ -77,13 +68,14 @@ internal static partial class LuckCheck
         await Use(fate.CreateCard<StartSmallBet>(player), 1);
         Check(Spare() == 1 && enemy.GetPower<WeakPower>()?.Amount == 1 &&
             !other.HasPower<WeakPower>() && !other.HasPower<ArtifactPower>(), "Fate at four marks or Artifact");
-        Aim(run, 76); // 50 + 12 + 15: winning refunds enough to try once more this turn.
+        Check(LuckRoll.Stock(player) == 1, "Destiny must grant Luck on a shift");
+        Aim(run, 96); // 50 + 12 + 15 + 20: winning refunds enough to try once more this turn.
         await Use(fate.CreateCard<QiYunGu>(player), 1);
         Check(Spare() == 0 && player.PlayerCombatState!.Energy == 1, "winning should empty but keep Fate");
         Badge(player, 0, "spent");
         Aim(run, 99);
         await Use(fate.CreateCard<StartSmallBet>(player), 1);
-        Check(Spare() == 1 && enemy.GetPower<WeakPower>()?.Amount == 1 && !other.HasPower<WeakPower>(),
+        Check(Spare() == 1 && LuckRoll.Stock(player) == 1 && enemy.GetPower<WeakPower>()?.Amount == 1 && !other.HasPower<WeakPower>(),
             "winning reset the once-per-turn Weak limit");
         await CombatSmokeCheck.NextPlayerTurn(player, fate);
         Check(Spare() == 1, "lost spare across turns");
@@ -91,7 +83,7 @@ internal static partial class LuckCheck
         var previous = fate.Enemies.ToDictionary(e => e, e => e.GetPower<WeakPower>()?.Amount ?? 0);
         Aim(run, 99);
         await Use(fate.CreateCard<StartSmallBet>(player), 1);
-        Check(Spare() == 2 && fate.Enemies.All(e => e.GetPower<WeakPower>()?.Amount == previous[e] + 1),
+        Check(Spare() == 2 && LuckRoll.Stock(player) == 2 && fate.Enemies.All(e => e.GetPower<WeakPower>()?.Amount == previous[e] + 1),
             "Fate did not rearm next turn");
 
         var linked = await Fresh(player, run);
@@ -110,9 +102,9 @@ internal static partial class LuckCheck
             await CardPileCmd.Add(card, PileType.Hand, CardPilePosition.Bottom, skipVisuals: true);
         Panel(sever, 100);
         await Use(linked.CreateCard<StartFortune>(player), 0, 0);
-        Check(sever.DynamicVars["Chance"].BaseValue == 65 && first.DynamicVars["Chance"].BaseValue == 65 &&
-            second.DynamicVars["Chance"].BaseValue == 55, "Guide chose a guaranteed branch or changed more than one card");
-        Panel(first, 100);
+        Check(sever.DynamicVars["Chance"].BaseValue == 65 && first.DynamicVars["Chance"].BaseValue == 55 &&
+            second.DynamicVars["Chance"].BaseValue == 55, "Primer should no longer modify hand probabilities");
+        Panel(first, 91);
         Panel(second, 91);
         await Use(sever, 1, 0);
         Check(Spare() == 1 && !owner.HasPower<LinkedLuckPower>() &&

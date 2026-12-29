@@ -156,17 +156,17 @@ internal static class OpeningPlayCheck
             "theft copied missing Block or failed to use the held move instead of Weak");
         await Reset();
         await Play<StartFortune>();
-        Check(me.GetPower<StartFortunePower>()?.TopCardPath == state.DrawPile.Cards[0],"wrong card revealed");
+        Check(me.Block == 4 && state.Hand.Cards.Count == 1 && state.DrawPile.Cards.Count == 1,"Primer must block and draw");
         await Play<StartTakeLot>();
-        Check(!me.HasPower<StartFortunePower>(),"revealed a second card for free");
+        Check(state.Hand.Cards.Count == 2 && state.DrawPile.IsEmpty && Damage() == 7,"Take Lot must still draw");
         await Reset();
         foreach (var model in new CardModel[]{ModelDb.Card<StartDrawLot>(),ModelDb.Card<StartSmallBet>()})
         {
             var card = (OpeningRoll)await Put(model);
-            card.IncreaseBaseChance(100);
+            card.IncreaseBaseChance(175);
             await Use(card);
         }
-        Check(Damage()==11 && me.Block==10,"probability cap");
+        Check(Damage()==15 && me.Block==14,"200% must repeat only the extra effect");
         GD.Print("[CombatCheck] Opening plays: core combinations passed");
 
         foreach(var ash in new[]{true,false})

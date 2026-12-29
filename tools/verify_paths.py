@@ -27,9 +27,9 @@ def checked(path):
 tables = [json.loads(checked(root / 'localization' / lang / 'cards.json').read_text('utf-8-sig'),
                      object_pairs_hook=unique) for lang in ['zhs', 'eng']]
 expected = dict(ZhiDao=4, LiDao=1, JianDao=1, GuDao=5, JinDao=8, FengDao=9, GuangDao=7, TouDao=9,
-                MuDao=10, TuDao=6, ShiDao=11, YunDao=8, LuDao=10, GuChongDao=5, RenDao=8)  # Red Iron checked separately
+                MuDao=10, TuDao=6, ShiDao=11, YunDao=21, LuDao=10, GuChongDao=5, RenDao=8)  # Red Iron checked separately
 inherited = dict(WillGu='ZhiDao', MetalGu='JinDao', BoneGu='GuDao', LuckRollCard='YunDao',
-                 RulePathCard='LuDao', WormPathCard='GuChongDao', HumanCard='RenDao')
+                  RulePathCard='LuDao', WormPathCard='GuChongDao', HumanCard='RenDao', ElementLuckCard='YunDao')
 log = args.log.read_text('utf8', errors='replace') if args.log else ''
 if args.log:
     parent = check_parent(log)

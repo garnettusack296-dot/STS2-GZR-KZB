@@ -25,6 +25,8 @@ rows = re.findall(r'^\|([^|]+)\|([^|]+)\|([^|]+)\|$', read(root / '逐卡校勘.
 review = unique([(name, rank) for name, rank, note in rows if name not in ('牌名', '---') and note.strip()])
 
 def rank_of(base, body):
+    if base == 'ElementLuckCard':
+        return re.search(r'override int Rank => (\d+);', read(root / 'src/Cards/ElementLuckPaths.cs'))[1]
     if base in ('AbstractBenMingGuCard', 'PathVitalGu'):
         return '本命'
     if base in ('ExtensionShaZhaoCardBase', 'SoulOrder', 'SoulDestiny', 'RetiredKillCard', 'PilgrimageChoice', 'ModCardTemplate'):
@@ -57,7 +59,7 @@ for path in (root / 'src').rglob('*.cs'):
         rank = rank_of(base, body)
         expected = review[title].lstrip('设创')
         assert rank == expected, (title, rank, expected)
-        adapted = (base in ('WillGu', 'BranchGu') or
+        adapted = (base in ('WillGu', 'BranchGu', 'ElementLuckCard') or
                    (base in ('OpeningCard', 'OpeningRoll') and rank != '—') or
                    bool(re.search(r'\b' + name + r'\b', source.split('var original =')[1].split('var tips =')[0])))
         assert review[title].startswith(('设', '创')) == adapted, title

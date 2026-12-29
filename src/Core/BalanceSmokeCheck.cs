@@ -218,7 +218,7 @@ internal static class BalanceSmokeCheck
         Require(theft is { Damage: 24, EnergyLeft: 1 } && state.Hand.Cards.OfType<StolenMove>().Count() == 2,
             "Theft refund, two double hits against Vulnerable and two independent steals");
         var luck = await Turn("Luck", false, C<HongYunGu>(), C<LianYunGu>(), C<DuanYunGu>());
-        Require(luck is { Damage: 29, Draw: 2, EnergyLeft: 0 }, "Luck opener");
+        Require(luck is { Damage: 29, Draw: 1, EnergyLeft: 0 }, "Luck opener");
         var rule = await Turn("Rule", false, C<GongPingGu>(), C<GuiGu>(), C<JuGu>());
         Require(rule is { Damage: 12, Block: 21, Draw: 2 }, "Paired rules");
         var refine = await Turn("Refinement", false, C<XiWangGu>(), C<BaiYuGu>(), C<JinCanGu>(), C<FengGu>());

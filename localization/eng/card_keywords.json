@@ -1,7 +1,9 @@
 {
   "GZR_KZB_OPENING.title": "Starting Deck · Nine Companions",
-  "GZR_KZB_CANON_LUCK.title": "Spare Luck",
-  "GZR_KZB_CANON_LUCK.description": "Play an original [gold]Spare Luck[/gold] card by hand. A failed roll grants 1 stack (max 2, kept between turns). Each adds 15 percentage points to the next such roll. Success clears all stacks. No auto-plays, copies or replays.\n[gold]Shift Misfortune[/gold]: With 8+ Luck Marks or after playing Destiny Gu · Conjecture this combat, the first such failure on each of your turns applies 1 Weak to ALL enemies.",
+  "GZR_KZB_CANON_LUCK.title": "Luck",
+  "GZR_KZB_CANON_LUCK.description": "Each stack adds [blue]20[/blue] percentage points to success chances this combat. Each full 100% triggers once. Roll once for the remainder: 150% guarantees one trigger with a 50% chance of another. Only the chance effect repeats.\nSpending Luck reduces the bonus. Marks and Spare Luck cannot pay costs.",
+  "GZR_KZB_CANON_SPARE_LUCK.title": "Spare Luck",
+  "GZR_KZB_CANON_SPARE_LUCK.description": "When an original [gold]Spare Luck[/gold] card played by hand rolls zero triggers, gain 1 stack (max 2). Each adds 15 percentage points to such rolls. Success clears all stacks. Excludes auto-plays, copies and replays.\n[gold]Shift Misfortune[/gold]: With 8+ Luck Marks or Destiny Gu · Conjecture, the first such failure on each of your turns applies 1 Weak to ALL enemies.",
   "GZR_KZB_CANON_ARMOR_FORGE.title": "Forge",
   "GZR_KZB_CANON_ARMOR_FORGE.description": "On your turn, play the original by hand to add a 0-cost [gold]Armor Blade[/gold] to your hand (one per turn, no replacements). If you hold one, upgrade the leftmost instead (once).\nPlay the Blade by hand to spend half your Block (round down, max 10), remove that much enemy Block and deal 2 extra damage per point (3 when upgraded). Auto-plays, copies and replays neither Forge nor spend Block.",
   "GZR_KZB_CANON_BONE_SHELL.title": "Bone Shell",

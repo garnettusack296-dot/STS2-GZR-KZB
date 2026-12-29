@@ -571,7 +571,8 @@ internal static class CombatSmokeCheck
                     throw new InvalidOperationException($"Bone Shell tip: {model.Id}");
                 if (card is StartLining or DianJinGu or JinGangGu or TieShouGu or TongPiGu or YanChiGu or JinLvYiGu or JinZhongZhaoGu or ArmorBladeToken && !Tip("ARMOR_FORGE"))
                     throw new InvalidOperationException($"Forge tip: {model.Id}");
-                if (card is OpeningRoll or LuckRollCard or HongYunGu or StartFortune or ZhaoZaiGu or MingYunGu && !Tip("LUCK"))
+                if (card is OpeningRoll or LuckRollCard or HongYunGu or ZhaoZaiGu or MingYunGu or ZhuanFuGu or
+                    NaYun or SanYun or XiaoZai or PoYun or ZouYunGu or ShiYunGu or XueYunJinDao && !Tip("LUCK"))
                     throw new InvalidOperationException($"Luck tip: {model.Id}");
             }
         }
@@ -680,10 +681,11 @@ internal static class CombatSmokeCheck
         if (filter == "luck")
         {
             var deck = player.Deck.Cards.ToArray();
-            CheckPathPanels(GuZhenRenTags.YunDao, 9, ModelDb.Power<SpareLuckPower>(), "Luck");
+            CheckPathPanels(GuZhenRenTags.YunDao, 22, ModelDb.Power<StoredLuckPower>(), "Luck");
             await LuckCheck.Native(player, combat);
             await LuckCheck.ManualRolls(player, run);
             await LuckCheck.Fate(player, run);
+            await LuckCheck.Fortune(player, run);
             await RefiningWaiverCheck.Run(player, run, filter);
             if (!player.Deck.Cards.SequenceEqual(deck) || player.Creature.HasPower<SpareLuckPower>() || Missing.Count > 0)
                 throw new InvalidOperationException($"Luck changed the deck or missed effects: {string.Join(',', Missing)}");

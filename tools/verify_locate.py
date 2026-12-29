@@ -130,7 +130,7 @@ def check(root):
     assert '未核实' in run('clash', code=2)
     pack(kai, 'MyGuZhenRen', '鸿运齐天蛊')
     pairs = run('clash')
-    assert '同名｜吃苦' in pairs and '别名｜鸿运蛊' in pairs, pairs
+    assert '同名｜吃苦' in pairs and '同名｜鸿运齐天蛊' in pairs, pairs
     assert '本体包重读=0' in run('clash')
     pack(kai, 'MyGuZhenRen', '金针')
     changed = run('clash')
