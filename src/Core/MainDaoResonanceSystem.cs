@@ -260,7 +260,7 @@ public static class MainDaoResonanceSystem
         return card is not (AbstractBenMingGuCard or AbstractShaZhaoCard or ChengGongGu or YiLuan);
     }
 
-    private static bool IsUniqueImmortalGu(CardModel card)
+    internal static bool IsUniqueImmortalGu(CardModel card)
     {
         return card is GuZhenRenCardTemplate template
             && template.Rank >= 6

@@ -51,14 +51,48 @@ internal static class LineageSmokeCheck
         }
     }
 
+    private static void CheckBreakthroughs(ExtensionRecipeRelicBase[] recipes)
+    {
+        var fire = recipes.OfType<RecipeXinJinHuoChuan>().Single();
+        var time = recipes.OfType<RecipeTouDeGuangYin>().Single();
+        foreach (var recipe in new ExtensionRecipeRelicBase[] { fire, time })
+        {
+            var move = recipe.RewardCard;
+            CheckCard(move, 600, 844, 0);
+            Require(move.Rarity == CardRarity.Ancient && move.EnergyCost.Canonical == 3 &&
+                !move.CanBeGeneratedInCombat && !move.CanBeGeneratedByModifiers && recipe.Ingredients.Count == 2 &&
+                recipe.Icon.GetWidth() == 128 && recipe.IconOutline.GetWidth() == 128 &&
+                !recipe.DynamicDescription.GetFormattedText().Contains('{'), "unupgradable move: " + move.Id);
+        }
+        CheckCard(ModelDb.Card<ShanBengDiLie>(), 500, 380, 1);
+        Require(ModelDb.Power<ShanBengDiLiePower>().Icon.GetWidth() == 88 &&
+            ModelDb.Power<XinJinHuoChuanPower>().Icon.GetWidth() == 88, "new power icons");
+        static bool Match(ExtensionRecipeRelicBase recipe, params CardModel[] material) =>
+            ExtensionRecipeCraftSystem.CanMatchIngredients(recipe.Ingredients, [.. material], 0);
+        var swallow = Upgrade(ModelDb.Card<Gu.TunHuoGu>());
+        var flames = ModelDb.Card<Gu.LiaoYuanHuo>();
+        var wild = Upgrade(ModelDb.Card<FangWeiGu>());
+        Require(fire.RewardCard is XinJinHuoChuan && Match(fire, swallow, ModelDb.Card<Gu.YuHuo>()) &&
+            Match(fire, swallow, Upgrade(flames)) && Match(fire, Upgrade(ModelDb.Card<Gu.XingHuoLiaoYuanGu>()), swallow) &&
+            !Match(fire, swallow, flames) && !Match(fire, ModelDb.Card<Gu.TunHuoGu>(), ModelDb.Card<Gu.YuHuo>()) &&
+            !Match(fire, swallow, ModelDb.Card<YiHouXianGu>()) && !Match(fire, swallow, fire.RewardCard) &&
+            !Match(fire, wild) && Match(fire, wild, swallow), "The Flame Endures materials");
+        var watch = ModelDb.Card<SanGengGu>();
+        var moment = ModelDb.Card<ShunBuZhuan>();
+        Require(time.RewardCard is TouDeGuangYin && Match(time, Upgrade(moment), watch) &&
+            Match(time, Upgrade(watch), Upgrade(ModelDb.Card<ZhouMaoXianGu>())) && !Match(time, moment, watch) &&
+            !Match(time, Upgrade(ModelDb.Card<YiHouXianGu>()), watch) && !Match(time, Upgrade(moment), ModelDb.Card<KeGu>()) &&
+            Match(time, wild, watch) && !Match(time, wild), "Stolen Time materials");
+    }
+
     internal static void Check()
     {
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 378, vitalCount = 13;
+        const int count = 382, vitalCount = 13;
 #else
-        const int count = 382, vitalCount = 14;
+        const int count = 386, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -163,7 +197,7 @@ internal static class LineageSmokeCheck
         Require(ModSettingsPage.ResolvePath("refine") == ExpansionDaoTags.LianDao &&
             refinement.Count(c => c is ShengLianGu) == 1 && refinement.Count(c => c is RefinementToken) == 2 &&
             refinement.Count(c => c is ExtensionShaZhaoCardBase) == 7 && refinement.Count(c => c is BranchGu) == 21 &&
-            refinement.Count(MainDaoResonanceSystem.IsStandardDroppableCard) == 20, "refinement reward split");
+            refinement.Count(MainDaoResonanceSystem.IsStandardDroppableCard) == 21, "refinement reward split");
         Require(expansion.OfType<RefinedGu>().Count() == 31 && expansion.OfType<BranchGu>().Select(c => c.SourcePath).Distinct().Count() == 20 &&
             expansion.OfType<BranchGu>().Where(c => c.SourcePath == "wisdom").Select(c => c.GetType()).ToHashSet()
                 .SetEquals([typeof(DuanNianRenGu), typeof(MingJingGu)]),
@@ -208,7 +242,8 @@ internal static class LineageSmokeCheck
         var registered = (IReadOnlyList<RelicModel>)ParentMod.FindType("Systems.ShaZhaoRecipeDropSystem")!
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();
-        Require(recipes.Length == 46 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 46, "drop bridge count " + recipes.Length);
+        Require(recipes.Length == 48 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 48, "drop bridge count " + recipes.Length);
+        CheckBreakthroughs(recipes);
         foreach (var recipe in recipes)
         {
             Require(cards.Contains(recipe.RewardCard) && recipe.Ingredients.Count > 0 &&
@@ -239,7 +274,7 @@ internal static class LineageSmokeCheck
                 !ingredients[1].Matches(Upgrade(reward)) && !vitals.Any(v => ingredients[1].Matches(Upgrade(v))),
                 "recipe constraints " + recipe.Id.Entry);
         }
-        Entry.Logger.Info("[Lineage] 30 recipes and moves passed; 46 extension recipes in workshop pool.");
+        Entry.Logger.Info("[Lineage] 30 recipes and moves passed; 48 extension recipes in workshop pool.");
         var foundation = ModelDb.Relic<ShiDaoDiYun>();
         Require(foundation.Rarity == MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Event && !foundation.IsAllowedInShops,
             "Food Path Foundation must not be a normal drop");

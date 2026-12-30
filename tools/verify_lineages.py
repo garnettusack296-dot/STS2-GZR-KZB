@@ -38,6 +38,7 @@ tables = {(lang,table):json.loads(load(f'localization/{lang}/{table}.json').read
 def check(table,key,conditional=False):
     texts=[tables[lang,table][key] for lang in ('zhs','eng')]
     assert all(t.strip() and t.count('[gold]')==t.count('[/gold]') for t in texts),key
+    assert all(r'\n' not in t for t in texts), f'double-escaped newline: {key}'
     # A localized conditional has different prose in its two branches.
     pattern = r'{(\w+(?::\w+)?)' if conditional else r'{[^}]+}'
     assert Counter(re.findall(pattern,texts[0]))==Counter(re.findall(pattern,texts[1])),key
@@ -61,6 +62,11 @@ refining = {'Cards/RefinementVital':3, 'Cards/RefinementBasics':12, 'Cards/Refin
             'Cards/RefinedBranchesB':7, 'Cards/RefinedBranchesC':7, 'Shazhao/RefinementMoves':6,
             'Recipes/RefinementRecipes':6, 'Powers/RefinementPowers':3}
 files.update(refining)
+breakthrough = {'Cards/SuiXinLianGu':1, 'Cards/ShanBengDiLie':1,
+                'Shazhao/XinJinHuoChuan':1, 'Shazhao/TouDeGuangYin':1,
+                'Powers/SuiXinLianGuPower':1, 'Powers/ShanBengDiLiePower':1,
+                'Powers/XinJinHuoChuanPower':1, 'Recipes/BreakthroughRecipes':2}
+files.update(breakthrough)
 files.update({'Cards/PilgrimageChoices':4, 'Cards/SpentGuMaterial':1, 'Relics/AscensionSeal':1, 'Relics/MarketLetter':1})
 for lang in ('zhs','eng'):
     for table in ('events','rest_site_ui'):
@@ -77,10 +83,12 @@ for key in events: check('events',key)
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_REFINE.'+key)
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_RETINUE.'+key)
 for key in ['SOURCE','RESULT']: check('card_selection','GZR_KZB_REFINE_'+key)
+for key in ['PATH','TARGET']: check('card_selection','GZR_KZB_FORGE_'+key)
 check('card_selection','GZR_KZB_SELECT_PLANT')
 check('card_selection','GZR_KZB_SELECT_TASTE')
 for key in ('ready', 'locked', 'spent'): check('powers', 'GZR_KZB_POWER_SPARE_LUCK_POWER.'+key)
 hashes=set()
+ingredient_prompts=set()
 for path,count in files.items():
     text=(root/'src'/(path+'.cs')).read_text('utf-8-sig')
     names=re.findall(r'public sealed class (\w+)',text)
@@ -96,12 +104,17 @@ for path,count in files.items():
             outline=png('relics/outline/'+name+'.png',(128,128))
             assert outline.getchannel('A').tobytes()==img.getchannel('A').tobytes(),name
             if name.startswith('Recipe'):
-                for slot in ('_CORE','_AUX'):check('card_selection','GZR_KZB_PATH_'+name[6:].upper()+slot)
+                for slot in ('_CORE','_AUX'):
+                    prompt='GZR_KZB_PATH_'+name[6:].upper()+slot
+                    check('card_selection',prompt)
+                    ingredient_prompts.add(prompt)
         elif table=='powers':
             check(table,key+'.smartDescription',path in refining);img=png('powers/'+name+'.png',(88,88));png('powers/'+name+'_p.png',(32,32))
-        else:img=png('cards/'+name+'.png',(600,844) if path.startswith('Shazhao') else (500,380),path in refining)
+        else:img=png('cards/'+name+'.png',(600,844) if path.startswith('Shazhao') else (500,380),path in refining or path in breakthrough)
         digest=hashlib.sha256(img.tobytes()).digest();assert digest not in hashes,name
         hashes.add(digest)
+
+assert len(ingredient_prompts)==64, 'expected two distinct prompts per recipe'
 
 # Test fixtures also apply parent-specific powers that aren't shipped by both mods.
 sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') if not p.name.endswith('SmokeCheck.cs'))
@@ -112,4 +125,4 @@ for name in ('BindMarkPower','RetainerPower'):
 powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower','BindMarkPower','RetainerPower'})  # parent-specific, checked by verify_parent.py
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
-else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 10 events and 60 ingredient prompts')
+else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 10 events and {len(ingredient_prompts)} ingredient prompts')

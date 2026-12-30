@@ -71,7 +71,8 @@ internal static class RefinePoolCheck
             Check(energy == cost && state.Energy == before - cost, $"{card.Id} paid {energy}, expected {cost}");
             var paid = new ResourceInfo { EnergySpent = energy, EnergyValue = energy, StarsSpent = stars, StarValue = stars };
             await card.OnPlayWrapper(context, target, false, paid, skipCardPileVisuals: true).WaitAsync(TimeSpan.FromSeconds(4));
-            Check(card.Pile?.Type == (exhaust ? PileType.Exhaust : PileType.Discard) && !body.HasPower<ShengLianPower>(),
+            Check((card.Type == CardType.Power ? card.Pile == null : card.Pile?.Type == (exhaust ? PileType.Exhaust : PileType.Discard)) &&
+                !body.HasPower<ShengLianPower>(),
                 $"{card.Id} went to {card.Pile?.Type} or activated the Vital Gu");
         }
 
@@ -95,8 +96,9 @@ internal static class RefinePoolCheck
         Check(player.RunState == run && !body.HasPower<ShengLianPower>() && !player.Deck.Cards.OfType<ShengLianGu>().Any(),
             "expected a fresh fight without the Refinement Vital Gu");
         var regular = ModelDb.AllCards.OfType<RefiningCard>().Select(c => c.ToMutable()).ToArray();
-        Check(regular.Length == 20 && regular.Count(c => c.EnergyCost.Canonical == 0) == 13 &&
-            regular.Count(c => c.EnergyCost.Canonical == 1) == 7, "expected 13 free and 7 one-cost techniques");
+        Check(regular.Length == 21 && regular.Count(c => c.EnergyCost.Canonical == 0) == 13 &&
+            regular.Count(c => c.EnergyCost.Canonical == 1) == 7 &&
+            regular.Single(c => c.EnergyCost.Canonical == 3) is SuiXinLianGu, "expected 13 free, 7 one-cost and one forge Power");
 
         // A single off-path pick matters before the first forge, without a Vital or extra Energy.
         await Reset(draw: 1);
@@ -126,6 +128,49 @@ internal static class RefinePoolCheck
                 body.GetPower<BlockNextTurnPower>()?.Amount == 2 && Heat() == 0 && Drawn() == 1, "quickstart forge order");
         }
         GD.Print("[CombatCheck] Refinement support: 3 Energy left, 12/4 or 4/11, next-turn Block 2");
+
+        await Reset();
+        await Use(await Put<SuiXinLianGu>(plus: true), 2, false);
+        Check(body.GetPower<SuiXinLianGuPower>()?.Amount == 1 && Heat() == 0 && state.Energy == 1,
+            "Refine at Will+ must install exactly once without adding Heat");
+        await Reset();
+        await Use(await Put<SuiXinLianGu>(), 3, false);
+        var pool = CombatGuPool.Candidates(player);
+        Check(pool.Any(c => c is YiHouXianGu) && pool.Any(c => c is Gu.YuHuo) &&
+            pool.All(c => c.CanBeGeneratedInCombat && c is GuZhenRenCardTemplate { Rank: >= 1 and <= 9 }
+                and not AbstractGuWuCard and not AbstractXuYingCard and not AbstractShaZhaoCard and not AbstractBenMingGuCard) &&
+            pool.SequenceEqual(pool.DistinctBy(c => c.Id).OrderBy(c => c.Id.Entry, StringComparer.Ordinal)), "combat Gu pool");
+        Check(!deck.Any(t => t.c is YiHouXianGu), "Time Gu must not be in our deck");
+        var picker = new AscensionCheck.Picker(player, [
+            cards => cards.Single(c => c is Gu.HuoGu),
+            cards => { Check(cards.Any(c => c is Gu.YuHuo), "Fire list"); return null; },
+            cards => cards.Single(c => c is GuangYinGu),
+            cards => cards.Single(c => c is YiHouXianGu),
+            cards => cards.Single(c => c is ChiRenToken),
+            cards => null,
+            cards => cards.Single(c => c is GuangYinGu),
+            cards => { Check(!cards.Any(c => c is YiHouXianGu), "duplicate Immortal"); return cards.Single(c => c is KeGu); }
+        ]);
+        using (CardSelectorStack.SetTestSelector(picker))
+        {
+            await Play<WenLuGu>(0);
+            await Play<WenLuGu>(0);
+            Check(picker.Screens.Count == 0 && Heat() == 2, "prompt before full Heat");
+            await Play<DingHuoGu>(0);
+            var chosen = hand.Cards.OfType<YiHouXianGu>().Single();
+            Check(picker.Screens.Count == 4 && chosen.DeckVersion == null && chosen.Owner == player && !chosen.IsUpgraded &&
+                chosen.EnergyCost.GetResolved() == 1 && Products() == 0 && Heat() == 2, "reselect, cost, or leftover heat");
+            await Play<MoHua>(0);
+            Check(hand.Cards.OfType<ChiRenToken>().Count() == 1 && Products() == 1 && Heat() == 0, "normal blade option");
+            while (hand.Cards.Count < CardPile.MaxCardsInHand) await Put<Strike>();
+            await Refine.Add(context, chosen, 7);
+            Check(picker.Valid && picker.Screens.Count == 8 && Heat() == 1 && Products() == 2 &&
+                state.DiscardPile.Cards.OfType<YuYiToken>().Count() == 1 && state.DiscardPile.Cards.OfType<KeGu>().Count() == 1 &&
+                picker.Screens.SelectMany(s => s).All(c => !combat.ContainsCard(c)) &&
+                player.Deck.Cards.Select(c => (c, c.CurrentUpgradeLevel)).SequenceEqual(deck),
+                "pass, two products, preview cleanup, overflow or deck isolation");
+        }
+        GD.Print("[CombatCheck] Refine at Will: paid 3/2, Fire -> back -> new Later, no duplicate, blade, skip, two forges, overflow and preview cleanup passed");
 
         await Reset();
         var forgeAttack = await Put<MoHua>();

@@ -136,7 +136,8 @@ internal static class TimeOffersCheck
     {
         var recipes = ExtensionRecipeRegistry.ResolveAll().OfType<ZhouDaoRecipeRelicBase>()
             .OrderBy(r => r.Id.Entry, StringComparer.Ordinal).ToArray();
-        Check(recipes.Length == 10 && recipes.DistinctBy(r => r.Id).Count() == 10, "expected ten distinct Time recipes");
+        Check(recipes.Length == 11 && recipes.DistinctBy(r => r.Id).Count() == 11 &&
+            recipes.Any(r => r is RecipeTouDeGuangYin), "expected eleven distinct Time recipes");
 
         // Direct primary matches after one upgrade, independent of whether the recipe has dropped yet.
         var cores = new Dictionary<ModelId, HashSet<ModelId>>();
@@ -226,7 +227,9 @@ internal static class TimeOffersCheck
             }
 
             var held = ExtensionRecipeCraftSystem.GetAvailableRecipes(p).OfType<ZhouDaoRecipeRelicBase>().ToArray();
-            Check(held.Length == recipes.Length, $"{seed} missing recipe");
+            // Keep the same ten grant opportunities, now sampled from eleven recipes.
+            Check(granted == 10 && held.Length == granted && held.Select(r => r.Id).ToHashSet()
+                .SetEquals(order.Take(granted).Select(r => r.Id)), $"{seed} missing recipe");
             var (ready, max) = Capacity(held, p.Deck.Cards.Where(Material).ToList());
             int exposed = seen.Count(rare.Contains);
             foreach (var id in seen.Where(cores.ContainsKey)) byCore[id]++;

@@ -18,6 +18,10 @@ _RECIPES = ('exhaust', 'realm', 'all')  # 分栏和营火、阎帝实炼、材�
 
 # 只列有现成断言或实战样例的组合，不代表覆盖整个流派。
 FEATURES: dict[str, tuple[str, ...]] = {
+    '五道': ('refinepool', 'time', 'earth', 'exhaust', 'wind', 'future', 'soul', 'arts', 'soulgrowth', 'moves',
+           'refine', 'refinecamp', 'refinemoves', 'refinepaths', 'refineroad', 'refineevents', 'court', 'realm',
+           'soului', 'comfort', 'openplay', 'crown', 'seal', 'road', 'tempo', 'all', 'balance'),
+    '炎道': ('exhaust', 'future', 'openplay', 'refinepool'),
     '灾劫': ('tribulation', 'ascend', 'opportunity', 'pace'),
     '原版卡牌': ('parentcards', 'comfort', 'opening', 'openplay', 'openroad', 'balance', 'exhaust'),
     '问道': ('ascend', 'furnace', 'opportunity', 'market', 'pace', 'refineevents', 'refinecamp', 'refinepool',

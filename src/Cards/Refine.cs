@@ -51,9 +51,13 @@ internal static class Refine
             int left = await PowerCmd.ModifyAmount(context, fire, -Threshold, body, source);
             if (before - left < Threshold || Furnace(source) != body || body.CombatState != combat) return;
 
-            CardModel product = source.Type == CardType.Attack
-                ? combat.CreateCard<ChiRenToken>(owner)
-                : combat.CreateCard<YuYiToken>(owner);
+            CardModel model = source.Type == CardType.Attack ? ModelDb.Card<ChiRenToken>() : ModelDb.Card<YuYiToken>();
+            if (body.HasPower<SuiXinLianGuPower>())
+            {
+                model = await SuiXinLianGu.Choose(context, source, model);
+                if (Furnace(source) != body || body.CombatState != combat) return;
+            }
+            var product = combat.CreateCard(model, owner);
             // Native generation records the creator and redirects a full hand to Discard.
             await CardPileCmd.AddGeneratedCardToCombat(product, PileType.Hand, owner);
         }

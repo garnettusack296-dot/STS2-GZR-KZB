@@ -1,4 +1,5 @@
 using GZR_KZB.Assets;
+using GZR_KZB.Cards;
 using GZR_KZB.Relics;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
@@ -24,8 +25,33 @@ public abstract class SoulBuff : ModPowerTemplate
         ModAssetPaths.PowerIcon(GetType().Name), ModAssetPaths.PowerIcon(GetType().Name + "_p"));
 }
 
+// The meter stays live on the refinement seal when spending the last free Soul
+// removes SoulPower. Only one of the two may multiply a hit or its preview.
+public abstract class SoulMeterPower : SoulBuff
+{
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new SoulMeter()];
+
+    private sealed class SoulMeter() : DynamicVar("Meter", 0)
+    {
+        public override string ToString() => _owner is SoulMeterPower { IsMutable: true, Owner: { CombatState: not null } body }
+            ? CanonTips.Meter(body) : "—";
+    }
+
+    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+    {
+        if (dealer != Owner || !props.IsPoweredAttack() || cardSource is not { IsMutable: true, Type: CardType.Attack } ||
+            (this is SoulRefinePower && Owner.HasPower<SoulPower>()) ||
+            (cardPlay == null ? cardSource.Owner?.Creature != Owner || cardSource.Pile?.Type != PileType.Hand
+                              : cardPlay.Player.Creature != Owner || cardPlay.Card != cardSource) ||
+            !GuZhenRenTagRules.HasEffectiveTag(cardSource, ExpansionDaoTags.HunDao)) return 1m;
+
+        return 1m + SoulPower.CrushPercent(Owner, cardPlay == null ? cardSource : null) / 100m;
+    }
+}
+
 [RegisterPower]
-public sealed class SoulPower : SoulBuff
+public sealed class SoulPower : SoulMeterPower
 {
     internal static int Capacity(Creature owner) => 6 + Math.Clamp(owner.GetPower<SoulMarkPower>()?.Amount ?? 0, 0, 6);
     internal static int Current(Creature owner) => Math.Min(Capacity(owner), owner.GetPower<SoulPower>()?.Amount ?? 0);
@@ -38,13 +64,33 @@ public sealed class SoulPower : SoulBuff
     // Human Soul may count sealed Soul toward pressure, but it cannot pay
     // costs, increase raw-Soul Block or fuel an extra summon until returned.
     internal static int Reserved(Creature owner) => owner.HasPower<HumanSoulPower>() && owner.HasPower<SoulRefinePower>() ? 3 : 0;
-    internal static bool Pressure(Creature owner, int bonus = 0) => Current(owner) + Reserved(owner) + bonus >= Threshold(owner);
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new SoulMeter()];
+    internal static int Weight(Creature owner) => Current(owner) + Reserved(owner);
+    internal static bool Pressure(Creature owner, int bonus = 0) => Weight(owner) + bonus >= Threshold(owner);
 
-    internal sealed class SoulMeter() : DynamicVar("Meter", 0)
+    // Temporary army weight can unlock a card's Pressure effect, never Soul Crush.
+    // Actual attacks read live Soul. Only previews project deterministic changes
+    // that happen before the hit; never break a seal on the player's behalf.
+    internal static int CrushPercent(Creature owner, CardModel? preview = null)
     {
-        public override string ToString() => _owner is SoulBuff { IsMutable: true, Owner: { CombatState: not null } body }
-            ? Cards.CanonTips.Meter(body) : "—";
+        var weight = Weight(owner);
+        var threshold = Threshold(owner);
+        if (preview != null)
+        {
+            int free = Current(owner);
+            int Gain(int souls) => Math.Min(Capacity(owner) - free, souls);
+            weight += preview switch
+            {
+                GuiHuoGu => Gain(preview.DynamicVars["Souls"].IntValue),
+                SheHunGu => Gain(3),
+                LongHunGu => Gain(2),
+                LingChiGu => Gain(preview.DynamicVars["Souls"].IntValue) -
+                    (owner.HasPower<SoulRefinePower>() || owner.HasPower<HumanSoulPower>() ? 0 : 3),
+                HunXiaoGu when free >= 3 => -3,
+                StartRend when free > threshold => -1,
+                _ => 0
+            };
+        }
+        return Math.Clamp(weight - threshold, 0, 5) * 20;
     }
 
     internal static async Task Gain(PlayerChoiceContext context, Creature owner, int amount, CardModel? card)
@@ -89,10 +135,9 @@ public sealed class SoulMarkPower : SoulBuff
 }
 
 [RegisterPower]
-public sealed class SoulRefinePower : SoulBuff
+public sealed class SoulRefinePower : SoulMeterPower
 {
     public override PowerStackType StackType => PowerStackType.Single;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new SoulPower.SoulMeter()];
 
     internal static async Task<bool> Begin(PlayerChoiceContext context, CardModel card)
     {

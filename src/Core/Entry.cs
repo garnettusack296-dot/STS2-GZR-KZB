@@ -58,6 +58,7 @@ public static class Entry
         RuleIntent.Initialize();
         WoodPreview.Initialize();
         NativeLuck.Initialize();
+        BlockLoss.Install();
         Powers.AftertastePower.Initialize();
 
         // Initialize Three Beasts coordinator, BenMingGu bridge, MainDao resonance, LongLinGu patch and ShaZhao recipe drop/craft bridge.
@@ -124,6 +125,8 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeSiHaiJieZhun>();
         ExtensionRecipeRegistry.Register<RecipeYingXue>();
         ExtensionRecipeRegistry.Register<RecipeTuiYiBuHaiKuoTianKong>();
+        ExtensionRecipeRegistry.Register<RecipeXinJinHuoChuan>();
+        ExtensionRecipeRegistry.Register<RecipeTouDeGuangYin>();
         RefiningRestSite.Initialize();
         Events.RefinementEvents.Initialize();
         Ascension.Initialize();

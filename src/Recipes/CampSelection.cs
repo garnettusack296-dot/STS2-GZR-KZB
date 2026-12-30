@@ -31,6 +31,7 @@ internal sealed class CampSelection : IPatchMethod
         if (!____prefs.Cancelable || !____prefs.RequireManualConfirmation ||
             ____prefs.Prompt is not { LocTable: "card_selection", LocEntryKey:
                 "GZR_KZB_REFINE_RESULT" or "GZR_KZB_FURNACE_PATH" or "GZR_KZB_FURNACE_TARGET" or
+                "GZR_KZB_FORGE_TARGET" or
                 "GZR_KZB_FURNACE_CONFIRM" or "GZR_KZB_ASSEMBLE_CHOOSE_RECIPE" or
                 "GU_ZHEN_REN_ASSEMBLE_CHOOSE_RECIPE" or "MY_GU_ZHEN_REN_ASSEMBLE_CHOOSE_RECIPE" }) return;
 

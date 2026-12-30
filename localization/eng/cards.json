@@ -1,4 +1,12 @@
 {
+  "GZR_KZB_CARD_SUI_XIN_LIAN_GU.title": "Refine at Will",
+  "GZR_KZB_CARD_SUI_XIN_LIAN_GU.description": "At every 3 [gold]Heat[/gold], you may forgo the Crimson Blade or Jade Robe to choose a regular Gu from any path and add it to your hand.",
+  "GZR_KZB_CARD_SHAN_BENG_DI_LIE.title": "Landslide",
+  "GZR_KZB_CARD_SHAN_BENG_DI_LIE.description": "Whenever you lose Block, deal that much damage to a random enemy. Includes Block cleared between turns.",
+  "GZR_KZB_CARD_XIN_JIN_HUO_CHUAN.title": "The Flame Endures",
+  "GZR_KZB_CARD_XIN_JIN_HUO_CHUAN.description": "Whenever you [gold]Exhaust[/gold] a card, add a random regular Gu to your hand. Does not stack.",
+  "GZR_KZB_CARD_TOU_DE_GUANG_YIN.title": "Stolen Time",
+  "GZR_KZB_CARD_TOU_DE_GUANG_YIN.description": "End your turn immediately. Take an extra turn.",
   "GZR_KZB_CARD_INQUIRY_STUDY.title": "Master Your Path",
   "GZR_KZB_CARD_INQUIRY_STUDY.description": "Take 1 of up to 3 new regular cards of your main path, favoring Rares.\nKilling without a regular pool may learn from any path.",
   "GZR_KZB_CARD_INQUIRY_BRANCH.title": "Second Path",

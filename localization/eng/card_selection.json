@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_FORGE_PATH": "Pick a Vital Gu to browse its path, or take a product. Skip for the usual product.",
+  "GZR_KZB_FORGE_TARGET": "Choose a new Gu for this combat. Go back to change paths.",
+  "GZR_KZB_PATH_XINJINHUOCHUAN_CORE": "The Flame Endures: select Swallow Fire Gu+.",
+  "GZR_KZB_PATH_XINJINHUOCHUAN_AUX": "The Flame Endures: select a regular rank 6+ Fire Gu.",
+  "GZR_KZB_PATH_TOUDEGUANGYIN_CORE": "Stolen Time: select Frozen Moment+ or Time Anchor Immortal Gu+.",
+  "GZR_KZB_PATH_TOUDEGUANGYIN_AUX": "Stolen Time: select Third Watch Gu.",
   "GZR_KZB_INQUIRY_CHOOSE": "Consult Heaven. Skip to ask again next combat.",
   "GZR_KZB_INQUIRY_STUDY": "Master your path: take 1 card for your deck.",
   "GZR_KZB_INQUIRY_PATH": "Choose a second path. Vital Gu represent paths only.",

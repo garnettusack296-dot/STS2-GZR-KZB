@@ -55,6 +55,23 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
     private Task Play<T>(Creature? target = null, int upgrades = 0) where T : CardModel =>
         Play(combat.CreateCard<T>(player), target, upgrades);
 
+    private async Task CheckCrush<T>(Creature enemy, int expected) where T : CardModel
+    {
+        var card = combat.CreateCard<T>(player);
+        var souls = Souls;
+        var hp = enemy.CurrentHp;
+        await CardPileCmd.Add(card, PileType.Hand, skipVisuals: true);
+        for (var i = 0; i < 4; i++)
+        {
+            card.UpdateDynamicVarPreview(CardPreviewMode.Normal, i % 2 == 0 ? null : enemy, card.DynamicVars);
+            var hit = card.DynamicVars.Damage.PreviewValue;
+            Require((int)hit == expected && Souls == souls, $"{card.Id} at {souls}: preview {i} was {hit}, expected {expected}");
+        }
+        await Play(card, enemy);
+        Require(hp - enemy.CurrentHp == expected && Souls == souls,
+            $"{card.Id} at {souls}: dealt {hp - enemy.CurrentHp}, expected {expected}, remaining Soul {Souls}");
+    }
+
     internal async Task Run(RunState run)
     {
         if (ModSettingsPage.ResolvePath("enslavement") is { } command)
@@ -127,6 +144,8 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
         Require(Souls == 3, "wail must add Soul below the pressure threshold");
         await Play<DanShiGu>(upgrades: 1);
         Require(Souls == 6, "base cap");
+        await PlayerCmd.GainEnergy(1, player);
+        await CheckCrush<StartKnock>(enemy, 8); // 7 × 1.2, Elite threshold 5
         await Play<JingHunGu>();
         await Ledger.AfterCombatVictory((CombatRoom)run.CurrentRoom!);
         Require(Ledger.Sessions == 2 && !Ledger.Pending, "early victory settlement");
@@ -171,6 +190,7 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
         await SoulMarkPower.Gain(_context, Body, 20, null);
         await SoulPower.Gain(_context, Body, 20, null);
         Require(Souls == 12 && Body.GetPower<SoulMarkPower>()?.Amount == 6 && Body.GetPower<SoulPower>()?.Amount == 12, "hard cap");
+        await CheckCrush<StartKnock>(extra, 14);
         GD.Print("[CombatCheck] Soul: Boss 7, ninth-rank echoes and capacity 12 passed");
 
         foreach (var rank in new[] { 6, 7 })
@@ -184,6 +204,32 @@ internal sealed class SoulSmokeCheck(Player player, CombatState combat)
             Require(Souls == 7 && extra.CurrentHp == (rank == 6 ? 20 : 16), $"rank {rank} devour and split");
         }
         GD.Print("[CombatCheck] Soul: rank 6 devour, rank 7 lowest-target pursuit and sparse pools passed");
+
+        combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+        enemy = combat.Enemies.Single();
+        await PlayerCmd.GainEnergy(6, player);
+        await PowerCmd.Apply<StrengthPower>(_context, Body, 3, Body, null);
+        await SoulMarkPower.Gain(_context, Body, 6, null);
+        await SoulPower.Gain(_context, Body, 3 - Souls, null);
+        Require(Souls == 3, "ordinary pressure setup");
+        // (7 + 3 Strength) × 1.0, 1.2, ... 2.0. The sixth surplus Soul cannot raise the cap.
+        foreach (int hit in new[] { 10, 12, 14, 16, 18, 20, 20 })
+        {
+            await CheckCrush<StartKnock>(enemy, hit);
+            if (Souls < 9) await SoulPower.Gain(_context, Body, 1, null);
+        }
+        await CheckCrush<Strike>(enemy, 9);
+        var soul = Body.GetPower<SoulPower>()!;
+        var attack = combat.CreateCard<StartKnock>(player);
+        var skill = combat.CreateCard<StartShield>(player);
+        await CardPileCmd.Add(attack, PileType.Hand, skipVisuals: true);
+        await CardPileCmd.Add(skill, PileType.Hand, skipVisuals: true);
+        Require(soul.ModifyDamageMultiplicative(enemy, 7, ValueProp.Move, Body, attack, null) == 2m &&
+            soul.ModifyDamageMultiplicative(enemy, 7, ValueProp.Move | ValueProp.Unpowered, Body, attack, null) == 1m &&
+            soul.ModifyDamageMultiplicative(enemy, 7, ValueProp.Move, Body, skill, null) == 1m &&
+            soul.ModifyDamageMultiplicative(enemy, 7, ValueProp.Move, enemy, attack, null) == 1m,
+            "Soul Crush must exclude fixed damage, skills and other dealers");
+        GD.Print("[CombatCheck] Soul Crush: room thresholds, previews, paid hits 10/12/14/16/18/20/20, off-path 9 and exclusions passed");
 
         combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
         await Play<LangHunGu>();

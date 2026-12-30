@@ -83,7 +83,7 @@ internal static class RefineRoadCheck
         var cards = ModelDb.AllCards.OfType<RefiningCard>().ToArray();
         var recipes = ExtensionRecipeRegistry.ResolveAll().OfType<ExtensionRecipeRelicBase>()
             .Where(r => r.RewardCard.Tags.FirstOrDefault() == ExpansionDaoTags.LianDao).ToArray();
-        Check(cards.Length == 20 && recipes.Length == 6, $"ordinary={cards.Length}, recipes={recipes.Length}");
+        Check(cards.Length == 21 && recipes.Length == 6, $"ordinary={cards.Length}, recipes={recipes.Length}");
         foreach (var model in recipes)
         {
             var cores = cards.Where(c => model.Ingredients[0].Matches(c)).ToArray();

@@ -129,6 +129,12 @@ internal static class SoulMovesSmokeCheck
         await Play<BaiBaShiNu>(2, plus: true);
         Require(fresh.CurrentHp == previous - 37 && fresh.GetPower<VulnerablePower>()?.Amount == 2 &&
             body.GetPower<SoulBeastPower>()?.Amount == 5 && Souls() == 0, "combined army cap or consumed beasts");
+        await SoulPower.Gain(context, body, 4, null);
+        fresh = await CreatureCmd.Add<BigDummy>(combat);
+        previous = fresh.CurrentHp;
+        await Play<BaiBaShiNu>(2, plus: true);
+        Require(fresh.CurrentHp == previous - 44 && Souls() == 4 && fresh.GetPower<VulnerablePower>()?.Amount == 2,
+            "army weight should unlock Pressure, but only one real surplus Soul may boost 37 to 44");
         GD.Print($"[CombatCheck] Soul moves: guard 10/17, burn 0/3/4/2, seal 30/42/80, army 17/23/37 (native={nativeUnits}) passed");
     }
 }

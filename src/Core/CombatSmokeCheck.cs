@@ -718,7 +718,7 @@ internal static class CombatSmokeCheck
         }
         if (filter == "earth")
         {
-            CheckPathPanels(GuZhenRenTags.TuDao, 6, ModelDb.Power<EarthGuardPower>(), "Earth");
+            CheckPathPanels(GuZhenRenTags.TuDao, 7, ModelDb.Power<EarthGuardPower>(), "Earth");
             await EarthCheck.Run(player, combat, run);
             await RefiningWaiverCheck.Run(player, run, filter);
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
@@ -750,7 +750,12 @@ internal static class CombatSmokeCheck
             return;
         }
         if (filter == "soului") { await SoulSelectionCheck.Run(player, combat); return; }
-        if (filter == "time") { TimeOffersCheck.Run(); return; }
+        if (filter == "time")
+        {
+            TimeOffersCheck.Run();
+            await BorrowedTurnCheck.Run(player, combat, run);
+            return;
+        }
         if (filter is "duke" or "party" or "slaves")
         {
             await CourtChallengeSmokeCheck.Run(player, combat, run, filter);
@@ -830,6 +835,7 @@ internal static class CombatSmokeCheck
             await CheckExhaust(player, combat);
             KillPoolCheck.Run(player);
             await CheckFiveFingerSword(player, combat);
+            await EmberCheck.Run(player, await EnterEncounter<MockMonsterEncounter>(run), run);
             return;
         }
         if (filter == "balance")

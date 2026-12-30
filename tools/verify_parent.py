@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 # Both variants receive 77 common starting cards + 3 specific to their own Enslavement system.
-CARD_COUNTS = {'GuZhenRen': 382, 'MyGuZhenRen': 378}
+CARD_COUNTS = {'GuZhenRen': 386, 'MyGuZhenRen': 382}
 
 
 def check(log, parent=None):
@@ -17,8 +17,8 @@ def check(log, parent=None):
     loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
-    cards, relics = CARD_COUNTS[parent], 70
-    powers, tags = (75, 4) if original else (72, 3)
+    cards, relics = CARD_COUNTS[parent], 72
+    powers, tags = (78, 4) if original else (75, 3)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', relics, 'RelicPool'), ('power', powers, '')]:
@@ -34,12 +34,16 @@ def check(log, parent=None):
                  'DaXiaGu', 'ShuShengGu', 'QingShang', 'FuShangXianGu', 'RenZhongHaoJie', 'ZhongWangSuoGui', 'LiangBaiJuShang',
                  'SpentGuMaterial', 'InquiryStudy', 'InquiryBranch', 'InquiryFormula', 'FurnaceTrial',
                  'DaoGuangGu', 'FenGuang', 'HuiGuang', 'HongDun', 'BaiHongLueYing', 'WanXiangLiuGuang',
-                 'StolenStrike', 'StolenGuard', 'StolenEdge', 'BoneVolley', 'ArmorBladeToken'):
+                 'StolenStrike', 'StolenGuard', 'StolenEdge', 'BoneVolley', 'ArmorBladeToken',
+                 'SuiXinLianGu', 'ShanBengDiLie', 'XinJinHuoChuan', 'TouDeGuangYin'):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
+    for name in ('RecipeXinJinHuoChuan', 'RecipeTouDeGuangYin'):
+        assert f'[GZR_KZB] [Content] Registered relic: {name} (' in log, name
     for name in ('PassTorchPower', 'HeroesPower', 'RefractionPower', 'RainbowStepPower', 'RainbowReturnPower', 'PrismaticPower',
                  'AftertastePower', 'LuHuoPower', 'LianDaoHenPower', 'ShengLianPower', 'RuleChainPower', 'RuleFloorPower',
                  'RuleLimitPower', 'RuleSinglePower', 'RuleEchoPower', 'SnatchedHitPower', 'ThiefDenPower',
-                 'WindFlowPower', 'EarthGuardPower', 'BoneShellPower', 'SpareLuckPower', 'RootNetworkPower', 'WoodSpiritPower'):
+                 'WindFlowPower', 'EarthGuardPower', 'BoneShellPower', 'SpareLuckPower', 'RootNetworkPower', 'WoodSpiritPower',
+                 'SuiXinLianGuPower', 'ShanBengDiLiePower', 'XinJinHuoChuanPower'):
         assert f'[GZR_KZB] [Content] Registered power: {name} (' in log, name
     for name in ('StartFlurry','StartRelic','StartCutoff','OpeningDelayPower','StartRibsPower','StoredLuckPower',
                  'ShuiYunPower','JinYunPower','MuYunPower','HuoYunPower','TuYunPower','ShiYunPower','ZouYunPower'):

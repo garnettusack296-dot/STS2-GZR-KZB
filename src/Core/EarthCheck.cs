@@ -11,8 +11,10 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
+using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace GZR_KZB.Core;
 
@@ -47,7 +49,8 @@ internal static class EarthCheck
                 state = player.PlayerCombatState!;
                 enemy = combat.Enemies.Single();
             }
-            Check(!body.HasPower<EarthGuardPower>() && Stacks<JiTuPower>() == 0 && Stacks<TuDaoDaoHenPower>() == 0 &&
+            Check(!body.HasPower<EarthGuardPower>() && !body.HasPower<ShanBengDiLiePower>() &&
+                Stacks<JiTuPower>() == 0 && Stacks<TuDaoDaoHenPower>() == 0 &&
                 body.Block == 0 && state.Energy == 3, "carryover into a fresh fight");
             await CardPileCmd.RemoveFromCombat(state.AllCards.ToArray(), skipVisuals: true);
             for (var i = 0; i < stock; i++) await Put<StartStoneSkin>(PileType.Draw);
@@ -78,6 +81,12 @@ internal static class EarthCheck
         {
             await CombatSmokeCheck.NextPlayerTurn(player, combat);
             Check(Guarded() && body.Block == block && state.Energy == energy, reason);
+        }
+        void Quakes(params int[] expected)
+        {
+            var actual = CombatManager.Instance.History.Entries.OfType<DamageReceivedEntry>()
+                .Where(e => e.Receiver == enemy && e.CardSource == null).Select(e => e.Result.TotalDamage).ToArray();
+            Check(actual.SequenceEqual(expected), $"ShanBengDiLie expected [{string.Join(',', expected)}], got [{string.Join(',', actual)}]");
         }
 
         // No Vital: actually draw and spend the last two Energy on the fortified Dragon (21 + 14).
@@ -147,6 +156,54 @@ internal static class EarthCheck
         await Play<TianJiangSanShan>(2, 11, 11, 11);
         Check(Guarded() && Stacks<JiTuPower>() == 8 && body.Block == 9, "Three Mountains");
         GD.Print("[CombatCheck] Earth: soil alone, banks, Territory, Hill threshold, Spring, Tyrant and Three Mountains passed");
+
+        // Root grants fresh Block before our clear hook. The old nine must still deal nine.
+        await Deal(5);
+        var hp = enemy.CurrentHp;
+        await Play<StartRoot>(1);
+        await Play<ShanBengDiLie>(2);
+        Check(Stacks<ShanBengDiLiePower>() == 1 && body.Block == 6, "first quake");
+        await Hit(2, 4);
+        Quakes(2);
+        await Hit(4, 0);
+        Quakes(2, 4);
+        await CreatureCmd.GainBlock(body, 11, ValueProp.Unpowered, null);
+        await Play<ArmorBladeToken>(0, 14);
+        Check(body.Block == 6 && enemy.CurrentHp == hp - 25, "blade should spend five before its fourteen-damage attack");
+        Quakes(2, 4, 5);
+        await CreatureCmd.LoseBlock(ctx, body, 2, enemy);
+        await CreatureCmd.LoseBlock(ctx, body, 99, null);
+        await CreatureCmd.LoseBlock(ctx, body, 1, body);
+        await CreatureCmd.GainBlock(enemy, 3, ValueProp.Unpowered, null);
+        await CreatureCmd.LoseBlock(ctx, enemy, 3, body);
+        Quakes(2, 4, 5, 2, 4);
+        await CreatureCmd.GainBlock(body, 9, ValueProp.Unpowered, null);
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        Quakes(2, 4, 5, 2, 4, 9);
+        Check(body.Block == 2 && hp - enemy.CurrentHp == 40, "natural clear counted fresh Block or a duplicate");
+        GD.Print("[CombatCheck] Earth: ShanBengDiLie hit 2/4, blade 5, other removal 2/4, empty 0, clear 9 before fresh 2 passed");
+
+        await Deal(10);
+        await Play<ShanBengDiLie>(2);
+        var second = await Put<ShanBengDiLie>();
+        CardCmd.Upgrade(second);
+        await Play<ShanBengDiLie>(1);
+        Check(Stacks<ShanBengDiLiePower>() == 2 && state.Energy == 0, "stacked quake or upgrade cost");
+        await Play<ShaKengGu>(0);
+        await PowerCmd.Apply<StrengthPower>(ctx, body, 5, body, null);
+        await Next(4, 4, "soil should retain four of seven");
+        Quakes(3, 3);
+        await Hit(2, 2);
+        Quakes(3, 3, 2, 2);
+        await Next(2, 4, "retain everything below cap");
+        Quakes(3, 3, 2, 2);
+
+        // Any first roll is lethal. The second stack must pick a different live target.
+        var foes = new[] { enemy, await CreatureCmd.Add<BigDummy>(combat), await CreatureCmd.Add<BigDummy>(combat) };
+        foreach (var foe in foes) await CreatureCmd.SetCurrentHp(foe, 1);
+        await CreatureCmd.LoseBlock(ctx, body, 1, null);
+        Check(foes.Count(e => e.IsDead) == 2 && body.Block == 1, "stacked hits did not retarget after a kill");
+        GD.Print("[CombatCheck] Earth: ShanBengDiLie 2+1 Energy, soil 7->4 deals 3 twice, 2->2 deals none, two lethal rolls passed");
     }
 }
 #endif

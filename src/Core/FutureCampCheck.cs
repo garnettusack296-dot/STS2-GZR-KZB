@@ -82,7 +82,36 @@ internal static class FutureCampCheck
         player.RemoveRelicInternal(other, silent: true);
         player.RemoveRelicInternal(plain, silent: true);
         await CheckCamp(player, run, recipe, native);
+        await Craft<RecipeXinJinHuoChuan, Gu.TunHuoGu, Gu.YuHuo>(player, run);
+        await Craft<RecipeTouDeGuangYin, ShunBuZhuan, SanGengGu>(player, run);
+        GD.Print("[CombatCheck] Breakthroughs: both new recipes consumed exactly two ingredients and made one unupgradable move each");
         await SmithRelicCheck.Run(player, run);
+    }
+
+    private static async Task Craft<TRecipe, TCore, TAux>(Player player, RunState run)
+        where TRecipe : ExtensionRecipeRelicBase where TCore : CardModel where TAux : CardModel
+    {
+        var recipe = Add<TRecipe>(player);
+        var core = run.CreateCard<TCore>(player);
+        core.UpgradeInternal(silent: true);
+        core.FinalizeUpgradeInternal();
+        var aux = run.CreateCard<TAux>(player);
+        var deck = player.Deck;
+        deck.AddInternal(core, silent: true);
+        deck.AddInternal(aux, silent: true);
+        int before = deck.Cards.Count;
+        var sync = RunManager.Instance.RestSiteSynchronizer;
+        sync.BeginRestSite();
+        var index = sync.GetOptionsForPlayer(player).ToList().FindIndex(o => o is AssembleExtensionShaZhaoRestSiteOption && o.IsEnabled);
+        Check(index >= 0, "new recipe unavailable: " + recipe.Id);
+        var selector = new TestCardSelector();
+        selector.PrepareToSelect(new[] { recipe.RewardCard });
+        selector.PrepareToSelect(new CardModel[] { core });
+        selector.PrepareToSelect(new CardModel[] { aux });
+        using (CardSelectorStack.SetTestSelector(selector)) await sync.ChooseLocalOption(index);
+        Check(recipe.IsCrafted && !deck.Cards.Contains(core) && !deck.Cards.Contains(aux) && deck.Cards.Count == before - 1 &&
+            !deck.Cards.Single(c => c.Id == recipe.RewardCard.Id).IsUpgradable, "failed synthesis: " + recipe.Id);
+        sync.BeforeLocalRestSiteExited();
     }
 
     internal static RestSiteOption[] Visible(IReadOnlyList<RestSiteOption> options)

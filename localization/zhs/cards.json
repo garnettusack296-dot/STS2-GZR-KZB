@@ -1,4 +1,12 @@
 {
+  "GZR_KZB_CARD_SUI_XIN_LIAN_GU.title": "随心炼蛊",
+  "GZR_KZB_CARD_SUI_XIN_LIAN_GU.description": "每满3点[gold]炉火[/gold]，你可以放弃本次的赤刃或玉衣，改为从任意流派中指定炼制1张常规蛊虫，加入手牌。",
+  "GZR_KZB_CARD_SHAN_BENG_DI_LIE.title": "山崩地裂",
+  "GZR_KZB_CARD_SHAN_BENG_DI_LIE.description": "每当你失去格挡时，对随机一名敌人造成等量伤害。\n换回合清除的格挡也算。",
+  "GZR_KZB_CARD_XIN_JIN_HUO_CHUAN.title": "薪尽火传",
+  "GZR_KZB_CARD_XIN_JIN_HUO_CHUAN.description": "每当你[gold]消耗[/gold]1张牌，随机将1张常规蛊虫牌加入手牌。不可叠加。",
+  "GZR_KZB_CARD_TOU_DE_GUANG_YIN.title": "偷得光阴",
+  "GZR_KZB_CARD_TOU_DE_GUANG_YIN.description": "立即结束你的回合。你获得1个额外回合。",
   "GZR_KZB_CARD_INQUIRY_STUDY.title": "精研本道",
   "GZR_KZB_CARD_INQUIRY_STUDY.description": "从至多3张牌组中没有的主修常规牌中，选1张加入牌组。优先展示稀有牌。\n杀道无常规牌时，博采众长。",
   "GZR_KZB_CARD_INQUIRY_BRANCH.title": "兼修他道",

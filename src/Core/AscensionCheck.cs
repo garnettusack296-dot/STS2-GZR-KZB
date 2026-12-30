@@ -34,7 +34,7 @@ internal static class AscensionCheck
 
     // Observe the actual owned previews handed to the game's grid. Extra
     // prompts (including a second prompt after a reload) fail this fixture.
-    private sealed class Picker(Player player, Func<CardModel[], CardModel?>[] answers) : ICardSelector
+    internal sealed class Picker(Player player, Func<CardModel[], CardModel?>[] answers) : ICardSelector
     {
         internal readonly List<CardModel[]> Screens = [];
         internal bool Valid = true;

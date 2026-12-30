@@ -101,7 +101,8 @@ internal static class RefinePickerCheck
                 other.AfterOverlayClosed();
             }
             foreach (var key in new[] { "GZR_KZB_REFINE_RESULT", "GZR_KZB_FURNACE_PATH", "GZR_KZB_FURNACE_TARGET",
-                         "GZR_KZB_FURNACE_CONFIRM", "GZR_KZB_ASSEMBLE_CHOOSE_RECIPE", parent + "_ASSEMBLE_CHOOSE_RECIPE" })
+                         "GZR_KZB_FURNACE_CONFIRM", "GZR_KZB_ASSEMBLE_CHOOSE_RECIPE", parent + "_ASSEMBLE_CHOOSE_RECIPE",
+                         "GZR_KZB_FORGE_TARGET" })
             {
                 var prompt = new LocString("card_selection", key);
                 prompt.Add("Source", core.Title);
@@ -137,7 +138,7 @@ internal static class RefinePickerCheck
                 if ((await result.WaitAsync(TimeSpan.FromSeconds(2))).Any() || _host.ScreenCount != 0)
                     throw new InvalidOperationException($"Camp grid {key}: Back submitted a selection or left screen open");
             }
-            GD.Print("[CombatCheck] Camp Back: six native grids, hidden controls, highlighted trial and empty result passed");
+            GD.Print("[CombatCheck] Camp Back: six native grids plus Forge target, hidden controls, highlighted trial and empty result passed");
         }
         finally
         {

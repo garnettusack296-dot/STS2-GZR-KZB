@@ -49,7 +49,7 @@ internal static class SoulArtsSmokeCheck
                 await CardPileCmd.Add(combat.CreateCard<Strike>(player), PileType.Draw, skipVisuals: true);
         }
 
-        async Task<T> Play<T>(int cost, bool upgrade = false) where T : SoulCard
+        async Task<T> Play<T>(int cost, bool upgrade = false, int? expectedHit = null) where T : SoulCard
         {
             var card = combat.CreateCard<T>(player);
             if (upgrade) { card.UpgradeInternal(silent: true); card.FinalizeUpgradeInternal(); }
@@ -57,6 +57,16 @@ internal static class SoulArtsSmokeCheck
             var target = card.TargetType == TargetType.AnyEnemy ? enemy : null;
             Check(card.Pile == state.Hand && card.CanPlayTargeting(target) && card.IsUpgraded == upgrade &&
                 card.Tags.Contains(ExpansionDaoTags.HunDao), $"unplayable, wrong upgrade or tag: {card.Id}");
+            if (expectedHit is { } hit)
+            {
+                var souls = Soul();
+                card.UpdateDynamicVarPreview(CardPreviewMode.Normal, null, card.DynamicVars);
+                var hand = card.DynamicVars.Damage.PreviewValue;
+                card.UpdateDynamicVarPreview(CardPreviewMode.Normal, target, card.DynamicVars);
+                var aimed = card.DynamicVars.Damage.PreviewValue;
+                Check((int)hand == hit && (int)aimed == hit && Soul() == souls,
+                    $"{card.Id} at {souls}: hand/target {hand}/{aimed}, expected {hit}");
+            }
             var start = state.Energy;
             var (energy, stars) = await card.SpendResources();
             Check(energy == cost && state.Energy == start - cost, $"{card.Id} paid {energy}, expected {cost}");
@@ -82,8 +92,8 @@ internal static class SoulArtsSmokeCheck
         await Reset();
         await Play<GuiHuoGu>(0);
         Check(Soul() == 2 && Damage() == 4 && Held() == 0, "ghost fire baseline");
-        await Play<GuiHuoGu>(0, true);
-        Check(Soul() == 4 && Damage() == 11 && Held() == 0, "ghost fire upgrade");
+        await Play<GuiHuoGu>(0, true, expectedHit: 8);
+        Check(Soul() == 4 && Damage() == 12 && Held() == 0, "ghost fire must gain Soul before the hit");
         await Reset();
         await Play<GuiLianGu>(1);
         Check(Damage() == 9 && !enemy.HasPower<VulnerablePower>(), "unpressured ghost face");
@@ -129,20 +139,20 @@ internal static class SoulArtsSmokeCheck
         Check(Soul() == 3 && Damage() == 12 && enemy.GetPower<WeakPower>()?.Amount == 2 &&
             !enemy.HasPower<VulnerablePower>(), "capture counted its own Soul towards pressure");
         await Reset(5);
-        await Play<SheHunGu>(1, true);
-        Check(Soul() == 6 && Damage() == 16 && enemy.GetPower<WeakPower>()?.Amount == 2 &&
+        await Play<SheHunGu>(1, true, expectedHit: 25);
+        Check(Soul() == 6 && Damage() == 25 && enemy.GetPower<WeakPower>()?.Amount == 2 &&
             enemy.GetPower<VulnerablePower>()?.Amount == 2, "capture control or cap");
         await Reset();
         var dragon = await Play<LongHunGu>(1);
         Check(dragon.Tags.Contains(GuZhenRenTags.BianHuaDao) && Damage() == 10 && Soul() == 2 &&
             body.GetPower<BianHuaDaoDaoHenPower>()?.Amount == 1, "dragon first hit or dual tag");
         await Play<LongHunGu>(1, true);
-        Check(Damage() == 29 && Soul() == 4, "dragon failed to use existing transformation mark");
+        Check(Damage() == 32 && Soul() == 4, "dragon failed to use existing transformation mark");
         await Play<LongHunGu>(1);
-        Check(Damage() == 44 && Soul() == 6, "dragon double-counted mark and pressure");
+        Check(Damage() == 56 && Soul() == 6, "dragon double-counted mark and pressure");
         await Reset(3);
         await Play<LongHunGu>(1);
-        Check(Damage() == 15 && Soul() == 5, "dragon failed without a transformation deck");
+        Check(Damage() == 21 && Soul() == 5, "dragon failed without a transformation deck");
 
         await Reset(draw: 9);
         await Play<LingChiGu>(1);

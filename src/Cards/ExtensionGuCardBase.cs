@@ -81,7 +81,7 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
                 yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
             if (this is LianYunGu or DuanYunGu) yield return HoverTipFactory.FromPower<Powers.LinkedLuckPower>();
             if (this is FengDun or FenGuang or HuiGuang or HongDun or QingShang or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi ||
-                this is FeiQian or BiHuo or NaYun or SanYun or XiaoZai or PoYun || this is RefiningCard && Rank == 0)
+                this is FeiQian or BiHuo or NaYun or SanYun or XiaoZai or PoYun or ShanBengDiLie || this is RefiningCard && Rank == 0)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.
             var original = this is WillGu or SuoHouGu or CangFengGu or NianShouLinGu or NianShouTongGu or BranchGu

@@ -156,13 +156,26 @@ internal static class SoulGrowthCheck
         foreach (var power in new PowerModel[] {body.GetPower<SoulPower>()!, body.GetPower<SoulRefinePower>()!})
         {
             var tip = power.HoverTips.OfType<HoverTip>().First().Description;
-            Check(tip.Contains("2/8") && tip.Contains("5/3") && tip.Contains("暂扣") && !tip.Contains('{'),
+            Check(tip.Contains("2/8") && tip.Contains("5/3") && tip.Contains("暂扣") && tip.Contains("40%") && !tip.Contains('{'),
                 "sealed amount missing in power tooltip: " + tip);
         }
+        Check(await SoulPower.Spend(context, body, 2) && !body.HasPower<SoulPower>() && SoulPower.Pressure(body) &&
+            SoulPower.CrushPercent(body) == 0 && CanonTips.Meter(body).Contains("3/3"), "Human Soul lost pressure at zero free Soul");
+        var fire = New<GuiHuoGu>();
+        await CardPileCmd.Add(fire, PileType.Hand, skipVisuals: true);
+        fire.UpdateDynamicVarPreview(CardPreviewMode.Normal, enemy, fire.DynamicVars);
+        Check((int)fire.DynamicVars.Damage.PreviewValue == 5 && Souls() == 0 && ledger.Pending,
+            "the seal must preview +40% after Ghost Fire gains two Soul");
+        var beforeFire = enemy.CurrentHp;
+        await Play(fire, 0);
+        Check(beforeFire - enemy.CurrentHp == 5 && Souls() == 2 && ledger.Pending,
+            "restoring free Soul lost or doubled the seal multiplier");
         await Play(New<HunYa>(), 1);
         Check(body.Block == 28 && enemy.GetPower<WeakPower>()?.Amount == 2 && state.Hand.Cards.Count == 1, "locked Soul added to guard or missed Weak");
+        var beforeArmy = enemy.CurrentHp;
         await Play(New<BaiBaShiNu>(), 2);
-        Check(enemy.GetPower<VulnerablePower>()?.Amount == 2 && Souls() == 2, "army missed locked pressure");
+        Check(beforeArmy - enemy.CurrentHp == 23 && enemy.GetPower<VulnerablePower>()?.Amount == 2 && Souls() == 2,
+            "army missed locked pressure or applied +40% twice");
         await Play(New<ZangHunChan>(), 0);
         Check(ledger.Pending && body.HasPower<SoulRefinePower>() && Souls() == 5 && state.Energy == 0,
             "toad must store 3 at 2 spendable Soul, not release the 3 held by refinement");
@@ -174,10 +187,10 @@ internal static class SoulGrowthCheck
         enemy = await CreatureCmd.Add<BigDummy>(combat);
         int hp = enemy.CurrentHp, block = body.Block;
         await Play(New<GuiLianGu>(), 1);
-        Check(hp - enemy.CurrentHp == 14 && enemy.HasPower<VulnerablePower>() && body.Block == block + 8, "pressured face or human reset");
+        Check(hp - enemy.CurrentHp == 28 && enemy.HasPower<VulnerablePower>() && body.Block == block + 8, "pressured face or human reset");
         await Play(needle, 0);
         await Play(bell, 2);
-        Check(hp - enemy.CurrentHp == 38 && body.Block == block + 44 && state.Energy == 0 && needle.EnergyCost.GetResolved() == 1,
+        Check(hp - enemy.CurrentHp == 52 && body.Block == block + 44 && state.Energy == 0 && needle.EnergyCost.GetResolved() == 1,
             $"Qin: face + needle dealt {hp - enemy.CurrentHp}, guard {body.Block - block}");
         GD.Print($"[CombatCheck] Soul growth: sword retained, wisdom 2->1, fallback 5+2, Qin 1+0+2 dealt {hp - enemy.CurrentHp}, guard {body.Block - block}");
 

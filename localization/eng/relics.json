@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.title": "Recipe: The Flame Endures",
+  "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.description": "At a Rest Site, combine Swallow Fire Gu+ and a regular rank 6+ Fire Gu to make [gold]The Flame Endures[/gold].",
+  "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.flavor": "The last log crumbles. The wind carries the sparks away.",
+  "GZR_KZB_RELIC_RECIPE_TOU_DE_GUANG_YIN.title": "Recipe: Stolen Time",
+  "GZR_KZB_RELIC_RECIPE_TOU_DE_GUANG_YIN.description": "At a Rest Site, combine Frozen Moment+ or Time Anchor Immortal Gu+ with Third Watch Gu to make [gold]Stolen Time[/gold].",
+  "GZR_KZB_RELIC_RECIPE_TOU_DE_GUANG_YIN.flavor": "The watch drum sounds. To everyone else the beat is only half over.",
   "GZR_KZB_RELIC_ASCENSION_SEAL.title": "Beyond Mortality",
   "GZR_KZB_RELIC_ASCENSION_SEAL.description": "At rank 6+, the first original Vital Gu, Immortal Gu or killer move you manually play each turn refunds [blue]1[/blue] Energy if you paid Energy, or draws [blue]1[/blue] otherwise.\nConsult Heaven once after ascension.{ChosenPath}",
   "GZR_KZB_RELIC_ASCENSION_SEAL.flavor": "Heaven and earth draw close enough to hear a question.",

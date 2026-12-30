@@ -30,11 +30,13 @@ internal static class CanonTips
         var line = Text("SOUL.meter");
         line.Add("Free", current);
         line.Add("Cap", capacity);
-        line.Add("Weight", current + reserved);
+        line.Add("Weight", SoulPower.Weight(body));
         line.Add("Need", threshold);
         var status = SoulPower.Pressure(body) ? "ready" : capacity < threshold ? "locked" : "short";
+        var crush = Text("SOUL.crush");
+        crush.Add("Percent", SoulPower.CrushPercent(body));
         return line.GetFormattedText() + Text("SOUL." + status).GetFormattedText() +
-            (reserved == 0 ? "" : Text("SOUL.reserved").GetFormattedText());
+            (reserved == 0 ? "" : Text("SOUL.reserved").GetFormattedText()) + "\n" + crush.GetFormattedText();
     }
 
     // The compendium, recipe previews and upgraded canonical copies may not

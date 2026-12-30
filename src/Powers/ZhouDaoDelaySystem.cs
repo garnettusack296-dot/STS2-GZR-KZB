@@ -179,7 +179,8 @@ public abstract class ZhouDaoDelayPowerBase : ModPowerTemplate, IZhouDaoDelayPow
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player || !Owner.IsAlive)
+        // Enemy-bound timers also belong to their caster, not to every player taking an extra turn.
+        if (side != CombatSide.Player || !Owner.IsAlive || (Caster is { } caster && !participants.Contains(caster)))
         {
             return;
         }
@@ -329,7 +330,7 @@ public sealed class LiuNianBuLiDelayPower : ModPowerTemplate, IZhouDaoDelayPower
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player || !Owner.IsAlive)
+        if (side != CombatSide.Player || !Owner.IsAlive || (Applier is { } caster && !participants.Contains(caster)))
         {
             return;
         }
@@ -354,7 +355,7 @@ public sealed class ZhouDaoDelayBoostPower : ModPowerTemplate
 
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
-        if (side == CombatSide.Player)
+        if (side == CombatSide.Player && participants.Contains(Owner))
         {
             await PowerCmd.Remove(this);
         }

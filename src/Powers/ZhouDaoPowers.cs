@@ -38,7 +38,7 @@ public sealed class GuangYinBenMingPower : ModPowerTemplate
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player || Owner.Player == null)
+        if (side != CombatSide.Player || Owner.Player == null || !participants.Contains(Owner))
         {
             return;
         }
@@ -162,7 +162,7 @@ public sealed class SiShuiLiuNianPower : ModPowerTemplate
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player || Owner.Player == null)
+        if (side != CombatSide.Player || Owner.Player == null || !participants.Contains(Owner))
         {
             return;
         }
@@ -212,7 +212,7 @@ public sealed class SanXiHouXianPower : ModPowerTemplate
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player || Owner.Player == null)
+        if (side != CombatSide.Player || Owner.Player == null || !participants.Contains(Owner))
         {
             return;
         }
@@ -242,7 +242,7 @@ public sealed class DongZangPower : ModPowerTemplate
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player || Owner.Player == null)
+        if (side != CombatSide.Player || Owner.Player == null || !participants.Contains(Owner))
         {
             return;
         }
@@ -362,7 +362,7 @@ public sealed class DongQiuPower : ModPowerTemplate
 
     public override async Task BeforeSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
-        if (side == CombatSide.Player && Owner.IsAlive)
+        if (side == CombatSide.Player && Owner.IsAlive && participants.Contains(Owner))
         {
             Flash();
             await CreatureCmd.GainBlock(Owner, 12m * Math.Max(1, Amount), ValueProp.Unpowered, null);
@@ -401,7 +401,7 @@ public sealed class QiuHaoPower : ModPowerTemplate
 
     public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (side != CombatSide.Player || Owner.Player == null)
+        if (side != CombatSide.Player || Owner.Player == null || !participants.Contains(Owner))
         {
             return;
         }
