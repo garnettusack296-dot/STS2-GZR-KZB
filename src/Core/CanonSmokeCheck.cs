@@ -13,6 +13,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.ValueProps;
+using BianYiGu = GZR_KZB.Cards.BianYiGu;
 using Strike = MegaCrit.Sts2.Core.Models.Cards.StrikeIronclad;
 
 namespace GZR_KZB.Core;
@@ -78,6 +79,17 @@ internal sealed class CanonSmokeCheck(Player player, CombatState combat)
 
     private async Task Reactions()
     {
+        // Kai also ships a BianYiGu. The named core is still the expansion's
+        // upgraded copy, not any upgraded card with the same translated title.
+        var core = ModelDb.Relic<Recipes.RecipeHuLunLanBaoBian>().Ingredients[0];
+        var parentMutation = ParentMod.FindType("Cards.BianYiGu");
+        foreach (var model in ModelDb.AllCards.Where(c => c is BianYiGu || c.GetType() == parentMutation))
+        {
+            var plus = model.ToMutable();
+            plus.UpgradeInternal(silent: true);
+            plus.FinalizeUpgradeInternal();
+            Check(!core.Matches(model) && core.Matches(plus) == (model is BianYiGu), "Wrong mutation recipe core: " + model.Id);
+        }
         await Reset();
         await Play<JiaoLeiTuDouGu>();
         await Play<BianYiGu>();

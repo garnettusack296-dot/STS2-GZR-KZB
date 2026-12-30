@@ -49,6 +49,7 @@ internal static class FurnaceCheck
             GD.Print("[CombatCheck] Free furnace: 100 rolls, bonuses, same-tier deviation, curse removal, four cancellations, camp action, physical core and immortals passed");
         }
         finally { manager.CleanUp(); }
+        await PartyCampCheck.Run();
     }
 
     // Replay an actual Rng seed for each integer outcome, not a statistical tolerance.

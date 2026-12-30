@@ -22,7 +22,8 @@ internal static class Retinue
 
     // A self-contained monster has its own visuals and doesn't require the
     // original encounter's slots, callbacks or multipart encounter controller.
-    internal static bool Allowed(MonsterModel model) => model.GetType().Assembly == typeof(MonsterModel).Assembly &&
+    internal static bool Allowed(MonsterModel model) =>
+        (model.GetType().Assembly == typeof(MonsterModel).Assembly || ThingsMonsters.CanDeploy(model)) &&
         model is not (Osty or Wuppy or DecimillipedeSegment) && model.IsInteractable &&
         (model.ShouldFadeAfterDeath || model is CeremonialBeast);
 
@@ -77,9 +78,15 @@ internal static class Retinue
         Arrange(player);
     }
 
-    internal static async Task Muster(YuLangGu card)
+    internal static async Task Muster(YuLangGu card, bool late = false)
     {
         if (Book(card.Owner) != card || card.Owner.Creature.CombatState is not { } combat || Team(card.Owner).Any()) return;
+        // The game visits deck cards before collecting combat listeners. A restored
+        // Jaxtree would otherwise cast its enemy opener on every player. Delay the
+        // entire mixed formation together, preserving FIFO and ordinary rosters.
+        var defer = card.Roster.Any(r => ModelDb.GetByIdOrNull<AbstractModel>(r.Id) is MonsterModel model &&
+            ThingsMonsters.CanDeploy(model));
+        if (late != defer) return;
         foreach (var record in card.Roster) await Deploy(card.Owner, combat, record);
         Arrange(card.Owner);
     }

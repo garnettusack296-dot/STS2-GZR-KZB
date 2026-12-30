@@ -2,6 +2,7 @@ using GZR_KZB.Cards;
 using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Models;
 using STS2RitsuLib.Interop.AutoRegistration;
+using BianYiGu = GZR_KZB.Cards.BianYiGu;
 
 namespace GZR_KZB.Recipes;
 

@@ -53,7 +53,8 @@ internal static class OpeningDeckBridge
     private static void Clear() => Drafts.Clear();
 
     private static bool Eligible(Player p) => p.Character is FangYuanCharacter &&
-        p.RunState is { GameMode: GameMode.Standard, IsCustomGame: false, TotalFloor: <= 1, ActFloor: <= 1, CurrentActIndex: 0 } run &&
+        p.RunState is { GameMode: GameMode.Standard or GameMode.Dread, IsCustomGame: false,
+            TotalFloor: <= 1, ActFloor: <= 1, CurrentActIndex: 0 } run &&
         run.Players.Contains(p);
 
     private static bool Pristine(CardModel c) => c.Rarity == CardRarity.Basic && !c.IsUpgraded &&

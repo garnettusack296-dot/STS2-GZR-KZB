@@ -29,7 +29,7 @@ internal static class Dominion
         BygoneEffigy or Byrdonis or DecimillipedeSegment or Entomancer or InfestedPrism or FlailKnight
             or SpectralKnight or MagiKnight or MechaKnight or PhantasmalGardener or PhrogParasite
             or SkulkingColony or SoulNexus or TerrorEel => 2,
-        _ => 1
+        _ => ThingsMonsters.Cost(monster)
     };
 
     // Call only for a new capture. Restoring a roster, including an overweight

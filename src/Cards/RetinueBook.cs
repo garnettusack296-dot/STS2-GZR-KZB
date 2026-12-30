@@ -33,6 +33,7 @@ public sealed class YuLangGu() : PathVitalGu(1, CardType.Attack)
         [new PowerVar<WolfPackPower>(2), new DamageVar(10m, ValueProp.Move), new DynamicVar("Bind", 9)];
 
     public override Task BeforeCombatStart() => Retinue.Muster(this);
+    public override Task BeforeCombatStartLate() => Retinue.Muster(this, late: true);
 
     public override Task AfterCombatEnd(CombatRoom room)
     {

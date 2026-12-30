@@ -6,6 +6,7 @@ param(
     [string]$Python='python',
     [switch]$IncludeRoutes,
     [ValidateSet('before','after')][string]$QuickSl,
+    [switch]$Things,
     [switch]$ReportCases
 )
 # Run the real loader in a disposable game copy. Never switch Workshop mods or
@@ -16,6 +17,11 @@ if ($QuickSl -and ($CombatOnly.Count -ne 1 -or $CombatOnly[0] -ne 'act4')) { thr
 if ($QuickSl) {
     $slPath=Join-Path $Workshop '3747626826\QuickSlAndRerollStart'
     if (!(Test-Path -LiteralPath "$slPath\QuickSlAndRerollStart.json" -PathType Leaf)) { throw 'QuickSL Workshop 3747626826 missing; no automatic subscriptions.' }
+}
+if ($Things) {
+    if (!$CombatOnly -or @($CombatOnly | Where-Object { $_ -notin 'retinue','slaves' }).Count) { throw 'Use -Things only with -CombatOnly retinue,slaves.' }
+    $thingsPath=Join-Path $Workshop '3747607944'
+    if (!(Test-Path -LiteralPath "$thingsPath\STS2_Things.json" -PathType Leaf)) { throw 'STS2_Things Workshop 3747607944 missing; no automatic subscriptions.' }
 }
 if (Get-Process SlayTheSpire2 -ErrorAction Ignore) { throw 'Close Slay the Spire 2 first.' }
 $root=(Resolve-Path "$PSScriptRoot\..").Path
@@ -29,6 +35,7 @@ $dest="$stage\mods\GZR_KZB"
 $oldCards=$env:GZR_KZB_CHECK_CARDS
 $oldPowers=$env:GZR_KZB_CHECK_POWERS
 $oldCombat=$env:GZR_KZB_CHECK_COMBAT
+$oldThings=$env:GZR_KZB_TEST_THINGS
 
 function Build-Expansion([switch]$WithTests) {
     $flags=@()
@@ -43,14 +50,16 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     if ($First) { $ids=@('GZR_KZB')+$ids } else { $ids+='GZR_KZB' }
     if ($QuickSl -eq 'before') { $ids=@('QuickSlAndRerollStart')+$ids }
     if ($QuickSl -eq 'after') { $ids+='QuickSlAndRerollStart' }
+    if ($Things) { $ids+='STS2_Things' }
     $list=foreach ($id in @('STS2-RitsuLib')+$ids) {
-        $enabled=$id -in @('GZR_KZB','STS2-RitsuLib','QuickSlAndRerollStart',$Parent) -or $Parent -eq 'both'
+        $enabled=$id -in @('GZR_KZB','STS2-RitsuLib','QuickSlAndRerollStart','STS2_Things',$Parent) -or $Parent -eq 'both'
         @{id=$id; source='mods_directory'; is_enabled=$enabled}
     }
     $settings=@{schema_version=8; language=$Language; skip_intro_logo=$true; mod_settings=@{mods_enabled=$true; mod_list=$list}}
     $settings | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$accountDir\settings.save" -Encoding Ascii
     if ($QuickSl) { $Filter='quicksl' }
     $env:GZR_KZB_CHECK_COMBAT=$Filter
+    $env:GZR_KZB_TEST_THINGS=if ($Things) { '1' } else { $null }
     $env:GZR_KZB_CHECK_CARDS=if ($Cards) { $names } else { $null }
     $env:GZR_KZB_CHECK_POWERS=if ($Cards) { $powers } else { $null }
     $frames=if ($Filter -in 'openroad','quicksl') { 5400 } elseif ($Filter) { 1500 } elseif ($Cards) { 280 } else { 12 }
@@ -81,6 +90,10 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     & $Python -X utf8 -B tools/verify_parent.py $log $Parent
     if ($LASTEXITCODE) { throw "Wrong content: $log" }
     if ($Filter -and !($lines -match '\[CombatCheck\] PASS')) { throw "Combat failed: $log" }
+    if ($Things) {
+        if (!($lines -match 'Finished mod initialization.*\(STS2_Things\)') -or !(Select-String -LiteralPath $log -SimpleMatch '[ThingsCapture]')) { throw "Missing STS2_Things capture evidence: $log" }
+        (Select-String -LiteralPath $log -SimpleMatch '[ThingsCapture]').Line
+    }
     if ($Cards) {
         if (!(Select-String -LiteralPath $log -SimpleMatch "localization entries for language '$Language'")) { throw "Wrong language: $log" }
         foreach ($test in 'verify_paths','verify_year_beast','verify_lineages') {
@@ -102,6 +115,7 @@ try {
     New-Item -ItemType Directory -Path "$stage\mods" | Out-Null
     Copy-Item -LiteralPath "$Workshop\3747602295" -Destination "$stage\mods\3747602295" -Recurse
     if ($QuickSl) { Copy-Item -LiteralPath $slPath -Destination "$stage\mods\QuickSlAndRerollStart" -Recurse }
+    if ($Things) { Copy-Item -LiteralPath $thingsPath -Destination "$stage\mods\STS2_Things" -Recurse }
     Build-Expansion
     # Confirm the absent parent really is absent, not only disabled in settings.
     foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
@@ -146,6 +160,7 @@ try {
     $env:GZR_KZB_CHECK_CARDS=$oldCards
     $env:GZR_KZB_CHECK_POWERS=$oldPowers
     $env:GZR_KZB_CHECK_COMBAT=$oldCombat
+    $env:GZR_KZB_TEST_THINGS=$oldThings
     Pop-Location
     foreach ($dir in @($createdProfile,$createdStage)) {
         if ($dir -and $dir.FullName -in @($accountDir,$stage) -and (Resolve-Path -LiteralPath $dir.FullName).Path -eq $dir.FullName) {

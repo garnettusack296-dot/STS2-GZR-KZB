@@ -46,6 +46,41 @@ internal static class DominionSwapCheck
         try { await CheckSwaps(player, run); }
         finally { RunManager.Instance.CleanUp(); }
         SampleTraining();
+        if (TestThings) await ThingsParty(previous);
+    }
+
+    private static bool TestThings => System.Environment.GetEnvironmentVariable("GZR_KZB_TEST_THINGS") == "1";
+
+    // Require the installed implementation, not a dummy model or the bootstrap DLL.
+    private static MonsterModel Things(string name) => ModelDb.All.OfType<MonsterModel>().SingleOrDefault(m =>
+        m.GetType().FullName == "STS2_Things.Monsters." + name && m.GetType().Assembly.GetName().Name == "STS2_Things")
+        ?? throw new InvalidOperationException("[ThingsCapture] missing registered monster: " + name);
+
+    // One offline party. Everyone owns the same Vital Gu; the first player
+    // observes, but only the second player's mark may claim the monster.
+    private static async Task ThingsParty(Player previous)
+    {
+        var party = Enumerable.Range(1, 3).Select(id => Player.CreateForNewRun<FangYuanCharacter>(previous.UnlockState, (ulong)id)).ToArray();
+        var run = RunState.CreateForTest(party, [ModelDb.Act<Overgrowth>()], seed: "THINGS-PARTY");
+        LocalContext.NetId = party[0].NetId;
+        RunManager.Instance.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
+        try
+        {
+            foreach (var p in party) p.Deck.AddInternal(run.CreateCard<Book>(p), silent: true);
+            var combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+            var fish = Things("ThingsLanternFish");
+            var target = await CreatureCmd.Add(fish.ToMutable(), combat);
+            await CreatureCmd.SetCurrentHp(target, 2);
+            var owner = party[1];
+            await PowerCmd.Apply<Mark>(new ThrowingPlayerChoiceContext(), target, 2, owner.Creature, owner.Deck.Cards.OfType<Book>().Single());
+            await CombatSmokeCheck.NextPlayerTurn(party[0], combat);
+            var team = combat.Allies.Where(c => c.IsAlive && c.HasPower<Ally>()).ToArray();
+            if (combat.Players.Count != 3 || combat.Enemies.Contains(target) || team.Length != 1 ||
+                team[0].PetOwner != owner || team[0].Monster?.Id != fish.Id || team[0].CurrentHp != 2)
+                throw new InvalidOperationException("[ThingsCapture] party mark did not recruit for player two alone");
+            GD.Print($"[ThingsCapture] {ParentMod.Id} offline party=3 viewer=1 owner=2 {fish.Id} passed");
+        }
+        finally { RunManager.Instance.CleanUp(); }
     }
 
     // Paired early reward opportunities, not six simulated victories. No shops,
@@ -189,6 +224,63 @@ internal static class DominionSwapCheck
         combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
         Check(Live() == "Byrdonis:6,TerrorEel:2" && Dominion.Limit(player) == 4, "four-slot team on return");
         GD.Print($"[CombatCheck] Dominion swap {ParentMod.Id}: last enemy, JSON, live swap, Soul 0->3, slots 3->4, returned={Live()}");
+
+        if (!TestThings) return;
+        var normal = Things("ThingsScalePeeler");
+        var elite = Things("ThingsReverseSalamander");
+        var boss = Things("ThingsSnappingJaxtree");
+        Check(Dominion.Cost(normal) == 1 && Dominion.Cost(elite) == 2 && Dominion.Cost(boss) == 3 &&
+            Dominion.Cost(Things("ThingsSoulRoe")) == 1, "Things costs by identity");
+#if !MY_GUZHENREN
+        var allowed = ModelDb.All.OfType<MonsterModel>().Where(m => m.GetType().Assembly == normal.GetType().Assembly &&
+            Retinue.Allowed(m)).ToArray();
+        Check(allowed.Length == 24 && allowed.Count(m => Dominion.Cost(m) == 1) == 18 &&
+            allowed.Count(m => Dominion.Cost(m) == 2) == 4 && allowed.All(m => Retinue.Allowed(m.ToMutable())),
+            "Things registered/mutable roster: " + string.Join(',', allowed.Select(m => m.GetType().Name)));
+        Check(!Retinue.Allowed(Things("ThingsCaveGodBody")) && !Retinue.Allowed(Things("ThingsCaveGodLeftHand")) &&
+            !Retinue.Allowed(Things("ThingsTetraConstruct")), "composite or transforming monster admitted");
+#endif
+        async Task<int> Recruit(MonsterModel model)
+        {
+            var before = Live();
+            var target = await CreatureCmd.Add(model.ToMutable(), combat);
+            await Play<Book>(target);
+            var mark = target.GetPower<Mark>() ?? throw new InvalidOperationException("[ThingsCapture] no mark on " + model.Id);
+            int threshold = mark.Amount;
+            Check(threshold > 0 && mark.Applier == player.Creature, "wrong mark owner or amount " + model.Id);
+            await CreatureCmd.SetCurrentHp(target, threshold + 1);
+            await mark.AfterSideTurnStart(CombatSide.Enemy, [target], combat);
+            Check(target.IsAlive && combat.Enemies.Contains(target) && Live() == before, "early capture " + model.Id);
+            await CreatureCmd.SetCurrentHp(target, threshold);
+            await CombatSmokeCheck.NextPlayerTurn(player, combat);
+            Check(!combat.Enemies.Contains(target) && combat.Allies.Any(c => c.IsAlive && c.PetOwner == player &&
+                c.HasPower<Ally>() && c.Monster?.Id == model.Id), "no recruit at equality " + model.Id);
+            return threshold;
+        }
+        async Task Restore(string expected)
+        {
+            Check(Live() == expected, "Things live team");
+            await CreatureCmd.Kill(combat.Enemies.Single());
+            await manager.CheckWinCondition().WaitAsync(TimeSpan.FromSeconds(5));
+            Check(!manager.IsInProgress && Saved() == expected, "Things harvest");
+            player.SyncWithSerializedPlayer(JsonSerializer.Deserialize(JsonSerializer.Serialize(player.ToSerializable(), info), info)!);
+            Check(Saved() == expected, "Things player JSON");
+            combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+            Check(Live() == expected && Dominion.Limit(player) == 4, "Things on return");
+        }
+
+        int normalHp = await Recruit(normal) + 6;
+        Check(Live() == $"TerrorEel:2,ThingsScalePeeler:{normalHp}", "Things normal takeover");
+        int eliteHp = await Recruit(elite) + 2;
+        await Restore($"ThingsScalePeeler:{normalHp},ThingsReverseSalamander:{eliteHp}");
+#if !MY_GUZHENREN
+        Check(combat.Allies.Where(c => c.PetOwner == player).All(c => c.Block == 0 &&
+            !c.Powers.Any(p => p.GetType().Assembly == normal.GetType().Assembly)), "enemy setup on restored allies");
+        int bossHp = await Recruit(boss) + normalHp;
+        await Restore($"ThingsSnappingJaxtree:{bossHp}");
+        Check(!player.Creature.HasPower<MegaCrit.Sts2.Core.Models.Powers.FrailPower>(), "friendly Jaxtree cast Frail on owner");
+#endif
+        GD.Print($"[ThingsCapture] {ParentMod.Id} real cards, above/equal, FIFO, JSON, restored={Live()} passed");
     }
 }
 #endif

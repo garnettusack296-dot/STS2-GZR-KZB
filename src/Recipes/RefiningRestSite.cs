@@ -30,14 +30,27 @@ internal static class RefiningRestSite
         CampPager.Initialize();
     }
 
+    // The game generates each owner's full option list on every peer and sends
+    // an index. Never consult the local character, local preferences or page.
     internal static bool CanOffer(Player player) => player.Character is FangYuanCharacter &&
-        player.RunState.Players.Count == 1 && RunManager.Instance.NetService?.Type == NetGameType.Singleplayer;
+        (RunManager.Instance.NetService?.Type switch
+        {
+            NetGameType.Singleplayer => player.RunState.Players.Count == 1,
+            NetGameType.Host or NetGameType.Client or NetGameType.Replay => NormalCamp(player),
+            _ => false
+        });
+
+    private static bool NormalCamp(Player player) => player.RunState is
+        { GameMode: GameMode.Standard or GameMode.Dread, IsCustomGame: false };
+
+    // Keep pre-existing solo promotions in other modes, but not the wager.
+    internal static bool CanOfferFurnace(Player player) => CanOffer(player) && NormalCamp(player);
 
     // Refinement belongs to Fang Yuan, not to a particular recipe or starter relic.
     private sealed class AddOptionPatch : IPatchMethod
     {
         public static string PatchId => "gzr_kzb_refining_rest_site";
-        public static string Description => "Offer Gu refinement at solo Fang Yuan rest sites";
+        public static string Description => "Offer Gu refinement at Fang Yuan rest sites";
         public static bool IsCritical => true;
         public static ModPatchTarget[] GetTargets() =>
             [PatchTarget.Method<RestSiteOption>(nameof(RestSiteOption.Generate), typeof(Player))];
@@ -47,7 +60,7 @@ internal static class RefiningRestSite
             if (!_active || !CanOffer(player)) return;
             if (!__result.Any(o => o is RefiningRestSiteOption))
                 __result.Add(new RefiningRestSiteOption(player));
-            if (Pilgrimage.Solo(player) && !__result.Any(o => o is FurnaceRestSiteOption))
+            if (CanOfferFurnace(player) && !__result.Any(o => o is FurnaceRestSiteOption))
                 __result.Add(new FurnaceRestSiteOption(player));
         }
     }
@@ -86,6 +99,6 @@ internal sealed class FurnaceRestSiteOption(Player owner) : ModRestSiteOptionTem
     internal const string Id = "GZR_KZB_FURNACE";
     public override string OptionId => Id;
     public override RestSiteOptionAssetProfile AssetProfile => new(ModAssetPaths.RelicIcon(nameof(Relics.LianGuDing)));
-    public override bool IsEnabled => FreeFurnace.CanOffer(Owner);
+    public override bool IsEnabled => FreeFurnace.CanOfferAtCamp(Owner);
     public override Task<bool> OnSelect() => FreeFurnace.TryAtCamp(Owner);
 }

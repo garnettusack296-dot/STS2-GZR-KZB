@@ -89,7 +89,7 @@ internal static class FreeFurnace
 
     private static IEnumerable<CardModel> Sources(Player player)
     {
-        if (!Pilgrimage.Solo(player) || !player.Creature.IsAlive) yield break;
+        if (!RefiningRestSite.CanOfferFurnace(player) || !player.Creature.IsAlive) yield break;
         var paths = Pilgrimage.Paths().Select(p => p.Tag).ToHashSet();
         CardModel[]? products = null;
         foreach (var card in player.Deck.Cards.Where(c => Material(player, c)))
@@ -99,10 +99,13 @@ internal static class FreeFurnace
         }
     }
 
-    internal static bool CanOffer(Player player) => !Open.Contains(player) && Sources(player).Any();
+    // The two event entrances are still solo-only. Do not widen Pilgrimage.Solo:
+    // shops, investigations and event rewards rely on that contract as well.
+    internal static bool CanOffer(Player player) => Pilgrimage.Solo(player) && CanOfferAtCamp(player);
+    internal static bool CanOfferAtCamp(Player player) => !Open.Contains(player) && Sources(player).Any();
 
     internal static CardModel[] Targets(Player player, CardModel source) =>
-        Pilgrimage.Solo(player) && player.Creature.IsAlive && Material(player, source)
+        RefiningRestSite.CanOfferFurnace(player) && player.Creature.IsAlive && Material(player, source)
             ? Products(player).Where(c => Fits(source, c)).ToArray() : [];
 
     internal static Batch? Plan(Player player, CardModel source, CardTag path, CardModel target, bool boost = false)
@@ -121,7 +124,8 @@ internal static class FreeFurnace
         return new(source, source.CurrentUpgradeLevel, path, target, others, odds, player.RunState.TotalFloor, boost);
     }
 
-    internal static Task<bool> TryOpen(Player player, bool boost = false) => Choose(player, boost, camp: false);
+    internal static Task<bool> TryOpen(Player player, bool boost = false) =>
+        Pilgrimage.Solo(player) ? Choose(player, boost, camp: false) : Task.FromResult(false);
     internal static Task<bool> TryAtCamp(Player player) => Choose(player, boost: false, camp: true);
 
     private static async Task<bool> Choose(Player player, bool boost, bool camp)
@@ -198,11 +202,15 @@ internal static class FreeFurnace
         // floor. Never use preview counts, deck order or other removals as a salt.
         var spent = camp ? run.CurrentMapPointHistoryEntry?.GetEntry(player.NetId).RestSiteChoices
             .Count(id => id == FurnaceRestSiteOption.Id) ?? 0 : 0;
-        return new Rng(run.Rng.Seed, $"GZR_KZB.furnace.{(camp ? "camp" : "event")}.{run.TotalFloor}.{spent}");
+        // Do not reveal a teammate's roll when the first player commits. Keep
+        // the single-player seed unchanged, including already saved runs.
+        var owner = camp && run.Players.Count > 1 ? $".{player.NetId}" : "";
+        return new Rng(run.Rng.Seed, $"GZR_KZB.furnace.{(camp ? "camp" : "event")}.{run.TotalFloor}.{spent}{owner}");
     }
 
     internal static async Task<bool> Commit(Player player, Batch batch, bool camp)
     {
+        if (!camp && !Pilgrimage.Solo(player)) return false;
         var source = batch.Source;
         var current = Plan(player, source, batch.Path, batch.Target, batch.Boost);
         if (current == null || current.Level != batch.Level || current.Floor != batch.Floor ||
@@ -218,7 +226,8 @@ internal static class FreeFurnace
             var result = await CardPileCmd.Add(card, PileType.Deck);
             var added = result.cardAdded;
             if (!result.success || added.Pile != player.Deck || before.Contains(added)) return false;
-            bool valid = Pilgrimage.Solo(player) && player.Creature.IsAlive && Material(player, source) &&
+            bool valid = (camp ? RefiningRestSite.CanOfferFurnace(player) : Pilgrimage.Solo(player)) &&
+                player.Creature.IsAlive && Material(player, source) &&
                 source.CurrentUpgradeLevel == current.Level && player.RunState.TotalFloor == current.Floor &&
                 added.Owner == player && added.Id == reward.Id && player.Deck.Cards.Contains(added) &&
                 (reward is SpentGuMaterial ? added is SpentGuMaterial && added.IsRemovable :

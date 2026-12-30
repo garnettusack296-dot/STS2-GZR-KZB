@@ -22,6 +22,7 @@ using MegaCrit.Sts2.Core.Saves.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.Unlocks;
 using STS2RitsuLib.Networking.ManagedActions;
+using AscendersBane = MegaCrit.Sts2.Core.Models.Cards.AscendersBane;
 
 namespace GZR_KZB.Core;
 
@@ -40,13 +41,17 @@ internal static class OpeningDeckCheck
     internal static Task Add(Player p, CardModel vital) => (Task)AccessTools.Method(Coordinator,"AddToDeck")
         .Invoke(null, [new ThrowingPlayerChoiceContext(), p, vital])!;
 
-    internal static (Player, RunState) Fresh(bool custom = false, string seed = "OPENING")
+    private static RunState NewRun(IReadOnlyList<Player> players, GameMode mode, bool custom, string seed)
+    {
+        LocalContext.NetId = players[0].NetId;
+        return RunState.CreateForNewRun(players, [ModelDb.Act<Overgrowth>().ToMutable()], [],
+            mode, custom, mode == GameMode.Dread ? 10 : 0, seed);
+    }
+
+    internal static (Player, RunState) Fresh(bool custom = false, string seed = "OPENING", GameMode mode = GameMode.Standard)
     {
         var p = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1);
-        LocalContext.NetId = p.NetId;
-        var run = RunState.CreateForNewRun([p], [ModelDb.Act<Overgrowth>().ToMutable()], [],
-            GameMode.Standard, custom, 0, seed);
-        return (p, run);
+        return (p, NewRun([p], mode, custom, seed));
     }
 
     private static string Fingerprint(IEnumerable<CardModel> deck) =>
@@ -175,20 +180,19 @@ internal static class OpeningDeckCheck
             finally { manager.CleanUp(); }
         }
         await CheckParty();
+        await CheckDread();
         GD.Print($"[CombatCheck] Opening: {count} choices, {used.Count} models, reroll, extra card, saves, protected runs and party drafts passed");
     }
 
     // Exercise the real multiplayer setup and receiver in TestMode, without a
     // transport, a lobby UI or a write to the host's multiplayer save file.
-    private static RunState StartParty(bool mixed = false)
+    private static RunState StartParty(bool mixed = false, GameMode mode = GameMode.Standard, int size = 2)
     {
-        var first = mixed ? Player.CreateForNewRun<Ironclad>(UnlockState.all, 1)
-            : Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1);
-        var second = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 2);
-        LocalContext.NetId = first.NetId;
-        var party = RunState.CreateForNewRun([first, second], [ModelDb.Act<Overgrowth>().ToMutable()], [],
-            GameMode.Standard, false, 0, "OPENING-PARTY");
-        var lobby = new StartRunLobby(GameMode.Standard, false, new NetSingleplayerGameService(), null!, 2);
+        var players = Enumerable.Range(1, size).Select(id => mixed && id == 1
+            ? Player.CreateForNewRun<Ironclad>(UnlockState.all, (ulong)id)
+            : Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, (ulong)id)).ToList();
+        var party = NewRun(players, mode, false, "OPENING-PARTY");
+        var lobby = new StartRunLobby(mode, false, new NetSingleplayerGameService(), null!, size);
         try
         {
             foreach (var p in party.Players)
@@ -302,6 +306,72 @@ internal static class OpeningDeckCheck
             run = await ReloadParty();
             await Receive(run.Players[1], soul);
             Check(run.Players[1].Deck.Cards.Count == 10 && !run.Players[1].Deck.Cards.OfType<OpeningCard>().Any(), "retroactive party draft");
+        }
+        finally { manager.CleanUp(); }
+    }
+
+    private static async Task CheckDread()
+    {
+        var manager = RunManager.Instance;
+        var soul = ModelDb.Card<HunGu>();
+        static async Task Pick(Player p, CardModel vital, bool party)
+        {
+            // Ascension 10 supplies a real curse in addition to the original nine.
+            var bane = p.Deck.Cards.OfType<AscendersBane>().Single();
+            if (party) await Receive(p, vital);
+            else await Add(p, vital);
+            Check(p.Deck.Cards.Contains(bane) && p.RunState.ContainsCard(bane) &&
+                Fingerprint(p.Deck.Cards.Where(c => c != bane)) == Fingerprint(OpeningDecks.For(vital)!.Append(vital)),
+                "Dread starters or curse changed incorrectly for " + p.NetId);
+        }
+
+        foreach (var (mode, custom) in new[] { (GameMode.Dread, false), (GameMode.Dread, true),
+                     (GameMode.Daily, false), (GameMode.Blitz, false) })
+        {
+            var (p, run) = Fresh(custom, mode: mode);
+            try
+            {
+                manager.SetUpNewSingleplayer(run, false);
+                if (mode == GameMode.Dread && !custom)
+                {
+                    Check(HasPreview(soul), "solo Dread preview");
+                    await Pick(p, soul, party: false);
+                    continue;
+                }
+                var before = p.Deck.Cards.ToArray();
+                Check(!HasPreview(soul), "unexpected preview on " + mode);
+                await Add(p, soul);
+                Check(before.All(p.Deck.Cards.Contains) && p.Deck.Cards.Count == before.Length + 1, "changed protected " + mode);
+            }
+            finally { manager.CleanUp(); }
+        }
+
+        try
+        {
+            var run = StartParty(mode: GameMode.Dread, size: 3);
+            Check(run.Players.All(p => OpeningDraftSave.Pending(run, p.NetId)), "Dread party tickets");
+            var guest = run.Players[2];
+            guest.SyncWithSerializedPlayer(guest.ToSerializable());
+            await Pick(guest, ModelDb.Card<LiLiangGu>(), party: true);
+            Check(HasPreview(soul) && !OpeningDraftSave.Pending(run, guest.NetId), "Dread remote commit");
+            await Pick(run.Players[1], ModelDb.Card<ShaGu>(), party: true);
+            await Pick(run.Players[0], soul, party: true);
+            Check(!HasPreview(soul) && run.Players.All(p => !OpeningDraftSave.Pending(run, p.NetId)), "Dread settled tickets");
+            manager.CleanUp();
+
+            run = StartParty(mode: GameMode.Dread);
+            OpeningDraftSave.Set(run, 2, false); // No ticket in an old Dread save.
+            run = await ReloadParty();
+            var edited = run.Players[0].Deck.Cards.OfType<Gu.YueGuangGu>().First();
+            edited.UpgradeInternal(silent: true);
+            edited.FinalizeUpgradeInternal();
+            foreach (var p in run.Players)
+            {
+                var before = p.Deck.Cards.ToArray();
+                await Receive(p, soul);
+                Check(before.All(p.Deck.Cards.Contains) && !OpeningDraftSave.Pending(run, p.NetId), "Dread edited or old deck");
+            }
+            GD.Print("[OpeningCheck] Dread solo + three players, curses, edited and old decks, custom/daily/blitz exclusions passed");
         }
         finally { manager.CleanUp(); }
     }
