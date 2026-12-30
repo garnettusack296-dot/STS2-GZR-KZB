@@ -19,6 +19,7 @@ using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.ValueProps;
 using Strike = MegaCrit.Sts2.Core.Models.Cards.StrikeIronclad;
+using StrengthPower = MegaCrit.Sts2.Core.Models.Powers.StrengthPower;
 
 namespace GZR_KZB.Core;
 
@@ -31,6 +32,7 @@ internal static class RetinueCheck
         var body = player.Creature;
         var dummy = combat.Enemies.Single();
         int Wolves() => body.GetPower<WolfPackPower>()?.Amount ?? 0;
+        int Strength() => body.GetPowerAmount<StrengthPower>();
         int Mark(Creature target) => target.GetPower<BindMarkPower>()?.Amount ?? 0;
         Creature[] Team() => combat.Allies.Where(c => c.IsAlive && c.PetOwner == player && c.HasPower<RetainerPower>()).ToArray();
         void Check(bool ok, string detail)
@@ -96,7 +98,7 @@ internal static class RetinueCheck
         await Enter();
         await PlayerCmd.GainEnergy(2, player);
         var recruit = await Bind(23);
-        Check(recruit.CurrentHp == 13 && Wolves() == 2, "rank one damage or rally");
+        Check(recruit.CurrentHp == 13 && Wolves() == 2 && Strength() == 0, "rank one damage, rally or free wolves");
         var victim = await Bind(14);
         await Play<LangHunGu>();
         Check(Mark(recruit) == 13 && Mark(victim) == 13 && Mark(dummy) == 0, "Wolf Soul must only add four to existing marks");
@@ -107,7 +109,7 @@ internal static class RetinueCheck
         var wolves = Wolves();
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
         Check(!combat.Enemies.Contains(recruit) && Team() is [{ Monster: ShrinkerBeetle, CurrentHp: 13 }] &&
-            Wolves() == wolves - 1, "threshold capture, pack interference or attrition");
+            Wolves() == wolves - 1 && Strength() == -1, "threshold capture, pack interference or attrition");
         await Finish();
         GD.Print("[CombatCheck] Retinue: discard replay, 9->13 marks, Hunt mercy, deliberate kill and capture at equality passed");
 
@@ -115,9 +117,9 @@ internal static class RetinueCheck
         Check(Team() is [{ Monster: ShrinkerBeetle, CurrentHp: 13 }], "missing or healed recruit on return");
         var first = Team().Single();
         await Play<BaiBaShiNu>();
-        Check(dummy.CurrentHp == 180, "one retainer without wolves should deal 17 + 3");
+        Check(dummy.CurrentHp == 181 && Strength() == -1, "one retainer without wolves should deal 17 + 3 - 1");
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
-        Check(dummy.CurrentHp < 180 && first.CurrentHp == 13, "no automatic attack with the pack gone");
+        Check(dummy.CurrentHp < 181 && first.CurrentHp == 13, "no automatic attack with the pack gone");
         var hp = body.CurrentHp;
         await CreatureCmd.Damage(ctx, body, 1, ValueProp.Unpowered, body);
         Check(body.CurrentHp == hp - 1 && first.CurrentHp == 13, "redirected self-damage");
@@ -125,9 +127,9 @@ internal static class RetinueCheck
         await Hit(7);
         Check(body.Block == 0 && body.CurrentHp == hp - 1 && first.CurrentHp == 10, "guard must follow Block");
         await Hit(12);
-        Check(Team().Length == 0 && body.CurrentHp == hp - 3, "guard death or two excess damage lost");
+        Check(Team().Length == 0 && body.CurrentHp == hp - 3 && Strength() == 0, "guard death, Strength refund or overflow");
         await Finish();
-        GD.Print("[CombatCheck] Retinue: same monster and HP, army 20, automatic attack, self-damage, Block and overflow passed");
+        GD.Print("[CombatCheck] Retinue: same monster and HP, army 19, automatic attack, self-damage, Block and overflow passed");
 
         // No spare target: the pack must stand down and the final capture itself must end the room.
         await Enter();
@@ -162,22 +164,22 @@ internal static class RetinueCheck
         ledger.Inherited = true;
         ledger.Legacy = 3; // Avoid the Wisdom end-turn picker in this isolated encounter.
         ledger.Sessions = 10;
-        Check(Dominion.Limit(player) == 5, "missing fifth slot");
+        Check(Dominion.Limit(player) == 5 && Strength() == -1, "empty slots must not cost Strength");
         var oldest = Team().Single();
         await PlayerCmd.GainEnergy(1, player);
-        for (var hpLeft = 2; hpLeft <= 5; hpLeft++) await Bind(9 + vital.Rank + hpLeft, vital.Rank);
+        for (var hpLeft = 2; hpLeft <= 5; hpLeft++) await Bind(9 + vital.Rank - 1 + hpLeft, vital.Rank);
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
-        Check(Team().Select(c => c.CurrentHp).Order().SequenceEqual([1, 2, 3, 4, 5]), "four simultaneous recruits");
-        var newest = await Bind(36, rank: 9);
-        Check(newest.CurrentHp == 18, "rank nine damage");
+        Check(Team().Select(c => c.CurrentHp).Order().SequenceEqual([1, 2, 3, 4, 5]) && Strength() == -5, "four simultaneous recruits");
+        var newest = await Bind(31, rank: 9);
+        Check(newest.CurrentHp == 18, "rank nine damage 18 - 5");
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
-        Check(!Team().Contains(oldest) && Team().Select(c => c.CurrentHp).Order().SequenceEqual([2, 3, 4, 5, 19]),
+        Check(Strength() == -5 && !Team().Contains(oldest) && Team().Select(c => c.CurrentHp).Order().SequenceEqual([2, 3, 4, 5, 19]),
             "sixth recruit must inherit the oldest survivor's one HP");
         var line = Team();
         var reserves = line.Skip(1).Select(c => c.CurrentHp).ToArray();
         hp = body.CurrentHp;
         await Hit(line[0].CurrentHp + 2);
-        Check(line[0].IsDead && body.CurrentHp == hp - 2 && Team().Select(c => c.CurrentHp).SequenceEqual(reserves),
+        Check(line[0].IsDead && Strength() == -4 && body.CurrentHp == hp - 2 && Team().Select(c => c.CurrentHp).SequenceEqual(reserves),
             "overflow must return to the player, not drain the next retainer");
         var survivingGuard = Team()[0];
         var hpBefore = survivingGuard.CurrentHp;
@@ -198,12 +200,12 @@ internal static class RetinueCheck
         Check(Team().Length == 4 && Team()[0].CurrentHp == hpBefore + 6 && beast.Monster is CeremonialBeast,
             "lost permanent healing or wrong boss");
         var beforeBoss = Team();
-        var inheritedHp = 27 + beforeBoss[0].CurrentHp;
+        var inheritedHp = 31 + beforeBoss[0].CurrentHp;
         Check(Dominion.EvictCount(player, beforeBoss, beast.Monster!) == 2, "boss requires two retirements");
         var survivors = Retinue.LiveRecords(player).Skip(2).ToArray();
         await CreatureCmd.SetCurrentHp(beast, 45);
         await Play<YuLangGu>(beast, rank: 9);
-        Check(Mark(beast) == 33 && beast.CurrentHp == 27, "real boss binding");
+        Check(Strength() == -4 && Mark(beast) == 33 && beast.CurrentHp == 31, "real boss binding at 18 - 4 damage");
         var bossWin = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnBossEnd(CombatRoom room) { if (room.CombatState == combat) bossWin.TrySetResult(); }
         manager.CombatEnded += OnBossEnd;
@@ -221,14 +223,14 @@ internal static class RetinueCheck
               Team().Sum(c => Dominion.Cost(c.Monster!)) == 5, "boss did not return or wrong slot count");
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
         var expected = Team().Sum(c => c.GetPower<RetainerPower>()!.Amount);
-        Check(dummy.CurrentHp == 200 - expected, "formation did not attack once each");
+        Check(Strength() == -5 && dummy.CurrentHp == 200 - expected, "owner penalty must not reduce the formation's attacks");
         // A v0.32 roster is not cut down on load. Only the next recruitment
         // reconciles it to the current budget, in FIFO order (even for a boss).
         ledger.Sessions = 0;
         Check(Dominion.Limit(player) == 3 && Team().Length == 3 &&
               Dominion.EvictCount(player, Team(), ModelDb.Monster<ShrinkerBeetle>()) == 3,
             "over-budget roster or oldest large recruit");
-        GD.Print($"[CombatCheck] Retinue: command 3/4/5, first-only HP, boss 45->27+transfer={inheritedHp}, 3 survivors dealt {expected}");
+        GD.Print($"[CombatCheck] Retinue: command 3/4/5, first-only HP, boss 45->31+transfer={inheritedHp}, 3 survivors dealt {expected}");
         RunManager.Instance.CleanUp();
         await DominionSwapCheck.Run(player);
     }

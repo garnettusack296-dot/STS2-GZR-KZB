@@ -15,6 +15,7 @@ using MegaCrit.Sts2.Core.Models.Monsters;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using StrengthPower = MegaCrit.Sts2.Core.Models.Powers.StrengthPower;
 
 namespace GZR_KZB.Core;
 
@@ -54,6 +55,8 @@ internal static class KaiDominionSmokeCheck
             void Expect(int limit, params (Type Type, int Hp)[] expected)
             {
                 var team = Team();
+                Check(player.Creature.GetPowerAmount<StrengthPower>() == -team.Sum(c => Dominion.Cost(c.Monster!)),
+                    "wrong strength for " + string.Join(',', team.Select(c => c.Monster!.Id.Entry)));
                 Check(Dominion.Limit(player) == limit && team.Length == expected.Length &&
                     expected.All(x => team.Any(c => c.Monster?.GetType() == x.Type && c.CurrentHp == x.Hp)),
                     $"limit={limit}, roster={string.Join(',', team.Select(c => $"{c.Monster?.GetType().Name}:{c.CurrentHp}"))}");
@@ -75,7 +78,8 @@ internal static class KaiDominionSmokeCheck
                 Check(!combat.Enemies.Contains(target), "conversion skipped: " + typeof(T).Name);
             }
 
-            Check(Team().Length == 5 && Dominion.Limit(player) == 3, "legacy roster was trimmed at load");
+            Check(Team().Length == 5 && Dominion.Limit(player) == 3 && player.Creature.GetPowerAmount<StrengthPower>() == -5,
+                "legacy roster should pay for five actual slots without being trimmed");
             await Capture<Byrdonis>(4); // Retire four, donate only 5, keep the newest dummy.
             Expect(3, (typeof(BigDummy), 17), (typeof(Byrdonis), 9));
             var ledger = player.GetRelic<SoulLedger>() ?? await RelicCmd.Obtain<SoulLedger>(player);

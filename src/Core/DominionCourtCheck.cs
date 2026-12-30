@@ -16,6 +16,7 @@ using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.Unlocks;
 using STS2RitsuLib.Data;
+using StrengthPower = MegaCrit.Sts2.Core.Models.Powers.StrengthPower;
 
 namespace GZR_KZB.Core;
 
@@ -73,6 +74,8 @@ internal static class DominionCourtCheck
         int total = allies.Sum(c => c.CurrentHp);
         if (Dominion.Limit(player) != limit || allies.Sum(c => Dominion.Cost(c.Monster!)) != limit ||
             total != (limit == 5 ? 812 : 512)) throw new InvalidOperationException($"Command sample: {limit} slots, HP {total}");
+        int openingStrength = player.Creature.GetPowerAmount<StrengthPower>();
+        if (openingStrength != -limit) throw new InvalidOperationException($"Command sample: {limit} slots, Strength {openingStrength}");
         int turns = 0;
         while (turns < 30 && manager.IsInProgress && player.Creature.IsAlive && boss.IsAlive)
         {
@@ -90,7 +93,7 @@ internal static class DominionCourtCheck
             }
             finally { manager.TurnStarted -= Next; manager.CombatEnded -= End; }
         }
-        GD.Print($"[DominionCourt] {ParentMod.Id} slots={limit} start={total} passes={turns} player={player.Creature.CurrentHp} " +
+        GD.Print($"[DominionCourt] {ParentMod.Id} slots={limit} strength={openingStrength} start={total} passes={turns} player={player.Creature.CurrentHp} " +
                  $"boss={boss.CurrentHp} survivors={allies.Count(c => c.IsAlive)} ended={!manager.IsInProgress}");
     }
 }

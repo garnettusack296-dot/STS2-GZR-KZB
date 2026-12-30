@@ -60,6 +60,7 @@ internal static class KaiDominion
                 postfix: new HarmonyMethod(typeof(KaiDominion), nameof(After)));
             harmony.Patch(AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.HoverTips)),
                 postfix: new HarmonyMethod(typeof(KaiDominion), nameof(Tips)));
+            InstallBurden(system, vital);
         }
         catch (Exception ex)
         {
@@ -127,6 +128,47 @@ internal static class KaiDominion
         return false;
     }
 
+    private static bool _burdenActive;
+
+    private static void InstallBurden(Type system, Type vital)
+    {
+        // Keep the original slot cap and FIFO even if a future Kai build
+        // changes its spawn or death callbacks.
+        var patches = new Harmony(Entry.ModId + ".KaiBurden");
+        try
+        {
+            var spawn = AccessTools.DeclaredMethod(system, "SpawnRosterFromCardAsync", [vital]);
+            var death = AccessTools.DeclaredMethod(ParentMod.FindType("Powers.NuLiPower"), nameof(PowerModel.AfterDeath));
+            if (spawn?.ReturnType != typeof(Task) || death?.ReturnType != typeof(Task))
+                throw new MissingMemberException("Kai deployment callbacks changed");
+            patches.Patch(spawn, postfix: new HarmonyMethod(typeof(KaiDominion), nameof(AfterMuster)));
+            patches.Patch(death, postfix: new HarmonyMethod(typeof(KaiDominion), nameof(AfterLoss)));
+            _burdenActive = true;
+        }
+        catch (Exception ex)
+        {
+            patches.UnpatchAll(patches.Id);
+            Entry.Logger.Warn($"[KaiDominion] Strength penalty unavailable: {ex.Message}");
+        }
+    }
+
+    private static void AfterMuster(CardModel __0, ref Task __result) => __result = SyncAfter(__result, __0.Owner);
+
+    private static void AfterLoss(PowerModel __instance, Creature __1, bool __3, ref Task __result)
+    {
+        // The native death handler detaches this creature. A multi-unit
+        // eviction is a single exchange and will settle in Finish instead.
+        if (!__3 && __1 == __instance.Owner && __1.IsDead && __1.PetOwner is { } player && !Pending.ContainsKey(player))
+            __result = SyncAfter(__result, player);
+    }
+
+    private static async Task SyncAfter(Task original, Player player)
+    {
+        await original;
+        if (player.Creature.CombatState is { } combat)
+            await DominionBurden.Sync(player, Team(Registry(combat), player).Select(m => m.Slave));
+    }
+
     private static void After(Swap? __state, ref Task<bool> __result)
     {
         if (__state != null) __result = Finish(__result, __state);
@@ -144,6 +186,8 @@ internal static class KaiDominion
                 swap.List!.Remove(member.Entry);
                 if (member.Slave.IsAlive) await _dismiss(member.Slave, swap.Combat);
             }
+            if (_burdenActive)
+                await DominionBurden.Sync(swap.Owner, Team(Registry(swap.Combat), swap.Owner).Select(m => m.Slave));
             return true;
         }
         finally { Pending.Remove(swap.Owner); }

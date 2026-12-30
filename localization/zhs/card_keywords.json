@@ -53,7 +53,7 @@
   "GZR_KZB_CANON_BIND.title": "奴印 · 收服",
   "GZR_KZB_CANON_BIND.description": "敌方回合开始时，生命在金线内的敌人带伤入队。普通攻击仍可击杀。不收随从、剧情角色或特殊部件。\n随从在你的回合开始自动攻击，前排替你承担未挡下的攻击，溢出由你承受。篝火可休养。",
   "GZR_KZB_DOMINION.title": "奴道 · 统御",
-  "GZR_KZB_DOMINION.description": "已用 [blue]{Used}/{Limit}[/blue] 格。普通占1格，精英2格，首领3格。\n初始3格，魂魄底蕴修为达到3、10点时各加1格。用凌迟蛊可从零魂炼魂，每战首次安魂提升修为。收服和临时魂魄不加格。\n位置不足时，从最早入队者起依次替换，只有第一名转交余血。",
+  "GZR_KZB_DOMINION.description": "已用 [blue]{Used}/{Limit}[/blue] 格。普通占1格，精英2格，首领3格。\n战斗中每占1格，你失去[red]1点力量[/red]，腾出时恢复。空位不扣。\n初始3格，魂魄底蕴修为达到3、10点时各加1格。凌迟蛊可从零魂炼魂，每战首次安魂提升修为。收服和临时魂魄不加格。\n位置不足时，从最早入队者起依次替换，只有第一名转交余血。",
   "GZR_KZB_ROSTER.title": "随从名册 · 从前排到后排",
   "GZR_KZB_ROSTER.description": "{Name}（{Cost}格） {Hp}/{MaxHp}　攻击 {Attack}",
   "GU_ZHEN_REN_KEYWORD_GUANG_DAO.description": "这每一个光点，都是一只蛊。蛊名为希望。",

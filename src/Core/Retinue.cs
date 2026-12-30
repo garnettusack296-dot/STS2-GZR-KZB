@@ -73,6 +73,7 @@ internal static class Retinue
         // may be skipped by the engine. A captured enemy is never a Fatal kill.
         if (!await Deploy(player, combat, record)) return;
         for (var i = 0; i < retiring; i++) await CreatureCmd.Escape(team[i]);
+        await DominionBurden.Sync(player, Team(player));
         await CreatureCmd.Escape(target);
         book.SaveRoster(LiveRecords(player));
         Arrange(player);
@@ -88,6 +89,7 @@ internal static class Retinue
             ThingsMonsters.CanDeploy(model));
         if (late != defer) return;
         foreach (var record in card.Roster) await Deploy(card.Owner, combat, record);
+        await DominionBurden.Sync(card.Owner, Team(card.Owner));
         Arrange(card.Owner);
     }
 

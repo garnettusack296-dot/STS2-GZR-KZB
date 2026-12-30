@@ -22,6 +22,8 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Saves;
 using MegaCrit.Sts2.Core.Saves.Runs;
+using ArtifactPower = MegaCrit.Sts2.Core.Models.Powers.ArtifactPower;
+using StrengthPower = MegaCrit.Sts2.Core.Models.Powers.StrengthPower;
 #if MY_GUZHENREN
 using Book = MyGuZhenRen.Cards.NuLiGu;
 using Mark = MyGuZhenRen.Powers.NuYiPower;
@@ -78,7 +80,9 @@ internal static class DominionSwapCheck
             if (combat.Players.Count != 3 || combat.Enemies.Contains(target) || team.Length != 1 ||
                 team[0].PetOwner != owner || team[0].Monster?.Id != fish.Id || team[0].CurrentHp != 2)
                 throw new InvalidOperationException("[ThingsCapture] party mark did not recruit for player two alone");
-            GD.Print($"[ThingsCapture] {ParentMod.Id} offline party=3 viewer=1 owner=2 {fish.Id} passed");
+            if (!party.Select(p => p.Creature.GetPowerAmount<StrengthPower>()).SequenceEqual([0, -1, 0]))
+                throw new InvalidOperationException("[ThingsCapture] party penalty did not stay with the owner");
+            GD.Print($"[ThingsCapture] {ParentMod.Id} offline party=3 viewer=1 owner=2 {fish.Id} Strength=0/-1/0 passed");
         }
         finally { RunManager.Instance.CleanUp(); }
     }
@@ -129,6 +133,7 @@ internal static class DominionSwapCheck
         player.Deck.AddInternal(run.CreateCard<Book>(player), silent: true);
         player.Deck.AddInternal(run.CreateCard<LingChiGu>(player), silent: true);
         var combat = await CombatSmokeCheck.EnterEncounter<ByrdonisElite>(run);
+        int Strength() => player.Creature.GetPowerAmount<StrengthPower>();
         int Sessions() => player.GetRelic<SoulLedger>()?.Sessions ?? 0;
         string Live() => string.Join(',', combat.Allies.Where(c => c.PetOwner == player && c.IsAlive && c.HasPower<Ally>())
             .Select(c => $"{c.Monster!.GetType().Name}:{c.CurrentHp}"));
@@ -145,7 +150,7 @@ internal static class DominionSwapCheck
         void Check(bool ok, string step)
         {
             if (!ok) throw new InvalidOperationException($"Dominion swap {step}: live={Live()} saved={Saved()} " +
-                $"sessions={Sessions()} slots={Dominion.Limit(player)}");
+                $"sessions={Sessions()} slots={Dominion.Limit(player)} strength={Strength()}");
         }
         async Task Play<T>(Creature target) where T : CardModel
         {
@@ -186,7 +191,7 @@ internal static class DominionSwapCheck
         // No manual AfterCombatEnd: in particular, catch a native Kai harvest that writes the old team back.
         await LastEnemy(2, "Byrdonis:2");
         combat = await CombatSmokeCheck.EnterEncounter<TerrorEelElite>(run);
-        Check(Live() == "Byrdonis:2", "first elite missing on return");
+        Check(Live() == "Byrdonis:2" && Strength() == -2, "first elite must occupy two slots on return");
         await LastEnemy(3, "TerrorEel:5");
         var info = JsonSerializationUtility.GetTypeInfo<SerializablePlayer>();
         player.SyncWithSerializedPlayer(JsonSerializer.Deserialize(JsonSerializer.Serialize(player.ToSerializable(), info), info)!);
@@ -197,7 +202,7 @@ internal static class DominionSwapCheck
         {
             combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
             var dummy = combat.Enemies.Single();
-            Check(Live() == (battle == 1 ? "TerrorEel:5" : "Byrdonis:6"), "restored team before training " + battle);
+            Check(Live() == (battle == 1 ? "TerrorEel:5" : "Byrdonis:6") && Strength() == -2, "restored team before training " + battle);
             if (battle == 1)
             {
                 Check(SoulPower.Current(player.Creature) == 0, "expected zero starting Soul");
@@ -207,14 +212,14 @@ internal static class DominionSwapCheck
             Check(player.GetRelic<SoulLedger>() is { Pending: true } && Sessions() == battle - 1 &&
                 Dominion.Limit(player) == 3, "premature expansion " + battle);
             await CombatSmokeCheck.NextPlayerTurn(player, combat);
-            Check(Live() == "Byrdonis:6" && Sessions() == battle && Dominion.Limit(player) == (battle == 3 ? 4 : 3),
+            Check(Live() == "Byrdonis:6" && Strength() == -2 && Sessions() == battle && Dominion.Limit(player) == (battle == 3 ? 4 : 3),
                 "live swap or settlement " + battle);
             GD.Print($"[DominionSwap] {ParentMod.Id} live={Live()} LingChi={Sessions()} slots={Dominion.Limit(player)}");
             if (battle == 3)
             {
                 await Bind(await CreatureCmd.Add<TerrorEel>(combat), 2);
                 await CombatSmokeCheck.NextPlayerTurn(player, combat);
-                Check(Live() == "Byrdonis:6,TerrorEel:2", "four slots must keep both elites");
+                Check(Live() == "Byrdonis:6,TerrorEel:2" && Strength() == -4, "four slots must keep both elites");
             }
             await CreatureCmd.Kill(dummy);
             await manager.CheckWinCondition().WaitAsync(TimeSpan.FromSeconds(5));
@@ -222,10 +227,43 @@ internal static class DominionSwapCheck
                 "post-training harvest " + battle);
         }
         combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
-        Check(Live() == "Byrdonis:6,TerrorEel:2" && Dominion.Limit(player) == 4, "four-slot team on return");
+        Check(Live() == "Byrdonis:6,TerrorEel:2" && Dominion.Limit(player) == 4 && Strength() == -4, "four-slot team on return");
         GD.Print($"[CombatCheck] Dominion swap {ParentMod.Id}: last enemy, JSON, live swap, Soul 0->3, slots 3->4, returned={Live()}");
 
-        if (!TestThings) return;
+        if (!TestThings)
+        {
+            var body = player.Creature;
+            var pair = combat.Allies.Where(c => c.PetOwner == player && c.IsAlive && c.HasPower<Ally>()).ToArray();
+            await PowerCmd.Apply<StrengthPower>(ctx, body, 4, body, null);
+            Check(Strength() == 0, "other Strength should be additive");
+            await CreatureCmd.Kill(pair[0]);
+            Check(Strength() == 2, "refund after zero crossing");
+            await CreatureCmd.Kill(pair[1]);
+            Check(Strength() == 4, "other Strength must survive the last death");
+            await PowerCmd.Remove<StrengthPower>(body);
+
+            async Task<Creature> RecruitBeetle()
+            {
+                var foe = await CreatureCmd.Add<ShrinkerBeetle>(combat);
+                await CreatureCmd.SetCurrentHp(foe, 2);
+                await PowerCmd.Apply<Mark>(ctx, foe, 2, body, player.Deck.Cards.OfType<Book>().Single());
+                await foe.GetPower<Mark>()!.AfterSideTurnStart(CombatSide.Enemy, [foe], combat);
+                return combat.Allies.Single(c => c.PetOwner == player && c.IsAlive && c.HasPower<Ally>());
+            }
+
+            await PowerCmd.Apply<ArtifactPower>(ctx, body, 1, body, null);
+            var resisted = await RecruitBeetle();
+            Check(Strength() == 0 && !body.HasPower<ArtifactPower>(), "Artifact did not resist the debuff");
+            await CreatureCmd.Kill(resisted);
+            Check(Strength() == 0, "refunded resisted Strength");
+            var cleansed = await RecruitBeetle();
+            Check(Strength() == -1, "new occupied slot after Artifact");
+            await PowerCmd.Remove<StrengthPower>(body);
+            await CreatureCmd.Kill(cleansed);
+            Check(Strength() == 0, "refunded cleansed Strength");
+            GD.Print($"[DominionBurden] {ParentMod.Id} elite swap -2, two elites -4, death, other Strength, Artifact and cleanse passed");
+            return;
+        }
         var normal = Things("ThingsScalePeeler");
         var elite = Things("ThingsReverseSalamander");
         var boss = Things("ThingsSnappingJaxtree");
@@ -270,14 +308,16 @@ internal static class DominionSwapCheck
         }
 
         int normalHp = await Recruit(normal) + 6;
-        Check(Live() == $"TerrorEel:2,ThingsScalePeeler:{normalHp}", "Things normal takeover");
+        Check(Live() == $"TerrorEel:2,ThingsScalePeeler:{normalHp}" && Strength() == -3, "Things normal takeover");
         int eliteHp = await Recruit(elite) + 2;
         await Restore($"ThingsScalePeeler:{normalHp},ThingsReverseSalamander:{eliteHp}");
+        Check(Strength() == -3, "Things elite and normal should cost three");
 #if !MY_GUZHENREN
         Check(combat.Allies.Where(c => c.PetOwner == player).All(c => c.Block == 0 &&
             !c.Powers.Any(p => p.GetType().Assembly == normal.GetType().Assembly)), "enemy setup on restored allies");
         int bossHp = await Recruit(boss) + normalHp;
         await Restore($"ThingsSnappingJaxtree:{bossHp}");
+        Check(Strength() == -3, "Things boss should cost three");
         Check(!player.Creature.HasPower<MegaCrit.Sts2.Core.Models.Powers.FrailPower>(), "friendly Jaxtree cast Frail on owner");
 #endif
         GD.Print($"[ThingsCapture] {ParentMod.Id} real cards, above/equal, FIFO, JSON, restored={Live()} passed");

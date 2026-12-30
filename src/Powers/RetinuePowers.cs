@@ -69,5 +69,10 @@ public sealed class RetainerPower : ModPowerTemplate
     public override Task AfterPlayerTurnStart(PlayerChoiceContext context, Player player) =>
         Owner.PetOwner == player && player.Creature.IsAlive && Owner.IsAlive
             ? Retinue.Attack(context, Owner, Amount) : Task.CompletedTask;
+
+    public override Task AfterDeath(PlayerChoiceContext context, Creature creature, CardModel? source,
+        bool wasRemovalPrevented, float deathAnimLength) =>
+        !wasRemovalPrevented && creature == Owner && creature.IsDead && creature.PetOwner is { } player
+            ? DominionBurden.Sync(player, Retinue.Team(player)) : Task.CompletedTask;
 }
 #endif
