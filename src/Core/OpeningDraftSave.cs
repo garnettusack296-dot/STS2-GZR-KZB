@@ -4,7 +4,7 @@ using STS2RitsuLib;
 namespace GZR_KZB.Core;
 
 // Only persist eligibility, not a preferred path, rolled choices or a second copy
-// of the player's deck. RitsuLib carries the slot in host saves and join snapshots.
+// of the player's deck. RitsuLib carries it in solo saves, host saves and join snapshots.
 internal static class OpeningDraftSave
 {
     private sealed class Ticket

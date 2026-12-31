@@ -10,6 +10,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Factories;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Characters;
@@ -179,9 +180,86 @@ internal static class OpeningDeckCheck
             }
             finally { manager.CleanUp(); }
         }
+        await CheckSoloRoom();
         await CheckParty();
         await CheckDread();
         GD.Print($"[CombatCheck] Opening: {count} choices, {used.Count} models, reroll, extra card, saves, protected runs and party drafts passed");
+    }
+
+    private static CardModel? _pick;
+
+    // TestMode chooses the first offered card. Pause only the network send so
+    // we can resume the same choice via the real managed receiver below.
+    private static bool HoldChoice(CardModel __1)
+    {
+        _pick = __1;
+        return false;
+    }
+
+    private static async Task CheckSoloRoom()
+    {
+        var manager = RunManager.Instance;
+        var probe = new Harmony("GZR_KZB.Test.SoloOpening");
+        try
+        {
+            probe.Patch(AccessTools.Method(Coordinator, "QueueSelection"),
+                prefix: new HarmonyMethod(typeof(OpeningDeckCheck), nameof(HoldChoice)));
+            foreach (var path in new[] { "fresh", "sync", "reload", "dread", "edited", "old" })
+            {
+                _pick = null;
+                var (p, run) = Fresh(mode: path == "dread" ? GameMode.Dread : GameMode.Standard);
+                manager.SetUpNewSingleplayer(run, false);
+                await manager.FinalizeStartingRelics();
+                manager.Launch();
+                // As in EnterMapPointInternal, take the snapshot before history
+                // and the event. Skip the disposable profile's tutorial map.
+                run.ActFloor = 1;
+                if (path is "reload" or "dread" or "edited" or "old")
+                {
+                    if (path == "edited")
+                    {
+                        var edited = p.Deck.Cards.OfType<Gu.YueGuangGu>().First();
+                        edited.UpgradeInternal(silent: true);
+                        edited.FinalizeUpgradeInternal();
+                    }
+                    if (path == "old") OpeningDraftSave.Set(run, p.NetId, false);
+                    // Keep RitsuLib's attached run data; plain JSON alone omits it.
+                    var save = manager.ToSave(null);
+                    manager.CleanUp();
+                    run = RunState.FromSerializable(save);
+                    p = run.Players.Single();
+                    LocalContext.NetId = p.NetId;
+                    await manager.SetUpSavedSingleplayer(run, save);
+                    AccessTools.Property(typeof(RunManager), nameof(RunManager.ShouldSave)).SetValue(manager, false);
+                    manager.Launch();
+                    run.ActFloor = 1;
+                }
+                if (path == "sync") p.SyncWithSerializedPlayer(p.ToSerializable());
+                var room = new EventRoom(run.Act.PullAncient());
+                run.AppendToMapPointHistory(MapPointType.Ancient, RoomType.Event, room.ModelId);
+                await manager.EnterRoom(room);
+                var card = _pick ?? throw new InvalidOperationException("Missing solo pick: " + path);
+                var eligible = path is not ("old" or "edited");
+                var preview = HasPreview(card);
+                var before = p.Deck.Cards.ToArray();
+                Check(preview == eligible && OpeningDraftSave.Pending(run, p.NetId) == eligible, "solo draft " + path);
+                await Receive(p, card);
+                var expected = eligible ? OpeningDecks.For(card)!.Concat(before.OfType<AscendersBane>()) : before;
+                Check(Fingerprint(p.Deck.Cards) == Fingerprint(expected.Append(card)) &&
+                    !OpeningDraftSave.Pending(run, p.NetId) && !HasPreview(card), "solo commit " + path);
+                var settled = p.Deck.Cards.ToArray();
+                await Receive(p, card);
+                Check(settled.SequenceEqual(p.Deck.Cards), "repeated solo selection " + path);
+                GD.Print($"[OpeningCheck] Solo {ParentMod.Id} {path} {run.TotalFloor}/{run.ActFloor} pick={card.Id} preview={preview} passed");
+                manager.CleanUp();
+            }
+        }
+        finally
+        {
+            if (manager.IsInProgress) manager.CleanUp();
+            probe.UnpatchAll(probe.Id);
+            _pick = null;
+        }
     }
 
     // Exercise the real multiplayer setup and receiver in TestMode, without a

@@ -17,7 +17,7 @@ namespace GZR_KZB.Core;
 // local player's pending draft controls the tooltip, never another player's deck.
 internal static class OpeningDeckBridge
 {
-    private sealed record Draft(RunState Run, Player Player, CardModel[] Originals, bool Multiplayer);
+    private sealed record Draft(RunState Run, Player Player, CardModel[] Originals);
     private static readonly Dictionary<ulong, Draft> Drafts = new();
 
     internal static void Initialize(Type coordinator)
@@ -35,17 +35,17 @@ internal static class OpeningDeckBridge
             harmony.Patch(AccessTools.Method(typeof(RunManager), nameof(RunManager.CleanUp)),
                 prefix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(Clear)));
             harmony.Patch(add, postfix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(AfterSelection)));
-            harmony.Patch(AccessTools.Method(typeof(RunManager), nameof(RunManager.SetUpNewSingleplayer)),
-                postfix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(Begin)));
             harmony.Patch(AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.HoverTips)),
                 postfix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(Preview)));
             OpeningDraftSave.Initialize();
+            foreach (var method in new[] { nameof(RunManager.SetUpNewSingleplayer), nameof(RunManager.SetUpNewMultiplayer) })
+                harmony.Patch(AccessTools.Method(typeof(RunManager), method),
+                    postfix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(Begin)));
             harmony.Patch(AccessTools.Method(typeof(Player), nameof(Player.SyncWithSerializedPlayer)),
                 postfix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(AfterPlayerSync)));
-            harmony.Patch(AccessTools.Method(typeof(RunManager), nameof(RunManager.SetUpSavedMultiplayer)),
-                postfix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(AfterLoad)));
-            harmony.Patch(AccessTools.Method(typeof(RunManager), nameof(RunManager.SetUpNewMultiplayer)),
-                postfix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(BeginParty)));
+            foreach (var method in new[] { nameof(RunManager.SetUpSavedSingleplayer), nameof(RunManager.SetUpSavedMultiplayer) })
+                harmony.Patch(AccessTools.Method(typeof(RunManager), method),
+                    postfix: new HarmonyMethod(typeof(OpeningDeckBridge), nameof(AfterLoad)));
         }
         catch (Exception ex) { Entry.Logger.Warn($"[Opening] Optional opening hooks unavailable: {ex.Message}"); }
     }
@@ -63,14 +63,9 @@ internal static class OpeningDeckBridge
     private static void Begin(RunState __0)
     {
         Clear();
-        if (__0.Players is [var player]) Capture(__0, player, multiplayer: false);
-    }
-
-    private static void BeginParty(RunState __0)
-    {
-        Clear();
+        // Even solo, the game can save before entering the first event.
         foreach (var player in __0.Players)
-            if (Capture(__0, player, multiplayer: true)) OpeningDraftSave.Set(__0, player.NetId, true);
+            if (Capture(__0, player)) OpeningDraftSave.Set(__0, player.NetId, true);
     }
 
     private static void AfterLoad(RunState __0, ref Task __result) => __result = Restore(__result, __0);
@@ -80,22 +75,21 @@ internal static class OpeningDeckBridge
         await setup;
         if (!ReferenceEquals(run, RunManager.Instance.DebugOnlyGetState())) return;
         Clear();
-        // A host can save just before the first event. Never infer a pending
-        // choice from an old save merely because it contains nine basic cards.
+        // Never infer a pending choice from an old save's nine basic cards.
         foreach (var player in run.Players)
-            if (OpeningDraftSave.Pending(run, player.NetId) && !Capture(run, player, multiplayer: true, rebind: true))
+            if (OpeningDraftSave.Pending(run, player.NetId) && !Capture(run, player, rebind: true))
                 OpeningDraftSave.Set(run, player.NetId, false);
     }
 
     private static void AfterPlayerSync(Player __instance)
     {
-        // Before entering a room WaitForSync recreates every remote player's
-        // cards. Rebind only an existing ticket, never a settled or unrelated one.
-        if (!Drafts.TryGetValue(__instance.NetId, out var draft) || !draft.Multiplayer || draft.Player != __instance) return;
-        if (!Capture(draft.Run, __instance, multiplayer: true, rebind: true)) Retire(draft);
+        // A player snapshot replaces card instances. Rebind only a live draft
+        // on that exact player, even if the replacement happens in solo play.
+        if (!Drafts.TryGetValue(__instance.NetId, out var draft) || draft.Player != __instance) return;
+        if (!Capture(draft.Run, __instance, rebind: true)) Retire(draft);
     }
 
-    private static bool Capture(RunState run, Player player, bool multiplayer, bool rebind = false)
+    private static bool Capture(RunState run, Player player, bool rebind = false)
     {
         if (!Eligible(player) || player.RunState != run || player.Deck.Cards.Any(c => c is AbstractBenMingGuCard)) return false;
         // Match the exact starter identities, not every removable card or the first nine.
@@ -105,14 +99,14 @@ internal static class OpeningDeckBridge
         if (cards.Length != 9 || cards.Count(c => c is Gu.YueGuangGu) != 4 ||
             cards.Count(c => c is Gu.YuPiGu) != 4 || cards.Count(c => c is Gu.XiaoGuangGu) != 1 ||
             !cards.All(Pristine)) return false;
-        Drafts[player.NetId] = new Draft(run, player, cards, multiplayer);
+        Drafts[player.NetId] = new Draft(run, player, cards);
         return true;
     }
 
     private static void Retire(Draft draft)
     {
         Drafts.Remove(draft.Player.NetId);
-        if (draft.Multiplayer) OpeningDraftSave.Set(draft.Run, draft.Player.NetId, false);
+        OpeningDraftSave.Set(draft.Run, draft.Player.NetId, false);
     }
 
     private static bool StillValid(Draft draft) => draft.Run == draft.Player.RunState && Eligible(draft.Player) && draft.Originals.All(c =>

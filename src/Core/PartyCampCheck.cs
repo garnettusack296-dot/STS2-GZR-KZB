@@ -59,7 +59,7 @@ internal static class PartyCampCheck
             manager.SetUpTest(run, new Peer(me.NetId, side), shouldSave: false);
             // SetUpTest creates the synchronizers, but doesn't run the new-party
             // hook. Exercise its real exchange before going to the first fire.
-            AccessTools.Method(typeof(OpeningDeckBridge), "BeginParty").Invoke(null, [run]);
+            AccessTools.Method(typeof(OpeningDeckBridge), "Begin").Invoke(null, [run]);
             await OpeningDeckCheck.Add(smith, ModelDb.Card<ShengLianGu>());
             await OpeningDeckCheck.Add(brewer, ModelDb.Card<HunGu>());
             Check(smith.Deck.Cards.OfType<OpeningCard>().Count() == 5 && brewer.Deck.Cards.OfType<OpeningCard>().Count() == 9,
