@@ -4,6 +4,7 @@ using GZR_KZB.Cards;
 using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
@@ -130,13 +131,46 @@ internal sealed class CanonSmokeCheck(Player player, CombatState combat)
         {
             await Reset(2);
             await CreatureCmd.SetCurrentHp(Me, Me.MaxHp - 4);
-            var anchor = await Play<ZhouMaoXianGu>();
+            var anchor = await Put<ZhouMaoXianGu>();
+            var initial = anchor.GetDescriptionForPile(PileType.Hand);
+            await Play(anchor);
+            Check(anchor.Pile?.Type == PileType.Discard && Me.Block == 6 && Hand.IsEmpty,
+                "First Anchor must only record HP, block and discard");
             await CreatureCmd.SetCurrentHp(Me, Me.MaxHp - 15);
             if (paired) await Put<Gu.RenRuGu>();
+            await CardPileCmd.Add(anchor, Hand, skipVisuals: true);
+            var marked = anchor.GetDescriptionForPile(PileType.Hand);
+            Check(!initial.Contains('{') && !marked.Contains('{') && initial != marked && marked.Contains((Me.MaxHp - 4).ToString()),
+                $"Anchor text before/after: {initial} / {marked}");
             await Play(anchor);
-            Check(Me.CurrentHp == Me.MaxHp - (paired ? 4 : 15) && anchor.Pile?.Type == PileType.Exhaust,
-                "Anchor restored without its partner, overshot, or did not restore");
+            Check(Me.CurrentHp == Me.MaxHp - (paired ? 4 : 15) && anchor.Pile?.Type == PileType.Exhaust &&
+                Me.Block == 20 && Hand.Cards.OfType<Strike>().Count() == 2, "Second Anchor: HP, block, draw or exhaust");
         }
+
+        foreach (var replays in new[] { 1, 2 })
+        {
+            await Reset(2 * replays);
+            var anchor = await Put<ZhouMaoXianGu>();
+            if (replays == 2)
+            {
+                anchor.UpgradeInternal(silent: true);
+                anchor.FinalizeUpgradeInternal();
+            }
+            anchor.BaseReplayCount = replays;
+            await Play(anchor);
+            var exhausts = CombatManager.Instance.History.Entries.OfType<CardExhaustedEntry>().Count(e => e.Card == anchor);
+            GD.Print($"[Anchor] replays={replays} block={Me.Block} draw={Hand.Cards.Count} pile={anchor.Pile?.Type} exhausts={exhausts}");
+            Check(Me.Block == 6 + replays * (anchor.IsUpgraded ? 20 : 14) && Hand.Cards.Count == 2 * replays &&
+                anchor.Pile?.Type == PileType.Exhaust && exhausts == 1, $"Anchor replay x{replays} ended in {anchor.Pile?.Type}, exhausts={exhausts}");
+        }
+
+        await Reset(2);
+        var source = await Put<ZhouMaoXianGu>();
+        var copy = ExhaustingCopy.Create(source);
+        await Play(copy);
+        Check(copy.Pile?.Type == PileType.Exhaust && Me.Block == 6, "Explicit Exhaust on a fresh Anchor copy");
+        await Play(source);
+        Check(source.Pile?.Type == PileType.Discard && Me.Block == 12, "Copy shared its mark with the original");
 
         await Reset(3);
         var backlash = await PowerCmd.Apply<HouHuanSelfDelayPower>(_context, Me, 2, Me, null);

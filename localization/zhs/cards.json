@@ -750,7 +750,7 @@
   "GZR_KZB_CARD_LI_LI_ZAI_MU.title": "历历在目",
   "GZR_KZB_CARD_LI_LI_ZAI_MU.description": "从弃牌堆最近3张牌中选择1张，将其2张0费复制品加入手牌。\n复制品打出后[gold]消耗[/gold]。",
   "GZR_KZB_CARD_ZHOU_MAO_XIAN_GU.title": "宙锚仙蛊",
-  "GZR_KZB_CARD_ZHOU_MAO_XIAN_GU.description": "首次：记录生命并获得6点格挡。\n再次：若手中有[gold]人如故[/gold]，将生命恢复到记录值（只升不降）。获得{Block:diff()}点格挡，抽2张牌，消耗。",
+  "GZR_KZB_CARD_ZHOU_MAO_XIAN_GU.description": "{AnchorHp:cond:>0?已记录{AnchorHp}点生命。\n本次打出：|首次：记录生命，获得6点格挡，通常进弃牌堆。\n再次打出（含重放）：}若手中有[gold]人如故[/gold]，将生命恢复至记录值（只升不降）。获得{Block:diff()}点格挡，抽2张牌，[gold]消耗[/gold]。",
   "GZR_KZB_CARD_QIU_GU.title": "秋蛊",
   "GZR_KZB_CARD_QIU_GU.description": "立即触发场上所有[gold]延迟效果[/gold]{IfUpgraded:show:（威力+25%）|}。\n抽{Cards:diff()}张牌，每触发1个延迟效果多抽1张。",
   "GZR_KZB_CARD_DONG_GU.title": "冬蛊",

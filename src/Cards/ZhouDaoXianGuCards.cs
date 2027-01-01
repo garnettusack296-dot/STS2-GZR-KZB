@@ -229,8 +229,8 @@ public sealed class LiLiZaiMu : ExtensionGuCardBase
 [RegisterCard(typeof(GuZhenRenCardPool))]
 public sealed class ZhouMaoXianGu : ExtensionGuCardBase
 {
-    private bool _anchored;
-    private int _anchoredHp;
+    private DynamicVar AnchorHp => DynamicVars["AnchorHp"];
+    private bool _firstPlayReplayed;
 
     public override int Rank => 6;
     public override bool GainsBlock => true;
@@ -238,34 +238,43 @@ public sealed class ZhouMaoXianGu : ExtensionGuCardBase
 
     protected override IEnumerable<DynamicVar> CanonicalVars =>
     [
-        new BlockVar(14m, ValueProp.Move)
+        new BlockVar(14m, ValueProp.Move),
+        new DynamicVar("AnchorHp", 0m)
     ];
 
     public ZhouMaoXianGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
 
-    // OnPlayWrapper chooses the destination before calling OnPlay.
+    // OnPlayWrapper chooses one destination for the entire series, before counting replays.
     protected override CardLocation GetResultLocationForCardPlay() =>
-        _anchored && !IsDupe ? new CardLocation(Owner, PileType.Exhaust, CardPilePosition.Bottom)
-                            : base.GetResultLocationForCardPlay();
+        AnchorHp.IntValue > 0 && !IsDupe ? new CardLocation(Owner, PileType.Exhaust, CardPilePosition.Bottom)
+                                         : base.GetResultLocationForCardPlay();
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (!_anchored)
+        if (cardPlay.IsFirstInSeries)
+            _firstPlayReplayed = AnchorHp.IntValue == 0 && !cardPlay.IsLastInSeries;
+        if (AnchorHp.IntValue == 0)
         {
-            _anchored = true;
-            _anchoredHp = Owner.Creature.CurrentHp;
+            AnchorHp.BaseValue = Owner.Creature.CurrentHp;
             await CreatureCmd.GainBlock(Owner.Creature, 6m, ValueProp.Move, cardPlay);
             return;
         }
 
         // Match RenRuGu's restoration, not healing amplified by Wood marks. Check before drawing.
-        var hp = Math.Min(_anchoredHp, Owner.Creature.MaxHp);
+        var hp = Math.Min(AnchorHp.IntValue, Owner.Creature.MaxHp);
         if (hp > Owner.Creature.CurrentHp && PileType.Hand.GetPile(Owner).Cards.Any(c => c is Gu.RenRuGu))
             await CreatureCmd.SetCurrentHp(Owner.Creature, hp);
 
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
         await CardPileCmd.Draw(choiceContext, 2m, Owner);
     }
+
+    // An immediate replay already spent the mark. Leave other destinations and dupes alone.
+    public override Task AfterCardPlayedLate(PlayerChoiceContext context, CardPlay play) =>
+        play.Card == this && _firstPlayReplayed && play.IsLastInSeries && !IsDupe &&
+        play.ResultPile == PileType.Discard && Pile?.Type == PileType.Play
+            ? CardCmd.Exhaust(context, this)
+            : Task.CompletedTask;
 
     protected override void OnUpgrade()
     {
