@@ -73,7 +73,7 @@
   "GZR_KZB_CARD_QIANG_XIAN_GU.title": "仙蛊强",
   "GZR_KZB_CARD_QIANG_XIAN_GU.description": "本场战斗中，你对敌人造成的伤害[gold]翻倍[/gold]。\n同名效果不叠加。",
   "GZR_KZB_CARD_RUO_XIAN_GU.title": "仙蛊弱",
-  "GZR_KZB_CARD_RUO_XIAN_GU.description": "本场战斗中，所有敌人对我方造成的伤害[gold]减半[/gold]。\n后入场的敌人也受影响。同名效果不叠加。",
+  "GZR_KZB_CARD_RUO_XIAN_GU.description": "接下来{RuleDiminishPower:diff()}回合，所有敌人对我方造成的伤害[gold]减半[/gold]。\n包括增援。重复打出只刷新时长。",
   "GZR_KZB_CARD_QIANG_RUO_HUAN_WEI.title": "强弱换位",
   "GZR_KZB_CARD_QIANG_RUO_HUAN_WEI.description": "与目标交换当前[gold]力量[/gold]，包括负值。\n仅转移实际扣除的力量。",
   "GZR_KZB_CARD_YI_RUO_SHENG_QIANG.title": "以弱胜强",

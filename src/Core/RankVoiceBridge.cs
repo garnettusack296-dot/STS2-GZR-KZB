@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Godot;
+using GZR_KZB.Cards;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
@@ -44,7 +45,7 @@ internal static class RankVoiceBridge
     }
 
     private static bool AllowPlayback(Player __0, int __1) => __1 != 9 ||
-        (ModSettingsPage.EnableRankNineVoice && !TryRuleVoice(__0));
+        (ModSettingsPage.EnableRankNineVoice && !TryVitalVoice(__0));
 
     // The workshop's alternate route does not call PlayForRank. Never synthesize a
     // new rank event on load, while already rank nine, or for a different path.
@@ -60,10 +61,10 @@ internal static class RankVoiceBridge
     {
         await original;
         if (aperture.Rank == 9 && ModSettingsPage.EnableRankNineVoice && aperture.Owner is { } owner)
-            TryRuleVoice(owner);
+            TryVitalVoice(owner);
     }
 
-    private static bool TryRuleVoice(Player player)
+    private static bool TryVitalVoice(Player player)
     {
         try
         {
@@ -71,15 +72,18 @@ internal static class RankVoiceBridge
                 return false;
             if (Played.TryGetValue(aperture, out _)) return true;
             // A resonance override and a secondary path do not change the player's Vital Gu.
-            if (!player.Deck.Cards.Any(c => c is AbstractBenMingGuCard &&
+            // Sha Gu already selects the same clip in the parent. Only extend its
+            // selection to Hun Gu; never add a temporary Sha Gu to the deck.
+            bool soul = player.Deck.Cards.Any(c => c is HunGu);
+            if (!soul && !player.Deck.Cards.Any(c => c is AbstractBenMingGuCard &&
                 GuZhenRenTagRules.HasEffectiveTag(c, GuZhenRenTags.LuDao))) return false;
-            if (!PlayLocal()) return false;
+            if (!PlayLocal(soul)) return false;
             Played.Add(aperture, new object());
             return true;
         }
         catch (Exception ex)
         {
-            Entry.Logger.Warn($"Optional Rule recitation skipped: {ex.GetType().Name}");
+            Entry.Logger.Warn($"Optional Vital Gu recitation skipped: {ex.GetType().Name}");
             return false;
         }
     }
@@ -104,16 +108,20 @@ internal static class RankVoiceBridge
         return stream;
     }
 
-    private static bool PlayLocal()
+    // Reference the active parent's mounted PCK; no copy or additional voice pack.
+    internal static AudioStream? LoadSoulVoice() =>
+        ResourceLoader.Load<AudioStream>($"res://{ParentMod.Id}/audio/sound/YouHunMoZun.ogg");
+
+    private static bool PlayLocal(bool soul)
     {
         if (NRun.Instance is not { } run || !run.IsInsideTree()) return false;
-        var clip = LoadClip(Path.Combine(Entry.ModDirectory, "voices", "WuJiMoZun.ogg"));
-        if (clip == null) return false;
+        var clip = soul ? LoadSoulVoice() : LoadClip(Path.Combine(Entry.ModDirectory, "voices", "WuJiMoZun.ogg"));
+        if (clip == null || clip.GetLength() <= 0) return false;
         var settings = SaveManager.Instance.SettingsSave;
         var volume = Math.Clamp(settings.VolumeMaster, 0f, 1f) * Math.Clamp(settings.VolumeSfx, 0f, 1f);
         if (volume <= 0)
         {
-            clip.Dispose();
+            if (!soul) clip.Dispose(); // The parent stream is cached and shared.
             return true; // Respect mute without falling through to the parent voice.
         }
         var audio = new AudioStreamPlayer

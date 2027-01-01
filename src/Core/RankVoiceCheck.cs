@@ -27,7 +27,8 @@ internal static class RankVoiceCheck
     {
         await CheckFeiJian(player, combat, run);
         CheckVoice(player);
-        await RuleAscent();
+        await VitalAscent(soul: false);
+        await VitalAscent(soul: true);
     }
 
     private static bool _reachedPlayback;
@@ -68,14 +69,16 @@ internal static class RankVoiceCheck
 
     private static int _recitations;
     private static bool _available;
-    private static bool InterceptClip(ref bool __result)
+    private static bool? _soulSelected;
+    private static bool InterceptClip(bool __0, ref bool __result)
     {
+        _soulSelected = __0;
         if (_available) _recitations++;
         __result = _available;
         return false;
     }
 
-    private static async Task RuleAscent()
+    private static async Task VitalAscent(bool soul)
     {
         var manager = RunManager.Instance;
         if (!TestMode.IsOn || manager.ShouldSave) throw new InvalidOperationException("Needs isolated voice run");
@@ -95,8 +98,9 @@ internal static class RankVoiceCheck
             settings.EnableRankNineVoice = true;
             _recitations = 0;
             _available = true;
+            _soulSelected = null;
             manager.CleanUp();
-            var (owner, run) = OpeningDeckCheck.Fresh(seed: "WUJI");
+            var (owner, run) = OpeningDeckCheck.Fresh(seed: soul ? "YOUHUN" : "WUJI");
             manager.SetUpNewSingleplayer(run, false);
             var room = new CombatRoom(ModelDb.Encounter<MockMonsterEncounter>().ToMutable(), run);
             run.AppendToMapPointHistory(MapPointType.Monster, RoomType.Monster, room.CombatState.Encounter?.Id);
@@ -105,12 +109,13 @@ internal static class RankVoiceCheck
             var eighth = await RelicCmd.Obtain<Parent.Relics.XianQiao8>(owner);
             eighth.Xp = 2;
             eighth.TribulationState = 1;
-            var vital = run.CreateCard<GongPingGu>(owner);
+            PathVitalGu vital = soul ? run.CreateCard<HunGu>(owner) : run.CreateCard<GongPingGu>(owner);
             owner.Deck.AddInternal(vital, silent: true);
             settings.ResonancePath = "time";
             _reachedPlayback = false;
             await eighth.AfterCombatVictory(room);
-            Check(owner.GetRelic<Parent.Relics.XianQiao9>() != null && vital.Rank == 9 && _recitations == 1 && !_reachedPlayback,
+            Check(owner.GetRelic<Parent.Relics.XianQiao9>() != null && vital.Rank == 9 && _recitations == 1 &&
+                !_reachedPlayback && _soulSelected == soul && !owner.Deck.Cards.OfType<ShaGu>().Any(),
                 "actual 8 -> 9, wrong path or double playback");
             play.Invoke(null, [owner, 9]);
             Check(_recitations == 1 && !_reachedPlayback, "duplicate rank callback");
@@ -133,25 +138,36 @@ internal static class RankVoiceCheck
             ExpectParent(true); // the original immediately ignores a nonlocal player
             LocalContext.NetId = owner.NetId;
             owner.Deck.RemoveInternal(vital, silent: true);
-            settings.ResonancePath = "rule";
+            settings.ResonancePath = soul ? "soul" : "rule";
             owner.Deck.AddInternal(run.CreateCard<DaGu>(owner), silent: true);
             ExpectParent(true);
+            var killing = run.CreateCard<ShaGu>(owner);
+            owner.Deck.AddInternal(killing, silent: true);
+            ExpectParent(true); // leave the original Sha Gu branch to the parent
+            owner.Deck.RemoveInternal(killing, silent: true);
             owner.Deck.AddInternal(vital, silent: true);
             _available = false;
             ExpectParent(true);
             _available = true;
+            _soulSelected = null;
             fetus.CurrentRank = 8;
             fetus.Xp = 7;
             await fetus.AfterCombatVictory(room);
             await fetus.AfterCombatVictory(room);
-            Check(fetus.Rank == 9 && _recitations == 2, "Sovereign ascent or repetition");
-            if (System.Environment.GetEnvironmentVariable("GZR_KZB_TEST_WUJI_OGG") is { Length: > 0 } file)
+            Check(fetus.Rank == 9 && _recitations == 2 && _soulSelected == soul, "Sovereign ascent or repetition");
+            if (soul)
+            {
+                var poem = RankVoiceBridge.LoadSoulVoice();
+                Check(poem != null && poem.GetLength() > 0, "missing parent Spectral Soul clip");
+                GD.Print($"[CombatCheck] Soul voice: {ParentMod.Id} YouHunMoZun {poem!.GetLength():F2}s, no Sha Gu required");
+            }
+            else if (System.Environment.GetEnvironmentVariable("GZR_KZB_TEST_WUJI_OGG") is { Length: > 0 } file)
             {
                 using var sample = RankVoiceBridge.LoadClip(file);
                 Check(sample is { Loop: false } && sample.GetLength() > 0, "Ogg decode");
                 GD.Print($"[CombatCheck] Rule voice: Vorbis fixture {sample!.GetLength():F2}s, no loop");
             }
-            GD.Print("[CombatCheck] Rule voice: real 8->9, Sovereign, no replay, no resonance override, local only, mute, fallback passed");
+            GD.Print($"[CombatCheck] {vital.Id} voice: real 8->9, Sovereign, no replay, no resonance override, local only, mute, fallback passed");
         }
         finally
         {

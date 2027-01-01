@@ -134,6 +134,22 @@ public sealed class RuleMightPower : RuleParityPower
 [RegisterPower]
 public sealed class RuleDiminishPower : RuleParityPower
 {
+    // Amount counts protected enemy phases, never individual enemies or hits.
+    public override PowerStackType StackType => PowerStackType.Counter;
+
+    public override bool TryModifyPowerAmountReceived(PowerModel power, Creature target, decimal amount,
+        Creature? applier, out decimal modifiedAmount)
+    {
+        // Recasting can refresh the duration, but replay cannot double it.
+        bool refresh = target == Owner && power is RuleDiminishPower && amount > 0;
+        modifiedAmount = refresh ? Math.Max(0m, amount - Amount) : amount;
+        return refresh;
+    }
+
+    public override Task AfterSideTurnEndLate(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants) =>
+        side == CombatSide.Enemy && Owner.GetPower<RuleDiminishPower>() == this
+            ? PowerCmd.Decrement(this) : Task.CompletedTask;
+
     public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
         Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
@@ -144,7 +160,7 @@ public sealed class RuleDiminishPower : RuleParityPower
         foreach (var player in combat.Players)
         {
             var bearer = player.Creature;
-            if (bearer.IsAlive && bearer.HasPower<RuleDiminishPower>()) return bearer == Owner ? 0.5m : 1m;
+            if (bearer.IsAlive && bearer.GetPowerAmount<RuleDiminishPower>() > 0) return bearer == Owner ? 0.5m : 1m;
         }
         return 1m;
     }

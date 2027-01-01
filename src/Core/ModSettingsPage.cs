@@ -259,8 +259,8 @@ public static class ModSettingsPage
                             ModSettingsText.Dynamic(() => IsChinese ? "九转自动念诗" : "Recite the poem at Rank 9"),
                             RankNineVoiceBinding,
                             ModSettingsText.Dynamic(() => IsChinese
-                                ? "升九转时在本机念诗。律道本命优先播放本地导入的无极定场诗，未导入则沿用本体。关闭不影响其他音效。"
-                                : "Recite locally at Rank 9. Rule Vital Gu prefers your imported Wu Ji recording; otherwise keep the parent audio. Other sound effects are unchanged."));
+                                ? "升九转时在本机念诗。魂蛊和杀蛊播放幽魂魔尊，律道本命优先播放已导入的无极定场诗。关闭不影响其他音效。"
+                                : "Recite locally at Rank 9. Soul Gu and Killing Gu use Spectral Soul. A Rule Vital Gu prefers your imported Wu Ji recording. Other sounds are unchanged."));
                 });
         });
     }

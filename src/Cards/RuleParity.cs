@@ -3,6 +3,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.HoverTips;
+using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models.Powers;
 using STS2RitsuLib.Interop.AutoRegistration;
 
@@ -59,7 +60,7 @@ public sealed class QiangRuoHuanWei() : RulePathCard(2, CardType.Skill, CardRari
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class QiangXianGu() : RulePathCard(3, CardType.Power, CardRarity.Rare, TargetType.Self)
+public sealed class QiangXianGu() : RulePathCard(4, CardType.Power, CardRarity.Rare, TargetType.Self)
 {
     public override int Rank => 8;
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
@@ -79,15 +80,11 @@ public sealed class RuoXianGu() : RulePathCard(3, CardType.Skill, CardRarity.Rar
 {
     public override int Rank => 8;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
-        [.. base.AdditionalHoverTips, HoverTipFactory.FromPower<RuleDiminishPower>()];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<RuleDiminishPower>(2)];
 
-    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
-    {
-        // A combat-wide rule, not a one-time debuff on the monsters present now.
-        var me = play.Player.Creature;
-        if (!me.HasPower<RuleDiminishPower>()) await PowerCmd.Apply<RuleDiminishPower>(context, me, 1, me, this);
-    }
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
+        PowerCmd.Apply<RuleDiminishPower>(context, play.Player.Creature,
+            DynamicVars[nameof(RuleDiminishPower)].BaseValue, play.Player.Creature, this);
 
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    protected override void OnUpgrade() => DynamicVars[nameof(RuleDiminishPower)].UpgradeValueBy(1);
 }

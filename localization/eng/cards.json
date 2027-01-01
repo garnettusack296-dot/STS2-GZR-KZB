@@ -73,7 +73,7 @@
   "GZR_KZB_CARD_QIANG_XIAN_GU.title": "Immortal Gu: Strong",
   "GZR_KZB_CARD_QIANG_XIAN_GU.description": "Deal [gold]double damage[/gold] to enemies for the rest of combat. Does not stack with itself.",
   "GZR_KZB_CARD_RUO_XIAN_GU.title": "Immortal Gu: Weak",
-  "GZR_KZB_CARD_RUO_XIAN_GU.description": "All enemies, including reinforcements, deal [gold]half damage[/gold] to your side for the rest of combat. Does not stack with itself.",
+  "GZR_KZB_CARD_RUO_XIAN_GU.description": "For the next {RuleDiminishPower:diff()} enemy turns, all enemies, including reinforcements, deal [gold]half damage[/gold] to your side. Replaying only refreshes the duration.",
   "GZR_KZB_CARD_QIANG_RUO_HUAN_WEI.title": "Reversal of Strength",
   "GZR_KZB_CARD_QIANG_RUO_HUAN_WEI.description": "Swap your [gold]Strength[/gold] with the target, including negative values. Only Strength actually lost transfers.",
   "GZR_KZB_CARD_YI_RUO_SHENG_QIANG.title": "Against the Odds",
