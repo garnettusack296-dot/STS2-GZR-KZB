@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_RELIC_RECIPE_QIAN_JIE.title": "仙道杀招-千解",
+  "GZR_KZB_RELIC_RECIPE_QIAN_JIE.description": "篝火合炼[gold]千解[/gold]。\n主材：仙蛊解。\n辅材：另一张已升级的律道常规蛊虫。",
+  "GZR_KZB_RELIC_RECIPE_QIAN_JIE.flavor": "白光一照，冰川顿消。回眸再照，仙窍火息。",
   "GZR_KZB_RELIC_TRIBULATION_LEDGER.title": "渡劫道痕",
   "GZR_KZB_RELIC_TRIBULATION_LEDGER.description": "渡劫成功，留下对应道痕1层，每道至多3层。\n本局每场战斗开始时，获得以下道痕：\n[gold]{Marks}[/gold]。",
   "GZR_KZB_RELIC_TRIBULATION_LEDGER.flavor": "劫火已熄，窍壁上犹有火纹。",

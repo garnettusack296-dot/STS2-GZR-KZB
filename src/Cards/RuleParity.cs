@@ -57,3 +57,37 @@ public sealed class QiangRuoHuanWei() : RulePathCard(2, CardType.Skill, CardRari
     }
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
+
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class QiangXianGu() : RulePathCard(3, CardType.Power, CardRarity.Rare, TargetType.Self)
+{
+    public override int Rank => 8;
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        [.. base.AdditionalHoverTips, HoverTipFactory.FromPower<RuleMightPower>()];
+
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        var me = play.Player.Creature;
+        if (!me.HasPower<RuleMightPower>()) await PowerCmd.Apply<RuleMightPower>(context, me, 1, me, this);
+    }
+
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+}
+
+[RegisterCard(typeof(GuZhenRenCardPool))]
+public sealed class RuoXianGu() : RulePathCard(3, CardType.Skill, CardRarity.Rare, TargetType.AllEnemies)
+{
+    public override int Rank => 8;
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        [.. base.AdditionalHoverTips, HoverTipFactory.FromPower<RuleDiminishPower>()];
+
+    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    {
+        // A combat-wide rule, not a one-time debuff on the monsters present now.
+        var me = play.Player.Creature;
+        if (!me.HasPower<RuleDiminishPower>()) await PowerCmd.Apply<RuleDiminishPower>(context, me, 1, me, this);
+    }
+
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+}

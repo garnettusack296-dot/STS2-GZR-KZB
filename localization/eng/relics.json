@@ -1,4 +1,7 @@
 {
+  "GZR_KZB_RELIC_RECIPE_QIAN_JIE.title": "Immortal Recipe: Thousand Disintegrations",
+  "GZR_KZB_RELIC_RECIPE_QIAN_JIE.description": "At a Rest Site, combine Immortal Gu: Unravel with a separate upgraded regular Rule Path Gu to make [gold]Thousand Disintegrations[/gold].",
+  "GZR_KZB_RELIC_RECIPE_QIAN_JIE.flavor": "One glance dissolves a glacier. Another quells the fire within.",
   "GZR_KZB_RELIC_TRIBULATION_LEDGER.title": "Tribulation Marks",
   "GZR_KZB_RELIC_TRIBULATION_LEDGER.description": "Each trial you overcome leaves 1 matching Dao Mark, up to 3 per path.\nAt the start of each combat this run, gain:\n[gold]{Marks}[/gold].",
   "GZR_KZB_RELIC_TRIBULATION_LEDGER.flavor": "The fire is gone. Its traces remain on the aperture wall.",

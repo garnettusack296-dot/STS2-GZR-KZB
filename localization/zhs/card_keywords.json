@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_CANON_UNRAVEL.title": "解 · 白光所照",
+  "GZR_KZB_CANON_UNRAVEL.description": "瞄准自己或敌人，松开确认。可解除虚弱、易伤、普通力量增益等；不移除格挡、灾劫或阶段机制。右键取消。",
+  "GZR_KZB_CANON_UNRAVEL_FIELD.title": "千解 · 化势",
+  "GZR_KZB_CANON_UNRAVEL_FIELD.description": "[blue]2费[/blue] 照己：解除负面，移出手中状态与诅咒。\n[blue]3费[/blue] 照敌：解除普通增益、清空格挡，造成24点基础伤害。\n[blue]3费[/blue] 照意图：获得等同预告总伤害的格挡，截断该招可化解的效果。",
+  "GZR_KZB_CANON_UNRAVEL_CARDS.title": "千解 · 取用",
+  "GZR_KZB_CANON_UNRAVEL_CARDS.description": "[blue]1费[/blue] 选一张手牌：移出状态或诅咒，或升级可升级的非本命牌，仅限本战。\n从弃牌堆[blue]1费[/blue]、抽牌堆[blue]2费[/blue]、消耗堆[blue]3费[/blue]任选一张原牌入手，千解除外。重放可重选同档或更低档目标。",
   "GZR_KZB_OPENING.title": "本命开局 · 九张搭档",
   "GZR_KZB_CANON_LUCK.title": "运",
   "GZR_KZB_CANON_LUCK.description": "每层使概率牌的成功率提高[blue]20[/blue]个百分点，跨回合保留。每满100%必触发一次，余数再判一次。例：150%必触发1次，另有50%概率再触发1次。只重复概率部分。\n花运后加成随之减少。道痕和余运不能支付。",

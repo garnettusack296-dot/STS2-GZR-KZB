@@ -135,6 +135,34 @@ internal static class RuleParityCheck
         await Use(blade, 1);
         Check(hp - enemy.CurrentHp == 14, "live maximum HP");
         GD.Print("[CombatCheck] Rule parity: Strong, Weak, Strength exchange and Underdog passed");
+
+        await PowerCmd.Remove<UnderdogPower>(body);
+        var might = await Put<QiangXianGu>();
+        var diminish = await Put<RuoXianGu>(true);
+        Check(might is { Rank: 8, Type: CardType.Power, Rarity: CardRarity.Rare } &&
+            diminish is { Rank: 8, Type: CardType.Skill, Rarity: CardRarity.Rare }, "immortal types");
+        await Use(might, 3);
+        diminish.BaseReplayCount = 1;
+        await Use(diminish, 2);
+        Check(diminish.Pile == state.ExhaustPile && body.GetPowerAmount<RuleDiminishPower>() == 1, "immortal Weak replay");
+        await PowerCmd.Apply<RuleMightPower>(ctx, body, 1, body, null);
+        var later = await CreatureCmd.Add<BigDummy>(combat);
+        Check(intent.GetTotalDamage([body], later) == 15 && intent.GetTotalDamage([body], enemy) == 15, "late enemy preview");
+        hp = enemy.CurrentHp;
+        var flurry = await Put<StartFlurry>();
+        Preview(flurry, enemy, 6);
+        await Use(flurry, 1);
+        await CreatureCmd.Damage(ctx, enemy, 4, ValueProp.Unpowered, body);
+        Check(hp - enemy.CurrentHp == 20, "immortal Strong: multi-hit and non-card damage");
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        await CreatureCmd.GainBlock(body, 60, ValueProp.Unpowered, null);
+        block = body.Block;
+        await DamageCmd.Attack(12).FromMonster(later.Monster!).WithHitCount(3).WithNoAttackerAnim().Execute(ctx);
+        await CreatureCmd.Damage(ctx, body, 10, ValueProp.Move, enemy);
+        Check(block - body.Block == 23 && intent.GetTotalDamage([body], later) == 15, "field lost on turn change or strike");
+        Check(body.HasPower<RuleMightPower>() && body.GetPower<RuleMightPower>()!
+            .ModifyDamageMultiplicative(body, 10, ValueProp.Unpowered, body, null, null) == 1m, "self damage or duration");
+        GD.Print("[CombatCheck] Rule Immortals: cost, exhaust, replay, reinforcements, turn change and source passed");
     }
 }
 #endif

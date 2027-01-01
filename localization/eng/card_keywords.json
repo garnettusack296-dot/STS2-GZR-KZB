@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_CANON_UNRAVEL.title": "Unravel · White Light",
+  "GZR_KZB_CANON_UNRAVEL.description": "Aim at yourself or an enemy and release to confirm. Removes ordinary effects such as Weak, Vulnerable or positive Strength, not Block, trials or phase mechanics. Right-click cancels.",
+  "GZR_KZB_CANON_UNRAVEL_FIELD.title": "Unravel the Field",
+  "GZR_KZB_CANON_UNRAVEL_FIELD.description": "[blue]2[/blue] Self: cleanse debuffs and remove Statuses and Curses in hand this combat.\n[blue]3[/blue] Enemy: dispel ordinary buffs, strip Block and deal 24 base damage.\n[blue]3[/blue] Intent: gain Block equal to the forecast and counter supported effects of this move.",
+  "GZR_KZB_CANON_UNRAVEL_CARDS.title": "Unravel a Card",
+  "GZR_KZB_CANON_UNRAVEL_CARDS.description": "[blue]1[/blue] Hand: remove a Status or Curse, or upgrade a non-Vital card this combat.\nRetrieve a card from discard [blue]1[/blue], draw [blue]2[/blue] or Exhaust [blue]3[/blue], excluding this move. Replays can retarget within the original tier or below.",
   "GZR_KZB_OPENING.title": "Starting Deck · Nine Companions",
   "GZR_KZB_CANON_LUCK.title": "Luck",
   "GZR_KZB_CANON_LUCK.description": "Each stack adds [blue]20[/blue] percentage points to success chances this combat. Each full 100% triggers once. Roll once for the remainder: 150% guarantees one trigger with a 50% chance of another. Only the chance effect repeats.\nSpending Luck reduces the bonus. Marks and Spare Luck cannot pay costs.",

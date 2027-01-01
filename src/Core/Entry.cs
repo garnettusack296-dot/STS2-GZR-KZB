@@ -56,6 +56,8 @@ public static class Entry
         CourtChallenge.Initialize();
         TribulationBalance.Initialize();
         RuleIntent.Initialize();
+        RulePricing.Initialize();
+        UnravelCast.Initialize();
         WoodPreview.Initialize();
         NativeLuck.Initialize();
         BlockLoss.Install();
@@ -109,6 +111,7 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeXueYunJinDao>();
         ExtensionRecipeRegistry.Register<RecipeDaErHuaXiao>();
         ExtensionRecipeRegistry.Register<RecipeYiRuoShengQiang>();
+        ExtensionRecipeRegistry.Register<RecipeQianJie>();
         ExtensionRecipeRegistry.Register<RecipeGuMuQiuLong>();
         ExtensionRecipeRegistry.Register<RecipeTianJiangSanShan>();
         ExtensionRecipeRegistry.Register<RecipeHuiXuanLongYa>();

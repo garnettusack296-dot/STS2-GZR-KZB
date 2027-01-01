@@ -33,8 +33,8 @@ internal static class RulePathCheck
         Check(RuleIntent.CapReady && RuleIntent.SingleReady, "intent hooks not installed");
         var deck = player.Deck.Cards.Select(c => (c.Id, c.CurrentUpgradeLevel)).ToArray();
         var pool = ModelDb.AllCards.OfType<RulePathCard>().ToArray();
-        Check(pool.Length == 13 && pool.All(MainDaoResonanceSystem.IsStandardDroppableCard), "regular pool");
-        foreach (var model in pool.Cast<CardModel>().Append(ModelDb.Card<GongPingGu>()).Append(ModelDb.Card<DaErHuaXiao>()).Append(ModelDb.Card<YiRuoShengQiang>()))
+        Check(pool.Length == 21 && pool.All(MainDaoResonanceSystem.IsStandardDroppableCard), "regular pool");
+        foreach (var model in pool.Cast<CardModel>().Append(ModelDb.Card<GongPingGu>()).Append(ModelDb.Card<DaErHuaXiao>()).Append(ModelDb.Card<YiRuoShengQiang>()).Append(ModelDb.Card<QianJie>()))
         {
             var card = model.ToMutable();
             for (var i = 0; i <= card.MaxUpgradeLevel; i++)
@@ -60,13 +60,18 @@ internal static class RulePathCheck
         }
         foreach (var power in new PowerModel[] { ModelDb.Power<RuleChainPower>(), ModelDb.Power<RuleFloorPower>(),
                      ModelDb.Power<RuleEchoPower>(), ModelDb.Power<RuleSinglePower>(), ModelDb.Power<RuleLimitPower>(),
-                     ModelDb.Power<RuleStrongPower>(), ModelDb.Power<RuleWeakPower>(), ModelDb.Power<UnderdogPower>() })
+                     ModelDb.Power<RuleStrongPower>(), ModelDb.Power<RuleWeakPower>(), ModelDb.Power<UnderdogPower>(),
+                     ModelDb.Power<RuleMightPower>(), ModelDb.Power<RuleDiminishPower>(), ModelDb.Power<QianJieSealPower>(),
+                     ModelDb.Power<RuleNextHitPower>(), ModelDb.Power<RuleAmplifyPower>(), ModelDb.Power<RuleGatePower>(),
+                     ModelDb.Power<RuleLinkPower>() })
             Check(power.Icon?.GetWidth() == 88, "power icon " + power.Id);
-        GD.Print("[CombatCheck] Rule Path: 13 regular cards, Vital and two finishers, upgraded panels and 8 icons passed");
+        GD.Print("[CombatCheck] Rule Path: 21 regular cards, Vital and three finishers, upgraded panels and 15 icons passed");
 
         await RuleLimitCheck.Run(player, combat);
         await RuleOffenseCheck.Run(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         await RuleParityCheck.Run(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
+        await RuleSequenceCheck.Run(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
+        await UnravelCheck.Run(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         await Hands(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         Check(player.Deck.Cards.Select(c => (c.Id, c.CurrentUpgradeLevel)).SequenceEqual(deck), "combat changed deck");
         await NativeRecipe(player, run);

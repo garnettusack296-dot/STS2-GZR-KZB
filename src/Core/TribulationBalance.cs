@@ -23,6 +23,7 @@ internal static class TribulationBalance
     }
 
     private static readonly ConditionalWeakTable<PowerModel, Mark> Marks = new();
+    internal static bool IsTrialEffect(PowerModel power) => Marks.TryGetValue(power, out _);
     private static readonly Dictionary<TribulationType, string> Personal = new()
     {
         [TribulationType.Earthly] = "DI_ZAI_ZHUO_SHANG",

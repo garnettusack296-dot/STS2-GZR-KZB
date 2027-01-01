@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 # Both variants receive 77 common starting cards + 3 specific to their own Enslavement system.
-CARD_COUNTS = {'GuZhenRen': 390, 'MyGuZhenRen': 386}
+CARD_COUNTS = {'GuZhenRen': 399, 'MyGuZhenRen': 395}
 
 
 def check(log, parent=None):
@@ -17,8 +17,8 @@ def check(log, parent=None):
     loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
-    cards, relics = CARD_COUNTS[parent], 74
-    powers, tags = (81, 4) if original else (78, 3)
+    cards, relics = CARD_COUNTS[parent], 75
+    powers, tags = (88, 4) if original else (85, 3)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', relics, 'RelicPool'), ('power', powers, '')]:
@@ -36,16 +36,18 @@ def check(log, parent=None):
                  'DaoGuangGu', 'FenGuang', 'HuiGuang', 'HongDun', 'BaiHongLueYing', 'WanXiangLiuGuang',
                  'StolenStrike', 'StolenGuard', 'StolenEdge', 'BoneVolley', 'ArmorBladeToken',
                  'SuiXinLianGu', 'ShanBengDiLie', 'XinJinHuoChuan', 'TouDeGuangYin',
-                 'QiangGu', 'RuoGu', 'QiangRuoHuanWei', 'YiRuoShengQiang'):
+                 'QiangGu', 'RuoGu', 'QiangXianGu', 'RuoXianGu', 'QiangRuoHuanWei', 'YiRuoShengQiang', 'JieXianGu', 'QianJie',
+                 'GongBeiXianGu', 'FangBeiXianGu', 'DouXianGu', 'GuanXianGu', 'LianXianGu'):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
-    for name in ('RecipeXinJinHuoChuan', 'RecipeTouDeGuangYin', 'RecipeYiRuoShengQiang', 'TribulationLedger'):
+    for name in ('RecipeXinJinHuoChuan', 'RecipeTouDeGuangYin', 'RecipeYiRuoShengQiang', 'TribulationLedger', 'RecipeQianJie'):
         assert f'[GZR_KZB] [Content] Registered relic: {name} (' in log, name
     for name in ('PassTorchPower', 'HeroesPower', 'RefractionPower', 'RainbowStepPower', 'RainbowReturnPower', 'PrismaticPower',
                  'AftertastePower', 'LuHuoPower', 'LianDaoHenPower', 'ShengLianPower', 'RuleChainPower', 'RuleFloorPower',
                  'RuleLimitPower', 'RuleSinglePower', 'RuleEchoPower', 'SnatchedHitPower', 'ThiefDenPower',
                  'WindFlowPower', 'EarthGuardPower', 'BoneShellPower', 'SpareLuckPower', 'RootNetworkPower', 'WoodSpiritPower',
                  'SuiXinLianGuPower', 'ShanBengDiLiePower', 'XinJinHuoChuanPower',
-                 'RuleStrongPower', 'RuleWeakPower', 'UnderdogPower'):
+                 'RuleStrongPower', 'RuleWeakPower', 'RuleMightPower', 'RuleDiminishPower', 'UnderdogPower', 'QianJieSealPower',
+                 'RuleNextHitPower', 'RuleAmplifyPower', 'RuleGatePower', 'RuleLinkPower'):
         assert f'[GZR_KZB] [Content] Registered power: {name} (' in log, name
     for name in ('StartFlurry','StartRelic','StartCutoff','OpeningDelayPower','StartRibsPower','StoredLuckPower',
                  'ShuiYunPower','JinYunPower','MuYunPower','HuoYunPower','TuYunPower','ShiYunPower','ZouYunPower'):

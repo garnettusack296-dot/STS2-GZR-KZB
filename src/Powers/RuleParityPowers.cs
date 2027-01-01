@@ -122,3 +122,30 @@ public sealed class UnderdogPower : RuleParityPower
         dealer == Owner && target is { IsEnemy: true } && target.MaxHp > Owner.MaxHp
             ? 1m + (target.MaxHp - Owner.MaxHp) / (decimal)target.MaxHp : 1m;
 }
+
+[RegisterPower]
+public sealed class RuleMightPower : RuleParityPower
+{
+    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) =>
+        dealer == Owner && (target == null || target.IsEnemy) ? 2m : 1m;
+}
+
+[RegisterPower]
+public sealed class RuleDiminishPower : RuleParityPower
+{
+    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+    {
+        if (dealer is not { IsEnemy: true, CombatState: { } combat } || target?.Side != CombatSide.Player) return 1m;
+
+        // Select one active bearer in party order for both intent previews and actual hits.
+        // Applying the same field on two players must not quarter the incoming damage.
+        foreach (var player in combat.Players)
+        {
+            var bearer = player.Creature;
+            if (bearer.IsAlive && bearer.HasPower<RuleDiminishPower>()) return bearer == Owner ? 0.5m : 1m;
+        }
+        return 1m;
+    }
+}

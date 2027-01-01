@@ -271,12 +271,11 @@ public sealed class GongBeiGu : RulePathCard
 {
     public GongBeiGu() : base(1, CardType.Skill, CardRarity.Rare, TargetType.Self) { }
     public override int Rank => 5;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new PowerVar<BurstPower>(1m)];
-    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
-    {
-        await PowerCmd.Apply<BurstPower>(context, Owner.Creature, DynamicVars["BurstPower"].BaseValue, Owner.Creature, this);
-    }
-    protected override void OnUpgrade() => DynamicVars["BurstPower"].UpgradeValueBy(1m);
+    public override IEnumerable<CardKeyword> CanonicalKeywords => IsUpgraded ? [] : [CardKeyword.Exhaust];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<RuleNextHitPower>(1)];
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
+        PowerCmd.Apply<RuleNextHitPower>(context, Owner.Creature, 1, Owner.Creature, this);
+    protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
