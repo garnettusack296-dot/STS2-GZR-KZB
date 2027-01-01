@@ -47,7 +47,7 @@ internal static class RuleLimitCheck
                 $"expected {damage}x{count}, got total {total}, label {label.GetFormattedText()}, tip {tip.GetFormattedText()}");
         }
 
-        async Task Attack(Creature attacker, int damage, int count, int perHit, int hits, int recoil, bool unpowered = false)
+        async Task Attack(Creature attacker, int damage, int count, int perHit, int hits, bool unpowered = false)
         {
             int Health() => attacker.CurrentHp + attacker.Block;
             var before = Health();
@@ -58,7 +58,7 @@ internal static class RuleLimitCheck
                 {
                     // The UI may refresh a different intent while the current command is still active.
                     _ = strike.GetTotalDamage(targets, attacker);
-                    Check(Health() == before, "backlash fired before the attack finished");
+                    Check(Health() == before, "preview damaged the attacker");
                     callbacks++;
                     return Task.CompletedTask;
                 });
@@ -67,49 +67,39 @@ internal static class RuleLimitCheck
             var results = command.Results.ToArray();
             Check(results.Length == hits && callbacks == hits && results.All(group => group is [var hit] &&
                 hit.Receiver == body && hit.TotalDamage == perHit) && block - body.Block == perHit * hits &&
-                before - Health() == recoil, $"{damage}x{count}: got {results.Length} hits, " +
+                Health() == before, $"{damage}x{count}: got {results.Length} hits, " +
                 $"{block - body.Block} damage, {before - Health()} backlash, {callbacks} callbacks");
         }
 
         // Block keeps the same player alive through every command, including the uncapped controls.
         await CreatureCmd.GainBlock(body, 400, ValueProp.Unpowered, null);
-        await PowerCmd.Apply<RuleLimitPower>(context, enemy, 3, body, null);
-        Check(enemy.GetPower<RuleLimitPower>()?.Amount == 3, "damage limit not applied");
+        await PowerCmd.Apply<RuleLimitPower>(context, enemy, 1, body, null);
         var initial = (body.CurrentHp, body.Block, enemy.CurrentHp, enemy.Block);
         for (int i = 0; i < 5; i++)
         {
-            Preview(strike, enemy, 8, 1);
-            Preview(flurry, enemy, 6, 4);
-            Preview(heavy, enemy, 8, 3);
+            Preview(strike, enemy, 1, 1);
+            Preview(flurry, enemy, 1, 1);
+            Preview(heavy, enemy, 1, 1);
         }
         Check(initial == (body.CurrentHp, body.Block, enemy.CurrentHp, enemy.Block), "preview changed HP or Block");
-        await Attack(enemy, 8, 1, 8, 1, 0); // A preview of a capped hit must not arm a later attack.
-        await Attack(enemy, 30, 1, 8, 1, 3);
-        await Attack(enemy, 6, 4, 6, 4, 0);
-
-        await PowerCmd.Apply<RuleLimitPower>(context, enemy, 4, body, null);
-        Check(enemy.GetPower<RuleLimitPower>()?.Amount == 7, "backlash did not stack");
-        await CreatureCmd.GainBlock(enemy, 2, ValueProp.Unpowered, null);
-        var hp = enemy.CurrentHp;
-        await Attack(enemy, 30, 3, 8, 3, 7);
-        Check(enemy.Block == 0 && hp - enemy.CurrentHp == 5, "backlash bypassed Block");
-
+        await Attack(enemy, 1, 1, 1, 1);
+        await Attack(enemy, 30, 1, 1, 1);
+        await Attack(enemy, 6, 4, 1, 1);
+        await PowerCmd.Apply<RuleLimitPower>(context, enemy, 1, body, null);
+        Check(enemy.GetPower<RuleLimitPower>()?.Amount == 1, "Minimize stacked");
         await PowerCmd.Apply<RuleSinglePower>(context, enemy, 1, body, null);
-        Check(enemy.GetPower<RuleSinglePower>()?.Amount == 1, "hit limit not applied");
-        Preview(flurry, enemy, 6, 1);
-        Preview(heavy, enemy, 8, 1);
         Preview(heavy, other, 30, 3);
         var reads = 0;
         var zero = new MultiAttackIntent(30, () => { reads++; return 0; });
         Check(zero.GetTotalDamage(targets, enemy) == 0 && reads == 1, "invented a hit or re-read dynamic repeats");
         Check(flurry.Repeats == 4 && heavy.Repeats == 3, "changed the shared intent");
-        await Attack(enemy, 6, 4, 6, 1, 0);
-        await Attack(enemy, 30, 3, 8, 1, 7);
-        await Attack(other, 11, 2, 11, 2, 0);
-        await Attack(enemy, 11, 2, 11, 2, 0, unpowered: true);
+        await Attack(enemy, 6, 4, 1, 1);
+        await Attack(enemy, 30, 3, 1, 1);
+        await Attack(other, 11, 2, 11, 2);
+        await Attack(enemy, 11, 2, 11, 2, unpowered: true);
 
         var block = body.Block;
-        hp = enemy.CurrentHp;
+        int hp = enemy.CurrentHp;
         await CreatureCmd.Damage(context, body, 11, ValueProp.Unpowered, enemy);
         await CreatureCmd.Damage(context, body, 12, ValueProp.Move, null, null, null);
         await CreatureCmd.Damage(context, body, 13, ValueProp.Move, enemy);
@@ -117,14 +107,14 @@ internal static class RuleLimitCheck
 
         await PowerCmd.Apply<RuleSinglePower>(context, other, 1, body, null);
         Preview(heavy, other, 30, 1);
-        await Attack(other, 30, 3, 30, 1, 0);
+        await Attack(other, 30, 3, 30, 1);
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
         Check(!enemy.HasPower<RuleLimitPower>() && !enemy.HasPower<RuleSinglePower>() &&
             !other.HasPower<RuleSinglePower>(), "rule survived the enemy turn");
         Preview(heavy, enemy, 30, 3);
         await CreatureCmd.GainBlock(body, 40, ValueProp.Unpowered, null);
-        await Attack(enemy, 6, 4, 6, 4, 0);
-        GD.Print("[CombatCheck] Rule limits: 30 -> 8, 6x4 -> 6x1, stacked backlash once, previews, controls and expiry passed");
+        await Attack(enemy, 6, 4, 6, 4);
+        GD.Print("[CombatCheck] Minimize: 30 -> 1, 6x4 -> 1x1, no recoil, previews, controls and expiry passed");
     }
 }
 #endif

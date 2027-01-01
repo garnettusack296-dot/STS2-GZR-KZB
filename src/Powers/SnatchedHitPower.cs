@@ -30,7 +30,7 @@ public sealed class SnatchedHitPower : ModPowerTemplate
     internal static int Remaining(Creature enemy, int repeats)
     {
         if (repeats <= 1 || !enemy.IsEnemy) return repeats;
-        if (enemy.GetPower<RuleSinglePower>() is { Amount: > 0 }) return 1;
+        if (RuleAttacks.CapsHits(enemy)) return 1;
         return enemy.GetPower<SnatchedHitPower>()?.Reduce(repeats) ?? repeats;
     }
 

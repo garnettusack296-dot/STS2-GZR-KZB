@@ -15,9 +15,11 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
 using MegaCrit.Sts2.Core.Models.Monsters;
+using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.MonsterMoves.Intents;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace GZR_KZB.Core;
 
@@ -68,6 +70,7 @@ internal static class RulePathCheck
         GD.Print("[CombatCheck] Rule Path: 21 regular cards, Vital and three finishers, upgraded panels and 15 icons passed");
 
         await RuleLimitCheck.Run(player, combat);
+        await Scale(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         await RuleOffenseCheck.Run(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         await RuleParityCheck.Run(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         await RuleSequenceCheck.Run(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
@@ -75,6 +78,62 @@ internal static class RulePathCheck
         await Hands(player, await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run));
         Check(player.Deck.Cards.Select(c => (c.Id, c.CurrentUpgradeLevel)).SequenceEqual(deck), "combat changed deck");
         await NativeRecipe(player, run);
+    }
+
+    private static async Task Scale(Player player, CombatState combat)
+    {
+        var ctx = new ThrowingPlayerChoiceContext();
+        var body = player.Creature;
+        var enemy = combat.Enemies.Single();
+        var other = await CreatureCmd.Add<BigDummy>(combat);
+        var state = player.PlayerCombatState!;
+        await CardPileCmd.RemoveFromCombat(state.AllCards.ToArray(), skipVisuals: true);
+        state.ResetEnergy();
+        var intent = new MultiAttackIntent(30, 4);
+        async Task<T> Play<T>(int cost) where T : CardModel
+        {
+            var card = combat.CreateCard<T>(player);
+            card.UpgradeInternal(silent: true);
+            card.FinalizeUpgradeInternal();
+            await CardPileCmd.Add(card, PileType.Hand, skipVisuals: true);
+            var target = card.TargetType == TargetType.AnyEnemy ? enemy : null;
+            Check(card.Pile == state.Hand && card.CanPlayTargeting(target), "unplayable " + card.Id);
+            var (energy, stars) = await card.SpendResources();
+            Check(energy == cost, "wrong cost " + card.Id);
+            var paid = new ResourceInfo { EnergySpent = energy, EnergyValue = energy, StarsSpent = stars, StarValue = stars };
+            await card.OnPlayWrapper(ctx, target, false, paid, true);
+            return card;
+        }
+
+        await Play<DaGu>(0);
+        int hp = enemy.CurrentHp;
+        await CreatureCmd.Damage(ctx, enemy, 20, ValueProp.Move, body);
+        Check(hp - enemy.CurrentHp == 26, "Enlarge did not amplify a heavy attack");
+        var small = await Play<XiaoGu>(1);
+        Check(small.Pile == state.DiscardPile && enemy.GetPowerAmount<ShrinkPower>() == 3 &&
+            intent.GetTotalDamage([body], enemy) == 84 && intent.GetTotalDamage([body], other) == 120, "targeted Shrink");
+        await CreatureCmd.GainBlock(body, 100, ValueProp.Unpowered, null);
+        int before = body.Block;
+        await DamageCmd.Attack(30).FromMonster(enemy.Monster!).WithHitCount(4).WithNoAttackerAnim().Execute(ctx);
+        Check(before - body.Block == 84 && enemy.GetPowerAmount<ShrinkPower>() == 3, "Shrink must not tick per hit");
+        await Play<DaErHuaXiao>(1);
+        Check(enemy.GetPowerAmount<ShrinkPower>() == 6 && other.GetPowerAmount<ShrinkPower>() == 3 &&
+            intent.GetTotalDamage([body], other) == 1, "upgraded group Shrink");
+        for (int left = 2; left >= 0; left--)
+        {
+            await CombatSmokeCheck.NextPlayerTurn(player, combat);
+            Check(!other.HasPower<RuleLimitPower>() && other.GetPowerAmount<ShrinkPower>() == left &&
+                enemy.GetPowerAmount<ShrinkPower>() == left + 3 && intent.GetTotalDamage([body], other) == (left > 0 ? 84 : 120) &&
+                intent.GetTotalDamage([body], enemy) == 84, $"Shrink expiry at {left}");
+        }
+        await PowerCmd.Apply<ShrinkPower>(ctx, body, -1, other, null);
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        hp = enemy.CurrentHp;
+        await CreatureCmd.Damage(ctx, enemy, 100, ValueProp.Move, body);
+        Check(body.GetPowerAmount<ShrinkPower>() == -1 && hp - enemy.CurrentHp == 91, "permanent Shrink or 1.3 x 0.7");
+        await CreatureCmd.Kill(other, true);
+        Check(!body.HasPower<ShrinkPower>() && body.HasPower<RuleFloorPower>(), "Shrink source death");
+        GD.Print("[CombatCheck] Size: 20 -> 26, 30x4 -> 21x4 -> 1x1, 3 turns, infinite source and mixed 91% passed");
     }
 
     private static async Task NativeRecipe(Player player, RunState run)
@@ -188,21 +247,25 @@ internal static class RulePathCheck
         Check(big.Pile == state.Hand && big.EnergyCost.GetResolved() == 1 && enemy.HasPower<RuleSinglePower>(), "One did not change both sides");
         await Use(big, 1);
         Check(big.EnergyCost.GetResolved() == 2, "One discount leaked");
+        var beforeSmall = body.Block;
         await Use(await Put<XiaoGu>(), 1);
-        Check(enemy.GetPower<RuleLimitPower>()?.Amount == 6, "Small failed");
+        Check(enemy.GetPowerAmount<ShrinkPower>() == 2 && !enemy.HasPower<RuleLimitPower>() && body.Block == beforeSmall,
+            "Small must only apply native Shrink");
         var other = await CreatureCmd.Add<BigDummy>(combat);
         var intent = new MultiAttackIntent(30, 4);
-        Check(intent.GetTotalDamage([body], enemy) == 8 && intent.GetTotalDamage([body], other) == 120, "limits leaked to another enemy");
+        Check(intent.GetTotalDamage([body], enemy) == 21 && intent.GetTotalDamage([body], other) == 120,
+            "One + Shrink should affect just the selected target");
         state.ResetEnergy();
         var move = await Put<DaErHuaXiao>();
         await Use(move, 1);
-        Check(move.Pile == state.ExhaustPile && intent.GetTotalDamage([body], other) == 8 &&
-            enemy.GetPower<RuleLimitPower>()?.Amount == 18 && other.GetPower<RuleLimitPower>()?.Amount == 12, "finisher or stack");
+        Check(move.Pile == state.ExhaustPile && intent.GetTotalDamage([body], enemy) == 1 &&
+            intent.GetTotalDamage([body], other) == 1 && enemy.GetPowerAmount<ShrinkPower>() == 4 &&
+            other.GetPowerAmount<ShrinkPower>() == 2 && body.Block == beforeSmall, "finisher or duration");
         var hp = other.CurrentHp;
         block = body.Block;
         await DamageCmd.Attack(30).FromMonster(other.Monster!).WithHitCount(4).WithNoAttackerAnim().Execute(ctx);
-        Check(block - body.Block == 8 && hp - other.CurrentHp == 12, "actual hit or backlash differs from the finisher preview");
-        GD.Print("[CombatCheck] Rule Path: mixed pairs, Add, One discount, Small and Great to Small 30x4 -> 8x1 + 12 recoil passed");
+        Check(block - body.Block == 1 && hp == other.CurrentHp, "actual hit or unwanted backlash");
+        GD.Print("[CombatCheck] Rule Path: paired Gu, Add, One + Small 30x4 -> 21x1, all minimized to 1x1 passed");
 
         await CardPileCmd.RemoveFromCombat(state.AllCards.ToArray(), skipVisuals: true);
         state.ResetEnergy();

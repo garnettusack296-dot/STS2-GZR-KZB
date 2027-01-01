@@ -9,6 +9,8 @@ using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.ValueProps;
 using STS2RitsuLib.Interop.AutoRegistration;
 using STS2RitsuLib.Scaffolding.Content;
@@ -82,76 +84,41 @@ public sealed class RuleChainPower : ModPowerTemplate
 }
 
 [RegisterPower]
-public sealed class RuleFloorPower : ModPowerTemplate
+public sealed class RuleFloorPower : RuleParityPower
 {
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon(nameof(RuleFloorPower)), ModAssetPaths.PowerIcon("RuleFloorPower_p"));
+    // Retain the old registered ID and upward arrow, not the old one-card floor.
+    // Match Shrink's dealer and damage flags, with the opposite percentage.
+    private float? _originalScale;
+    private const float Growth = 1.5f;
 
-    private CardPlay? _reserved;
-    private int _renewal;
+    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props,
+        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay) =>
+        dealer == Owner && props.IsPoweredAttack() ? 1m + ShrinkPower.damageDecrease / 100m : 1m;
 
-    public static async Task Grant(PlayerChoiceContext context, CardModel source, int floor)
+    public override Task AfterApplied(Creature? applier, CardModel? cardSource)
     {
-        var owner = source.Owner.Creature;
-        if (floor <= 0 || !owner.IsAlive || CombatManager.Instance.IsOverOrEnding) return;
-        // A second Big still has the previous floor reserved until AfterCardPlayed.
-        // Its own grant belongs to the *next* attack, even when weaker than the old one.
-        if (owner.GetPower<RuleFloorPower>() is { _reserved: not null } current)
+        // Shrink controls the temporary scale. Use the underlying model scale so
+        // either effect can expire without resetting the other, even on a custom skin.
+        if (_originalScale == null && NCombatRoom.Instance?.GetCreatureNode(Owner) is { Visuals: { } visuals } node)
         {
-            current._renewal = Math.Max(current._renewal, floor);
-            return;
+            _originalScale = visuals.DefaultScale;
+            node.SetDefaultScaleTo(visuals.DefaultScale * Growth, .75f);
         }
-        await PowerCmd.Apply<RuleFloorPower>(context, owner, floor, owner, source);
-    }
-
-    public override bool TryModifyPowerAmountReceived(PowerModel power, Creature target, decimal amount,
-        Creature? applier, out decimal modifiedAmount)
-    {
-        modifiedAmount = amount;
-        if (target != Owner || power is not RuleFloorPower || amount <= 0) return false;
-        modifiedAmount = Math.Max(0m, amount - Amount);
-        return true;
-    }
-
-    public override Task BeforeCardPlayed(CardPlay play)
-    {
-        if (_reserved == null && RuleAttack.Manual(Owner, play)) _reserved = play;
         return Task.CompletedTask;
     }
 
-    public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props,
-        Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+    private Task RestoreScale(Creature owner)
     {
-        if (!RuleAttack.Applies(Owner, dealer, props, cardSource, cardPlay) || cardPlay != _reserved) return 0m;
-        // Hook.ModifyDamageInternal passes the running total in creature.Powers order.
-        // Back out only known bonuses already included; later ones will be added normally.
-        // Using DamageVar.BaseValue instead would lose conditional or variable hit sizes.
-        foreach (var power in Owner.Powers)
-        {
-            if (power == this) break;
-            if (power is StrengthPower) amount -= power.Amount;
-            if (power is RuleChainPower chain) amount -= chain.BonusFor(cardSource!);
-            if (power is HeroesPower heroes)
-                amount -= heroes.ModifyDamageAdditive(target, amount, props, dealer, cardSource, cardPlay);
-        }
-        return Math.Max(0m, Amount - amount);
-    }
-
-    public override Task AfterCardPlayed(PlayerChoiceContext context, CardPlay play)
-    {
-        if (_reserved != play) return Task.CompletedTask;
-        _reserved = null;
-        Flash();
-        if (_renewal == 0) return PowerCmd.Remove(this);
-        SetAmount(_renewal);
-        _renewal = 0;
+        if (_originalScale is not { } previous) return Task.CompletedTask;
+        _originalScale = null;
+        if (NCombatRoom.Instance?.GetCreatureNode(owner) is { Visuals: { } visuals } node &&
+            Math.Abs(visuals.DefaultScale - previous * Growth) < .0001f)
+            node.SetDefaultScaleTo(previous, .75f);
         return Task.CompletedTask;
     }
 
-    public override Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants) =>
-        side == CombatSide.Player && participants.Contains(Owner) ? PowerCmd.Remove(this) : Task.CompletedTask;
+    public override Task AfterRemoved(Creature oldOwner) => RestoreScale(oldOwner);
+    public override Task AfterCombatEnd(CombatRoom room) => RestoreScale(Owner);
 }
 
 [RegisterPower]

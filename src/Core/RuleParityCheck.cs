@@ -93,10 +93,10 @@ internal static class RuleParityCheck
         await DamageCmd.Attack(11).FromMonster(enemy.Monster!).WithHitCount(3).WithNoAttackerAnim().Execute(ctx);
         Check(block - body.Block == 26 && intent.GetTotalDamage([body], enemy) == 33 &&
             intent.GetTotalDamage([body], other) == 15, $"Weak: all hits or independent enemies, lost {block - body.Block}");
-        await PowerCmd.Apply<RuleLimitPower>(ctx, other, 6, body, null);
-        Check(intent.GetTotalDamage([body], other) == 15, "halve before cap");
+        await PowerCmd.Apply<RuleLimitPower>(ctx, other, 1, body, null);
+        Check(intent.GetTotalDamage([body], other) == 1, "halve before minimizing");
         await DamageCmd.Attack(11).FromMonster(other.Monster!).WithHitCount(3).WithNoAttackerAnim().Execute(ctx);
-        Check(block - body.Block == 41 && !other.HasPower<RuleWeakPower>(), "second enemy did not spend Weak");
+        Check(block - body.Block == 27 && !other.HasPower<RuleWeakPower>(), "second enemy did not spend Weak");
 
         static int Strength(Creature unit) => unit.GetPowerAmount<StrengthPower>();
         await PowerCmd.Apply<StrengthPower>(ctx, body, -2, body, null);

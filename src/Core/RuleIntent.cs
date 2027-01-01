@@ -66,7 +66,7 @@ internal static class RuleIntent
     private static bool TargetsPlayer(IEnumerable<Creature> targets) => targets.Any(c => c.Side == CombatSide.Player);
 
     private static bool LimitsHits(Creature owner, IEnumerable<Creature> targets) =>
-        SingleReady && owner.IsEnemy && (owner.HasPower<RuleSinglePower>() || owner.HasPower<SnatchedHitPower>()) &&
+        SingleReady && owner.IsEnemy && (RuleAttacks.CapsHits(owner) || owner.HasPower<SnatchedHitPower>()) &&
         TargetsPlayer(targets);
 
     private static void CapDamage(IEnumerable<Creature> __0, Creature __1, ref int __result)

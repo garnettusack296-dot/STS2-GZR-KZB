@@ -147,26 +147,19 @@ public sealed class XueYunJinDao() : ExtensionShaZhaoCardBase(1, CardType.Attack
 public sealed class DaErHuaXiao() : ExtensionShaZhaoCardBase(1, CardType.Skill, TargetType.AllEnemies, true)
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.LuDao];
-    public override bool GainsBlock => true;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(10, ValueProp.Move), PowerVarWithTip<RuleLimitPower>(12), PowerVarWithTip<RuleSinglePower>(1)];
+        [PowerVarWithTip<ShrinkPower>(2), PowerVarWithTip<RuleLimitPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
         foreach (var target in CombatState!.HittableEnemies.ToArray())
         {
-            if (!target.IsAlive) continue;
-            await PowerCmd.Apply<RuleLimitPower>(context, target, DynamicVars[nameof(RuleLimitPower)].BaseValue, Owner.Creature, this);
-            if (target.IsAlive && !target.HasPower<RuleSinglePower>())
-                await PowerCmd.Apply<RuleSinglePower>(context, target, 1, Owner.Creature, this);
+            await XiaoGu.Shrink(context, play, target);
+            if (target.IsAlive && !target.HasPower<RuleLimitPower>())
+                await PowerCmd.Apply<RuleLimitPower>(context, target, 1, play.Player.Creature, this);
         }
     }
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Block.UpgradeValueBy(4);
-        DynamicVars[nameof(RuleLimitPower)].UpgradeValueBy(6);
-    }
+    protected override void OnUpgrade() => DynamicVars[nameof(ShrinkPower)].UpgradeValueBy(1);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]

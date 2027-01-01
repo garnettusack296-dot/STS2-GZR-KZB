@@ -2,6 +2,7 @@ using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
@@ -294,39 +295,32 @@ public sealed class GongBeiAttackGu : RulePathCard
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class DaGu : RulePathCard
+public sealed class DaGu() : RulePathCard(1, CardType.Power, CardRarity.Uncommon, TargetType.Self)
 {
-    public DaGu() : base(1, CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy) { }
     public override int Rank => 7;
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new DamageVar(10m, ValueProp.Move), PowerVarWithTip<RuleFloorPower>(8)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<RuleFloorPower>(1)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
     {
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, play).Targeting(play.Target!).Execute(context);
-        if (Owner.Creature.IsAlive && CombatState?.HittableEnemies.Any() == true)
-            await RuleFloorPower.Grant(context, this, DynamicVars[nameof(RuleFloorPower)].IntValue);
+        var me = play.Player.Creature;
+        if (!me.HasPower<RuleFloorPower>()) await PowerCmd.Apply<RuleFloorPower>(context, me, 1, me, this);
     }
-    protected override void OnUpgrade() => DynamicVars[nameof(RuleFloorPower)].UpgradeValueBy(2m);
+    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 }
 
 [RegisterCard(typeof(GuZhenRenCardPool))]
-public sealed class XiaoGu : RulePathCard
+public sealed class XiaoGu() : RulePathCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
-    public XiaoGu() : base(1, CardType.Skill, CardRarity.Uncommon, TargetType.AnyEnemy) { }
     public override int Rank => 7;
-    public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(6m, ValueProp.Move), PowerVarWithTip<RuleLimitPower>(6)];
-    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
+    protected override IEnumerable<DynamicVar> CanonicalVars => [PowerVarWithTip<ShrinkPower>(2)];
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) => Shrink(context, play, play.Target);
+    protected override void OnUpgrade() => DynamicVars[nameof(ShrinkPower)].UpgradeValueBy(1);
+
+    internal static async Task Shrink(PlayerChoiceContext context, CardPlay play, Creature? enemy)
     {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        if (play.Target is { IsAlive: true } enemy)
-            await PowerCmd.Apply<RuleLimitPower>(context, enemy, DynamicVars[nameof(RuleLimitPower)].BaseValue, Owner.Creature, this);
-    }
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Block.UpgradeValueBy(2);
-        DynamicVars[nameof(RuleLimitPower)].UpgradeValueBy(3);
+        // The beetle's infinite Shrink is a negative sentinel, not a negative duration.
+        if (enemy is not { IsAlive: true, IsEnemy: true } || enemy.GetPower<ShrinkPower>() is { Amount: < 0 }) return;
+        await PowerCmd.Apply<ShrinkPower>(context, enemy, play.Card.DynamicVars[nameof(ShrinkPower)].BaseValue,
+            play.Player.Creature, play.Card);
     }
 }
 

@@ -12,6 +12,7 @@ using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
 using MegaCrit.Sts2.Core.Models.Powers;
+using MegaCrit.Sts2.Core.ValueProps;
 
 namespace GZR_KZB.Core;
 
@@ -45,7 +46,8 @@ internal static class RuleOffenseCheck
             for (var i = 0; i < 4; i++)
             {
                 card.UpdateDynamicVarPreview(CardPreviewMode.Normal, i % 2 == 0 ? null : enemy, card.DynamicVars);
-                Check(card.DynamicVars.Damage.PreviewValue == perHit,
+                // The game retains fractions in PreviewValue, but displays its integer ShownValue.
+                Check(card.DynamicVars.Damage.ToString() == perHit.ToString(),
                     $"{card.Id} preview {i}: wanted {perHit}, got {card.DynamicVars.Damage.PreviewValue}");
             }
         }
@@ -98,62 +100,54 @@ internal static class RuleOffenseCheck
         await Use(await Put<StartFlurry>(), false, 3, 3);
         GD.Print("[CombatCheck] Rule offense: uncapped chains through +10, previews, clones, autoplay, replay and reset passed");
 
-        int Floor() => body.GetPower<RuleFloorPower>()?.Amount ?? 0;
-        await RuleFloorPower.Grant(context, previous, 8);
-        await Use(await Put<StartFlurry>(), false, 10, 10); // floor + chain
-        Check(Floor() == 0, "floor survived the second hit");
+        // A Power neither interrupts Combo nor consumes a hit. Enlarge applies to
+        // the attack after Strength and Combo, including auto-plays and replays.
         await PowerCmd.Apply<StrengthPower>(context, body, 2, body, null);
-        await RuleFloorPower.Grant(context, previous, 8);
-        await RuleFloorPower.Grant(context, previous, 10);
-        await RuleFloorPower.Grant(context, previous, 8);
+        var big = await Put<DaGu>();
+        var energy = state.Energy;
+        big.BaseReplayCount = 1;
+        await Use(big, false);
+        Check(big.Type == CardType.Power && state.Energy == energy - 1 && big.Pile == null &&
+            body.GetPowerAmount<RuleFloorPower>() == 1, "Big: cost, destination or duplicate");
+        var combined = await Put<StartFlurry>();
+        combined.UpdateDynamicVarPreview(CardPreviewMode.Normal, null, combined.DynamicVars);
+        Check(combined.DynamicVars.Damage.PreviewValue == 9.1m, "Enlarge must multiply the full 3+2+2");
+        combined.BaseReplayCount = 1;
+        await Use(combined, false, 9, 9, 6, 6); // (3+2+2)*1.3 then (3+2)*1.3
         var copy = previous.CreateClone();
         await CardPileCmd.Add(copy, PileType.Hand, skipVisuals: true);
-        await Use(copy, false, 5, 5);
-        await Use(await Put<StartFlurry>(), true, 5, 5);
-        await Use(await Put<StartStoneSkin>(), false);
-        Check(Floor() == 10, "regrant stacked or an ineligible play spent the floor");
-        var combined = await Put<StartFlurry>();
-        var panel = CombatSmokeCheck.DisplayCard(combined, PileType.Hand).Text;
-        Check(panel.Contains("16") && !panel.Contains('{'), "floor + two links + Strength on hand card: " + panel);
-        await Use(combined, false, 16, 16);
-        Check(Floor() == 0, "combined floor persisted");
-
-        // The parent forbids a second physical immortal. Retrieve and upgrade the real one.
-        var big = await Put<DaGu>();
-        await Use(big, false, 12);
-        Check(Floor() == 8, "Big spent its own grant");
-        await RuleFloorPower.Grant(context, big, 13); // high enough to affect Big itself
-        await CardPileCmd.Add(big, PileType.Hand, skipVisuals: true);
-        CardCmd.Upgrade(big);
-        await Use(big, false, 17); // 13 + 2 chain + 2 Strength, before refreshing to 10
-        Check(Floor() == 10, "second Big must replace the spent floor, not keep or add to it");
-        await Use(await Put<StartFlurry>(), false, 12, 12); // Strength only
-        Check(Floor() == 0, "upgraded Big was not spent");
-
-        // Reverse the order of all three powers. Neither late bonus may be counted twice.
+        await Use(copy, false, 6, 6);
+        await Use(await Put<StartFlurry>(), true, 6, 6);
+        await Use(await Put<StartFlurry>(), false, 11, 11); // (3+2+4)*1.3
+        var hpBefore = enemy.CurrentHp;
+        await CreatureCmd.Damage(context, enemy, 10, ValueProp.Unpowered, body);
+        Check(hpBefore - enemy.CurrentHp == 10, "Enlarge affected non-attack damage");
         await PowerCmd.Remove<RuleChainPower>(body);
         await PowerCmd.Remove<StrengthPower>(body);
-        await RuleFloorPower.Grant(context, big, 8);
-        await PowerCmd.Apply<StrengthPower>(context, body, 2, body, null);
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        await CardPileCmd.RemoveFromCombat(state.AllCards.ToArray(), skipVisuals: true);
+        await PlayerCmd.GainEnergy(20, player);
+        Check(body.HasPower<RuleFloorPower>(), "Enlarge expired on turn change");
+        await Use(await Put<StartFlurry>(plus: true), false, 5, 5);
+        await PowerCmd.Remove<RuleFloorPower>(body);
+        await Use(await Put<StartFlurry>(), false, 3, 3);
         await PowerCmd.Apply<RuleChainPower>(context, body, 2, body, null);
         var last = await Put<StartFlurry>(plus: true);
-        await Use(last, false, 12, 12);
-        await PowerCmd.Remove<StrengthPower>(body);
-        GD.Print("[CombatCheck] Rule floor: max grant, Strength and links in both orders, Big 8 → 13 → 10 passed");
+        await Use(last, false, 6, 6);
+        GD.Print("[CombatCheck] Enlarge: +30% after Strength and Combo, copies, replay, indirect damage and next turn passed");
 
         // Supply neutral draws so a reshuffle cannot masquerade as recovery. A newer
         // discarded skill must not hide the last Attack; the exact upgraded object matters.
         for (var i = 0; i < 15; i++) await Put<StartStoneSkin>(PileType.Draw);
-        await RuleFloorPower.Grant(context, big, 8);
         await Use(await Put<StartStoneSkin>(), false);
         await Use(await Put<HengGu>(), false);
         Check(body.GetPower<LuDaoDaoHenPower>()?.Amount == 2 && body.HasPower<RuleEchoPower>(), "Heng did not grant both powers");
         await PowerCmd.Apply<RuleEchoPower>(context, body, 1, body, null);
-        Check(body.GetPower<RuleEchoPower>()?.Amount == 1 && last.Pile == state.DiscardPile && Floor() == 8,
-            "Echo stacked, retrieved early or spent the pending floor");
+        Check(body.GetPower<RuleEchoPower>()?.Amount == 1 && last.Pile == state.DiscardPile,
+            "Echo stacked or retrieved early");
         await CombatSmokeCheck.NextPlayerTurn(player, combat);
-        Check(Floor() == 0 && last.Pile == state.Hand && last.IsUpgraded &&
-            state.Hand.Cards.Count(c => c.Type == CardType.Attack) == 1, "expiry or first recovery");
+        Check(last.Pile == state.Hand && last.IsUpgraded &&
+            state.Hand.Cards.Count(c => c.Type == CardType.Attack) == 1, "first recovery");
         await Use(last, false, 8, 8); // upgraded 4 + two links, unaffected by the skill, Power or turn
 
         for (var i = state.Hand.Cards.Count; i < CardPile.MaxCardsInHand; i++) await Put<StartStoneSkin>();
@@ -180,7 +174,7 @@ internal static class RuleOffenseCheck
         await PowerCmd.Apply<RuleChainPower>(context, body, 2, body, null);
         await Use(await Put<StartFlurry>(), false, 3, 3); // no seeding from previous turns
         Check(player.Deck.Cards.SequenceEqual(deck), "combat changed the permanent deck");
-        GD.Print("[CombatCheck] Rule Echo: original upgraded card, no stacking, full hand, no attack, chain carry and floor expiry passed");
+        GD.Print("[CombatCheck] Rule Echo: original upgraded card, no stacking, full hand, no attack and chain carry passed");
     }
 }
 #endif

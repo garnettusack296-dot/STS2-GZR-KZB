@@ -16,29 +16,30 @@ namespace GZR_KZB.Powers;
 
 internal static class RuleAttacks
 {
+    internal static bool CapsHits(Creature owner) => owner.HasPower<RuleSinglePower>() || owner.HasPower<RuleLimitPower>();
+
     internal static bool Matches(AttackCommand attack, Creature owner) =>
         attack.Attacker == owner && owner.IsEnemy && attack.TargetSide == CombatSide.Player &&
         attack.DamageProps.IsPoweredAttack() && !attack.DamageProps.HasFlag(ValueProp.Unblockable);
 }
 
 [RegisterPower]
-public sealed class RuleLimitPower : ModPowerTemplate
+public sealed class RuleLimitPower : RuleParityPower
 {
-    internal const int Cap = 8;
-    private sealed record AttackFrame(AttackCommand Command, AttackFrame? Outer, bool Capped = false);
+    internal const int Cap = 1;
+    private sealed record AttackFrame(AttackCommand Command, AttackFrame? Outer);
     private AttackFrame? _attack;
 
     public override PowerType Type => PowerType.Debuff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-    public override PowerAssetProfile AssetProfile => new(
-        ModAssetPaths.PowerIcon(nameof(RuleLimitPower)), ModAssetPaths.PowerIcon("RuleLimitPower_p"));
-
     public override Task AfterApplied(Creature? applier, CardModel? cardSource) =>
-        RuleIntent.CapReady ? Task.CompletedTask : PowerCmd.Remove(this);
+        RuleIntent.CapReady && RuleIntent.SingleReady ? Task.CompletedTask : PowerCmd.Remove(this);
+
+    public override int ModifyAttackHitCount(AttackCommand attack, int hitCount) =>
+        hitCount > 1 && RuleAttacks.Matches(attack, Owner) ? 1 : hitCount;
 
     public override Task BeforeAttack(AttackCommand command)
     {
-        // Keep nested attacks separate. A direct scripted Damage call has no attack frame.
+        // No frame for direct HP loss or other scripted effects.
         if (command.Attacker == Owner) _attack = new(command, _attack);
         return Task.CompletedTask;
     }
@@ -48,21 +49,10 @@ public sealed class RuleLimitPower : ModPowerTemplate
         _attack is { Command: var attack } && dealer == Owner && target?.Side == CombatSide.Player &&
         props == attack.DamageProps && RuleAttacks.Matches(attack, Owner) ? Cap : decimal.MaxValue;
 
-    // Only CreatureCmd.Damage commits the modifiers that actually reduced the amount.
-    // A preview, a hit of exactly 8, or a lower cap applied before us earns no backlash.
-    public override Task AfterModifyingDamageAmount(CardModel? cardSource)
+    public override Task AfterAttack(PlayerChoiceContext context, AttackCommand command)
     {
-        if (_attack is { Capped: false } current) _attack = current with { Capped = true };
+        if (_attack?.Command == command) _attack = _attack.Outer;
         return Task.CompletedTask;
-    }
-
-    public override async Task AfterAttack(PlayerChoiceContext context, AttackCommand command)
-    {
-        if (_attack is not { } current || current.Command != command) return;
-        _attack = current.Outer;
-        if (!current.Capped || !Owner.IsAlive || Amount <= 0) return;
-        Flash();
-        await CreatureCmd.Damage(context, Owner, Amount, ValueProp.Unpowered, Owner);
     }
 
     public override Task AfterSideTurnEnd(PlayerChoiceContext context, CombatSide side, IEnumerable<Creature> participants) =>

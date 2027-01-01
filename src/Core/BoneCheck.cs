@@ -155,12 +155,11 @@ internal static class BoneCheck
         await Use(await Put<StartToss>(), 1, enemy, 7);
         Check(body.Block == 0 && Shards() == 0, "scripted, sourceless, self or reflected damage");
         await PowerCmd.Apply<RuleLimitPower>(ctx, enemy, 1, body, null);
-        await PowerCmd.Apply<RuleSinglePower>(ctx, enemy, 1, body, null);
-        await Hit(30, 3, 1, landed: 1, perHit: 8);
+        await Hit(30, 3, 1, landed: 1, perHit: 1);
         await Next(5, 1);
         await Use(await Put<SongGuGu>(), 1);
         Check(state.Hand.Cards.Count == 7, "holding a volley should draw one");
-        GD.Print("[CombatCheck] Bone: excluded zero and indirect damage, ruled 30x3 -> 8x1, holding bonus passed");
+        GD.Print("[CombatCheck] Bone: excluded zero and indirect damage, ruled 30x3 -> 1x1, holding bonus passed");
 
         await Deal(5);
         await Use(await Put<YuGuGu>(), 2);
