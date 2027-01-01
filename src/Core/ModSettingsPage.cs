@@ -259,8 +259,8 @@ public static class ModSettingsPage
                             ModSettingsText.Dynamic(() => IsChinese ? "九转自动念诗" : "Recite the poem at Rank 9"),
                             RankNineVoiceBinding,
                             ModSettingsText.Dynamic(() => IsChinese
-                                ? "关闭后，升至九转时本机不再自动念诗。其他语音和音效不变。"
-                                : "Turn off to skip the poem when you reach Rank 9 on this device. Other voices and sounds are unchanged."));
+                                ? "升九转时在本机念诗。律道本命优先播放本地导入的无极定场诗，未导入则沿用本体。关闭不影响其他音效。"
+                                : "Recite locally at Rank 9. Rule Vital Gu prefers your imported Wu Ji recording; otherwise keep the parent audio. Other sound effects are unchanged."));
                 });
         });
     }
