@@ -737,11 +737,24 @@ internal static class CombatSmokeCheck
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;
         }
+        if (filter is "qiarts" or "qifruit" or "qilegacy" or "qiitems" or "qigu")
+        {
+            await (filter switch
+            {
+                "qiarts" => QiArtsCheck.Run(player, combat, run),
+                "qifruit" => QiHarvestCheck.Run(player, combat, run),
+                "qilegacy" => QiLegacyMoveCheck.Run(player, combat, run),
+                "qiitems" => QiHeirloomCheck.Run(player, combat, run),
+                _ => QiImmortalsCheck.Run(player, combat, run)
+            });
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter is "qi" or "qimoves")
         {
             if (filter == "qi")
             {
-                CheckPathPanels(ExpansionDaoTags.QiDao, 11, ModelDb.Power<QiDaoDaoHenPower>(), "Qi");
+                CheckPathPanels(ExpansionDaoTags.QiDao, 20, ModelDb.Power<QiDaoDaoHenPower>(), "Qi");
                 await QiSeaCheck.Run(player, combat, run);
                 await RefiningWaiverCheck.Run(player, run, "qi");
             }
@@ -768,7 +781,7 @@ internal static class CombatSmokeCheck
             await BorrowedTurnCheck.Run(player, combat, run);
             return;
         }
-        if (filter is "duke" or "party" or "slaves")
+        if (filter is "duke" or "party" or "slaves" or "qiduke")
         {
             await CourtChallengeSmokeCheck.Run(player, combat, run, filter);
             return;
@@ -864,7 +877,7 @@ internal static class CombatSmokeCheck
         var cards = ModelDb.AllCards.OfType<ExtensionShaZhaoCardBase>()
             .Where(c => c.Type == CardType.Attack && (filter == "all" || c.GetType().Name == filter))
             .OrderByDescending(c => c is ChunJian).ToList();
-        if (cards.Count != (filter == "all" ? 20 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
+        if (cards.Count != (filter == "all" ? 22 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
         var blocked = false;
         var context = new ThrowingPlayerChoiceContext();
         if (filter == "all")

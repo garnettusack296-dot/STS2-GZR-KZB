@@ -160,7 +160,8 @@ internal static class QiSeaCheck
         combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
         s = p.PlayerCombatState!;
         await Clear();
-        Check(Marks() == 0 && Relics() == 1 && QiSea.Charges(p) == 1 && !QiSea.HasInhaled(p), "new combat reset");
+        Check(Marks() == 0 && Relics() == 1 && QiHarvest.Growth(p) == 10 && QiSea.Charges(p) == 2 &&
+            !QiSea.HasInhaled(p), "new combat reset or fruit opening");
         for (int i = 0; i < 36; i++) await Put<StartStoneSkin>();
         var last = await Put<StartQiFist>();
         Check(QiSea.Depth(p) == 37, "full-pile relic depth");
@@ -216,7 +217,6 @@ internal static class QiSeaCheck
         CardModel[] bank = [await Put<StartQiGuard>(), await Put<StartQiGuard>(), await Put<StartQiFist>(),
             await Put<StartPoint>(), await Put<StartBud>(), await Put<Wound>()];
         var lastCard = await Put<StartQiFist>();
-        QiSea.Grant(p, 1);
         picker.PrepareToSelect(new[] {6});
         await Submit(QiCommand.Inhale);
         Check(lastCard.Pile == s.Hand && QiSea.Charges(p) == 0 && QiSea.Count(p) == 7 && QiSea.Kinds(p) == 5,
@@ -274,6 +274,9 @@ internal static class QiSeaCheck
         await PowerCmd.Apply<WeakPower>(ctx, enemy, 1, me, null);
         Check(friend.GetPowerAmount<WeakPower>() == 1, "spread must not recur");
         GD.Print("[CombatCheck] Qi Sea: Xi discard, Aegis, quick exhale, single preservation, Great Qi, Transformation and Custom passed");
+        // This fixture's next encounter checks only the cost waiver. Do not
+        // leave a pending ripe-fruit choice for its unrelated setup.
+        p.RemoveRelicInternal(p.GetRelic<QiGongGuo>()!, silent:true);
     }
 }
 #endif

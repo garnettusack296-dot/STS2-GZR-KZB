@@ -33,6 +33,9 @@ internal static class EncounterPaths
         // a missed event can return in the following act, but a taken one cannot.
         if (act is 0 or 1) yield return ModelDb.Event<GzrKzbEventQiTide>();
         if (act is 1 or 2) yield return ModelDb.Event<GzrKzbEventQiEcho>();
+        // The middle act already has all five early slots reserved. Append the
+        // fruit only in acts one and three, keeping the existing slot draws.
+        if (act is 0 or 2) yield return ModelDb.Event<GzrKzbEventQiHarvest>();
     }
 
     internal static void Insert(RoomSet rooms, RunState run, int act)

@@ -103,9 +103,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 420, vitalCount = 14;
+        const int count = 433, vitalCount = 14;
 #else
-        const int count = 424, vitalCount = 15;
+        const int count = 437, vitalCount = 15;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -120,7 +120,7 @@ internal static class LineageSmokeCheck
         }
         Entry.Logger.Info($"[Lineage] {expansion.Length} extension cards loaded with portraits and formatted text.");
         var prompts = expansion.Where(c => c is PilgrimageChoice or SpentGuMaterial).ToList();
-        Require(prompts.Count == 7 && prompts.All(c => !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers &&
+        Require(prompts.Count == 9 && prompts.All(c => !c.CanBeGeneratedInCombat && !c.CanBeGeneratedByModifiers &&
             !MainDaoResonanceSystem.IsStandardDroppableCard(c) && c is not GuZhenRenCardTemplate &&
             c.Rarity == (c is SpentGuMaterial ? CardRarity.Curse : CardRarity.Token)), "inquiry or curse in ordinary pool");
         foreach (var item in new RelicModel[] { ModelDb.Relic<AscensionSeal>(), ModelDb.Relic<MarketLetter>(), ModelDb.Relic<TribulationLedger>() })
@@ -143,7 +143,9 @@ internal static class LineageSmokeCheck
         foreach (var card in starters) CheckCard(card, 500, 380, 1);
         var vitals = cards.OfType<PathVitalGu>().ToArray();
         var heirlooms = ModelDb.AllRelics.OfType<PathHeirloom>().ToArray();
-        Require(vitals.Length == vitalCount && heirlooms.Length == 16 && heirlooms.Select(r => r.PathTag).Distinct().Count() == 13, "missing lineages");
+        Require(vitals.Length == vitalCount && heirlooms.Length == 22 && heirlooms.Select(r => r.PathTag).Distinct().Count() == 14, "missing lineages");
+        Require(heirlooms.OfType<QiHeirloom>().Count() == 6 && !ModelDb.Relic<QiGongGuo>().IsAllowedInShops,
+            "Qi heirlooms or fruit rarity");
         CheckCard(ModelDb.Card<ChiTieSheLiGu>(),500,380,1);
         foreach (var vital in vitals) CheckCard(vital,500,380,8);
         var scales = ModelDb.Card<LongLinGu>();
@@ -169,12 +171,13 @@ internal static class LineageSmokeCheck
         Require(new LocString("card_keywords", ParentMod.Keyword + "GZR_KZB_PATH_QI.title").GetFormattedText() is "气道" or "Qi Path",
             "Qi header missing for active parent");
         var qiCards = expansion.Where(c => c.Tags.Contains(qi)).ToArray();
-        Require(qiCards.Length == 22 && qiCards.OfType<OpeningCard>().Count() == 4 &&
+        Require(qiCards.Length == 33 && qiCards.OfType<OpeningCard>().Count() == 4 &&
             qiCards.OfType<PathVitalGu>().Single() is XiaoJiaZiQiGu &&
             qiCards.All(c => GuZhenRenTagRules.GetEffectiveDaoTags(c).Contains(qi)), "Qi tag registration");
         var qiRewards = qiCards.Where(MainDaoResonanceSystem.IsStandardDroppableCard).ToArray();
-        Require(qiRewards.Length == 11 && qiRewards.All(c => c is QiCard) &&
-            qiCards.OfType<ExtensionShaZhaoCardBase>().Count() == 6, "Qi reward split");
+        Require(qiRewards.Length == 20 && qiRewards.All(c => c is QiCard) &&
+            qiRewards.Count(c => c is QiCard { Rank:0 }) == 5 &&
+            qiCards.OfType<ExtensionShaZhaoCardBase>().Count() == 8, "Qi reward split");
         foreach (var card in qiRewards) CheckCard(card, 500, 380, 1);
         Require(ModelDb.Power<QiDaoDaoHenPower>().Icon.GetWidth() == 88, "Qi Dao Mark icon");
         Require(ModSettingsPage.ResolvePath("soul") == ExpansionDaoTags.HunDao, "Soul preference missing");
@@ -270,8 +273,8 @@ internal static class LineageSmokeCheck
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();
         var qiRecipes = recipes.Where(r => GuZhenRenTagRules.HasEffectiveTag(r.RewardCard, qi)).ToArray();
-        Require(recipes.Length == 56 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 56 &&
-            qiRecipes.Length == 6, "drop bridge count " + recipes.Length);
+        Require(recipes.Length == 58 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 58 &&
+            qiRecipes.Length == 8, "drop bridge count " + recipes.Length);
         foreach (var recipe in qiRecipes)
         {
             var move = recipe.RewardCard;
@@ -355,7 +358,7 @@ internal static class LineageSmokeCheck
             Require(missing.Length == 0, "Unregistered power targets: " + string.Join(",", missing));
             Entry.Logger.Info($"[Lineage] {powers.Split(',').Length} concrete power targets passed.");
         }
-        Entry.Logger.Info("[Lineage] 47 relics, linked luck and renewal passed.");
+        Entry.Logger.Info("[Lineage] 53 relics, linked luck and renewal passed.");
         foreach (var tag in tags)
         {
             var eligible = MainDaoResonanceSystem.WithHeirlooms(_ => true, [tag]);

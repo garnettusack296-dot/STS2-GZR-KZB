@@ -41,7 +41,8 @@ internal static class CourtChallengeSmokeCheck
         probe.Patch(intro, prefix: new HarmonyMethod(typeof(CourtChallengeSmokeCheck), nameof(SkipIntro)));
         try
         {
-            if (filter == "duke")
+            if (filter == "qiduke") await QiDukeCheck.Run(player, run);
+            else if (filter == "duke")
             {
                 await CheckRules(player, run);
                 await StealLifeCheck.Duke(player, run);

@@ -80,7 +80,7 @@ internal static class OpeningDeckCheck
         Check(basics.Count(c => GuZhenRenTagRules.HasEffectiveTag(c, qi)) == 7 &&
             basics.OfType<StartStoneSkin>().Count() == 2, "Qi opening affinity");
         var offers = MainDaoResonanceSystem.GetCandidates(player, pool, [qi], []);
-        Check(offers.DistinctBy(c => c.Id).Count() == 11 && offers.Any(c => c is QiWallFragment) &&
+        Check(offers.DistinctBy(c => c.Id).Count() == 20 && offers.Any(c => c is QiWallFragment) &&
             offers.Any(c => c is QiShearFragment), "Qi rewards or fragments missing");
         if (ModSettingsPage.PreferredTag() is { } choice && choice != qi && choice != GuZhenRenTags.ShaDao) return;
         Check(Pilgrimage.Primary(player).SetEquals([qi]), "Qi Vital not recognized as main path");
@@ -93,8 +93,8 @@ internal static class OpeningDeckCheck
             return options;
         }
         var preferred = Prefer(ExtensionRecipeRegistry.ResolveAll());
-        Check(preferred.Count == 4 && preferred.All(r => r is RecipeQiWall or RecipeQiShear or RecipeYiQiDaQinNa or
-            RecipeWuLiangQiHai), "Qi recipe priority before gaining either domain");
+        Check(preferred.Count == 6 && preferred.All(r => r is RecipeQiWall or RecipeQiShear or RecipeYiQiDaQinNa or
+            RecipeWuLiangQiHai or RecipeShangQiBuJieXiaQi or RecipeGuiHaiQiZong), "Qi recipe priority before gaining either domain");
         var owned = player.RunState.CreateCard<Shazhao.QiWall>(player);
         player.Deck.AddInternal(owned, silent: true);
         try

@@ -77,22 +77,41 @@ files.update({'Cards/RuleParity':5, 'Powers/RuleParityPowers':5, 'Relics/Tribula
 files.update({'Cards/PilgrimageChoices':4, 'Cards/SpentGuMaterial':1, 'Relics/AscensionSeal':1, 'Relics/MarketLetter':1})
 qi = {'Cards/QiCards':16, 'Shazhao/QiMoves':6, 'Recipes/QiRecipes':6, 'Core/QiInheritance':2,
       'Powers/QiDaoDaoHenPower':1, 'Powers/QiCardPowers':4, 'Powers/QiMovePowers':1,
-      'Relics/QiLands':2, 'Relics/TwoMillionQi':1}
+      'Relics/QiLands':2, 'Relics/TwoMillionQi':1,
+      'Cards/QiExpansion':9, 'Shazhao/QiLegacyMoves':2, 'Recipes/QiLegacyRecipes':2, 'Core/QiHarvest':2,
+      'Powers/QiImmortals':3, 'Powers/BreathlessPower':1, 'Relics/QiHarvest':1, 'Relics/QiHeirlooms':6}
 files.update(qi)
+avatar = png('characters/QiSeaAncestor.png', (1008,1200))
+alpha_min, alpha_max = avatar.getchannel('A').getextrema()
+assert alpha_min == 0 and alpha_max > 0, 'Qi Sea Ancestor needs a transparent background and visible artwork'
 for lang in ('zhs','eng'):
     for table in ('events','rest_site_ui'):
         tables[lang,table]=json.loads(load(f'localization/{lang}/{table}.json').read_text('utf-8-sig'))
 events={k for k in tables['zhs','events'] if k.startswith('GZR_KZB_EVENT_')}
 assert events == {k for k in tables['eng','events'] if k.startswith('GZR_KZB_EVENT_')}
 event_titles = {k for k in events if k.endswith('.title') and '.pages.' not in k}
-assert {'GZR_KZB_EVENT_QI_TIDE.title', 'GZR_KZB_EVENT_QI_ECHO.title'} <= event_titles
-assert len([k for k in events if not k.startswith('GZR_KZB_EVENT_QI_')])>66 and len(event_titles)==12
+assert {'GZR_KZB_EVENT_QI_TIDE.title', 'GZR_KZB_EVENT_QI_ECHO.title', 'GZR_KZB_EVENT_QI_HARVEST.title'} <= event_titles
+assert len([k for k in events if not k.startswith('GZR_KZB_EVENT_QI_')])>66 and len(event_titles)==13
+harvest = 'GZR_KZB_EVENT_QI_HARVEST.pages.'
+assert harvest+'INITIAL.description' in events
+for option in ('TAKE','FEED','LEAVE'):
+    assert harvest+option+'.description' in events, option
+    for field in ('title','description'):
+        assert harvest+'INITIAL.options.'+option+'.'+field in events, option
+check('relics', 'GZR_KZB_RELIC_QI_GONG_GUO.growing')
+for lang in ('zhs','eng'):
+    fruit = tables[lang,'relics']['GZR_KZB_RELIC_QI_GONG_GUO.description']
+    assert '{Growth}' in fruit and '{FruitRoute}' in fruit, lang
+    assert '{Gain}' in tables[lang,'events'][harvest+'INITIAL.options.FEED.description'], lang
 for prefix in ('GZR_KZB_MARKET_', 'GZR_KZB_INQUIRY_', 'GZR_KZB_FURNACE_', 'GZR_KZB_INHERITANCE', 'GZR_KZB_QI_'):
     keys = {k for k in tables['zhs','card_selection'] if k.startswith(prefix)}
     assert keys and keys == {k for k in tables['eng','card_selection'] if k.startswith(prefix)}
     for k in keys: check('card_selection', k)
-qi_prompts = {'GZR_KZB_QI_' + k for k in ('INHALE', 'SKIP', 'ABSORB', 'EXHALE')}
-qi_prompts.update('GZR_KZB_QI_UI_' + k for k in 'FOLD OPEN STATS INHALE VENT ABSORB SPLIT KEEP_ON KEEP_OFF PREVIOUS NEXT BLADE AEGIS WIND VITAL TAINTED PRIMAL'.split())
+qi_prompts = {'GZR_KZB_QI_' + k for k in 'INHALE SKIP ABSORB EXHALE SAC HARVEST_CHOOSE HIDE LEGACY'.split()}
+qi_prompts.update('GZR_KZB_QI_UI_' + k for k in ('FOLD OPEN STATS INHALE VENT ABSORB SPLIT KEEP_ON KEEP_OFF '
+                  'PREVIOUS NEXT BLADE AEGIS WIND VITAL TAINTED PRIMAL INHALE_BOTTOM HOST').split())
+for button in 'ORDER TO_TOP TO_BOTTOM PLACE DELEGATE DRAIN HIDE DETONATE'.split():
+    qi_prompts.update('GZR_KZB_QI_UI_' + button + suffix for suffix in ('', '_HINT'))
 qi_prompts.add('GZR_KZB_INQUIRY_QI_LAND')
 assert qi_prompts <= tables['zhs','card_selection'].keys(), qi_prompts - tables['zhs','card_selection'].keys()
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_FURNACE.'+key)
@@ -116,7 +135,7 @@ for path,count in files.items():
         if args.log: assert f'{name} (id={key})' in log,name
         check(table,key+'.title')
         # These Qi cards embed translated prose in SmartFormat conditionals.
-        check(table,key+'.description',path in refining or name in ('XiaoJiaZiQiGu','ZhaoQiGu','FengQiGu'))
+        check(table,key+'.description',path in refining or name in ('XiaoJiaZiQiGu','ZhaoQiGu','FengQiGu','QiNangGu'))
         if table=='relics':
             check(table,key+'.flavor')
             img=png('relics/'+name+'.png',(128,128))
@@ -133,7 +152,7 @@ for path,count in files.items():
         digest=hashlib.sha256(img.tobytes()).digest();assert digest not in hashes,name
         hashes.add(digest)
 
-assert len(ingredient_prompts)==80, 'expected two distinct prompts per recipe'
+assert len(ingredient_prompts)==84, 'expected two distinct prompts per recipe'
 
 # Test fixtures also apply parent-specific powers that aren't shipped by both mods.
 sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') if not p.name.endswith('SmokeCheck.cs'))

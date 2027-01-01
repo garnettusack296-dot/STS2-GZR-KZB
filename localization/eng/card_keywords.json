@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_CANON_QI_SAC.title": "A Gu Within a Gu",
+  "GZR_KZB_CANON_QI_SAC.description": "In the novel, Airsac Gu stores Guts Gu. Here it stores a card from your hand in the Qi Sea. If Airsac Gu itself enters the Sea, the 2 extra cards are for your next Inhale.",
+  "GZR_KZB_CANON_QI_DUKE.title": "Duke Long · Contested Qi",
+  "GZR_KZB_CANON_QI_DUKE.description": "Once, when Duke Long changes phase, your deck grants bonuses next turn: Heaven gives 18 Block, Earth gives 1 Energy, Human grants 2 extra Inhales. Return to the Qi Sea counts as Heaven and Earth.\nAll three also grant 2 Qi Dao Marks and strip 2 of Duke Long’s protective seals (once per party).",
+  "GZR_KZB_QI_DUKE.contest": "Duke Long, I’ll take my share.",
+  "GZR_KZB_QI_DUKE.counter": "The three qi return. But to whom?",
   "GZR_KZB_CANON_QI_VITAL.title": "Qi Path Vital Gu · Passive",
   "GZR_KZB_CANON_QI_VITAL.description": "No need to play this Gu. Gain 1 free Inhale each turn. For every 5 cards that enter your Qi Sea this combat, gain 1 Qi Path Dao Mark.",
   "GZR_KZB_CANON_QI_VITAL_IMMORTAL.title": "Qi Path Vital Gu · Passive",

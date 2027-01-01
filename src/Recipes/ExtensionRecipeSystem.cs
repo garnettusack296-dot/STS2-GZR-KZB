@@ -250,7 +250,7 @@ public static class ExtensionRecipeCraftSystem
     }
 
     private static bool MatchesIngredient(ExtensionRecipeIngredient ingredient, CardModel card) =>
-        card is not (Cards.OpeningCard or Cards.QiWallFragment or Cards.QiShearFragment) &&
+        card is not (Cards.OpeningCard or Cards.QiCard { Rank: 0 }) &&
         (card is not AbstractBenMingGuCard || EnterSynthesis != null) &&
         (ingredient.Matches(card) || card is FangWeiGu { IsUpgraded: true });
 }

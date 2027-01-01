@@ -29,7 +29,7 @@ internal static class QiSea
     private sealed class Ledger
     {
         internal int Turn = -1, Extra, Spent, Inhaled, Vents, Remainder, Healed;
-        internal bool Capturing, Captured, Returned, UsedFirstVent, Burst, FirstVentSpent, Restored;
+        internal bool Capturing, Captured, Returned, UsedFirstVent, Burst, FirstVentSpent, Restored, XiSpent;
         internal CardModel? Absorbed;
         internal readonly HashSet<CardModel> Entered = new(ReferenceEqualityComparer.Instance);
 
@@ -38,7 +38,7 @@ internal static class QiSea
             if (turn == Turn) return;
             Turn = turn;
             Extra = Spent = Inhaled = Vents = 0;
-            Returned = FirstVentSpent = Restored = false;
+            Returned = FirstVentSpent = Restored = XiSpent = false;
             Absorbed = null;
             Entered.Clear();
         }
@@ -75,7 +75,7 @@ internal static class QiSea
     private static bool Hu(Player player) => player.GetRelic<HuDi>() is { IsMelted: false };
     private static bool Live(Player p) => p.PlayerCombatState != null && p.Creature is { IsAlive:true, CombatState:not null }
         && CombatManager.Instance.IsInProgress && !CombatManager.Instance.IsOverOrEnding;
-    private static bool Active(Player p) => Live(p) && p.Creature.CombatState!.CurrentSide == CombatSide.Player &&
+    internal static bool Active(Player p) => Live(p) && p.Creature.CombatState!.CurrentSide == CombatSide.Player &&
         p.PlayerCombatState!.Phase == PlayerTurnPhase.Play;
     private static CardPile Sea(Player p) => _sea.PileType.GetPile(p);
     internal static IReadOnlyList<CardModel> Held(Player p) => p?.PlayerCombatState == null ? [] : Sea(p).Cards;
@@ -104,7 +104,7 @@ internal static class QiSea
     {
         if (p.GetRelic<TwoMillionQi>() is { IsMelted:false } && p.PlayerCombatState is { } s)
             return s.DrawPile.IsEmpty ? s.DiscardPile.Cards.Count : s.DrawPile.Cards.Count;
-        return 2 + p.Creature.GetPowerAmount<QiDaoDaoHenPower>();
+        return 2 + p.Creature.GetPowerAmount<QiDaoDaoHenPower>() + QiEntry.BonusDepth(p);
     }
 
     internal static int Charges(Player p)
@@ -116,6 +116,8 @@ internal static class QiSea
 
     internal static bool Visible(Player p) => p?.PlayerCombatState is { } state && Live(p) &&
         (Xi(p) || Hu(p) || Count(p) > 0 || p.Creature.HasPower<QiDaoDaoHenPower>() ||
+         p.GetRelic<QiScale>() is { IsMelted:false } || p.GetRelic<QiGongGuo>() is { IsMelted:false } ||
+         p.Creature.HasPower<TianQiPower>() || p.Creature.HasPower<DiQiPower>() || p.Creature.HasPower<RenQiPower>() ||
          (Accounts.TryGetValue(state, out var b) && b.Turn == state.TurnNumber && b.Extra > 0) ||
          p.Deck.Cards.Any(card => card.Tags.Contains(ExpansionDaoTags.QiDao)));
 
@@ -125,7 +127,14 @@ internal static class QiSea
     internal static bool CanVent(Player p) => Active(p) && Count(p) > 0 && Book(p).Vents == 0;
     internal static bool CanSplit(Player p) => CanVent(p) && Hu(p) && Count(p) > 1;
     internal static bool CanKeep(Player p) => CanVent(p) && p.Creature.HasPower<WuLiangQiHaiPower>() && !Book(p).FirstVentSpent;
-    internal static bool CanAbsorb(Player p) => Active(p) && Xi(p) && Book(p).Absorbed == null &&
+    internal static bool XiReady(Player p) => Active(p) && Xi(p) && !Book(p).XiSpent;
+    internal static bool SpendXi(Player p)
+    {
+        if (!XiReady(p)) return false;
+        Book(p).XiSpent = true;
+        return true;
+    }
+    internal static bool CanAbsorb(Player p) => XiReady(p) &&
         p.PlayerCombatState is { } s && (!s.Hand.IsEmpty || !s.DiscardPile.IsEmpty);
 
     internal static string Flavor(CardModel card)
@@ -145,7 +154,7 @@ internal static class QiSea
 
     // FromSimpleGrid preserves input order and synchronizes by index. Recheck
     // identity and pile afterwards, particularly for duplicates and online play.
-    private static async Task<CardModel[]> Choose(PlayerChoiceContext context, Player p, IReadOnlyList<CardModel> pool,
+    internal static async Task<CardModel[]> Choose(PlayerChoiceContext context, Player p, IReadOnlyList<CardModel> pool,
         string prompt, int max = 1, bool optional = true)
     {
         if (pool.Count == 0) return [];
@@ -171,25 +180,30 @@ internal static class QiSea
         bool shuffle = s.DrawPile.IsEmpty;
         if (shuffle) await CardPileCmd.ShuffleIfNecessary(context, p);
         if (!Live(p) || p.PlayerCombatState != s || s.Hand.Cards.Count >= CardPile.MaxCardsInHand) return;
-        var top = s.DrawPile.Cards.Take(Depth(p)).ToArray();
+        var bottom = QiArts.FromBottom(p);
+        var top = QiArts.Window(p);
         if (top.Length == 0) return;
-        var pick = top.Length == 1 ? top[0] : (await Choose(context, p, top, "INHALE", optional:!shuffle)).FirstOrDefault();
+        var pick = top.Length == 1 ? top[0] : (await Choose(context, p, top, bottom ? "INHALE_BOTTOM" : "INHALE", optional:!shuffle)).FirstOrDefault();
         if (pick == null) return;
         var index = Array.IndexOf(top, pick);
         var before = top.Take(index).ToArray();
         CardModel? keep = null;
         if (preserve && before.Length > 0)
-            keep = (await Choose(context, p, before, "SKIP")).FirstOrDefault();
+            keep = (await Choose(context, p, before, bottom ? "SKIP_BOTTOM" : "SKIP")).FirstOrDefault();
         if (!Live(p) || p.PlayerCombatState != s || !CanTake(p) || (manual && !CanInhale(p)) ||
-            index >= Depth(p) || !s.DrawPile.Cards.Take(index + 1).SequenceEqual(top.Take(index + 1))) return;
+            bottom != QiArts.FromBottom(p) || !QiArts.Window(p).Take(index + 1).SequenceEqual(top.Take(index + 1))) return;
 
         var b = Book(p);
         if (manual) b.Spent++;
         b.Inhaled++;
-        await Swallow(context, p, before.Where(c => c != keep));
+        QiEntry.BeforeTake(p);
+        int swallowed = await Swallow(context, p, before.Where(c => c != keep));
         if (!Live(p) || pick.Pile != s.DrawPile) return;
         // Moving the selected instance directly to hand must not trigger normal draw hooks.
         await CardPileCmd.Add(pick, PileType.Hand);
+        if (pick.Pile != s.Hand || !Live(p)) return;
+        QiEntry.AfterTake(p, pick);
+        QiHeirlooms.Inhaled(p, swallowed);
         if (b.Inhaled == 1 && p.Creature.GetPower<DaQiPower>() is { Amount: > 0 } ocean && Live(p))
         {
             int damage = ocean.Amount * Kinds(p);
@@ -202,30 +216,35 @@ internal static class QiSea
     private static bool Movable(Player p, CardModel card) => card.Owner == p &&
         card.Pile?.Type is PileType.Draw or PileType.Hand or PileType.Discard;
 
-    internal static async Task Swallow(PlayerChoiceContext context, Player p, IEnumerable<CardModel> source)
+    internal static async Task<int> Swallow(PlayerChoiceContext context, Player p, IEnumerable<CardModel> source)
     {
-        if (!Live(p)) return;
+        if (!Live(p)) return 0;
         var cards = source.Where(c => Movable(p, c)).Distinct().ToArray();
-        if (cards.Length == 0) return;
+        if (cards.Length == 0) return 0;
         var pile = Sea(p);
         var b = Book(p);
         // Hand cards need the game's card-removal notification. Draw and discard
         // movements are batched silently, including Hu Ang's entire draw pile.
         await CardPileCmd.Add(cards, pile, skipVisuals:cards.All(c => c.Pile?.Type != PileType.Hand));
-        int arrived = 0;
-        foreach (var c in cards)
+        var arrived = cards.Where(c => c.Pile == pile).ToArray();
+        foreach (var c in arrived)
         {
-            if (!Live(p) || c.Pile != pile) continue;
-            arrived++;
+            if (!Live(p)) break;
+            if (c.Pile != pile) continue;
             if (!b.Entered.Add(c)) continue;
             if (c is QiJiaGu)
                 await CreatureCmd.GainBlock(p.Creature, c.IsUpgraded ? 5 : 4, ValueProp.Unpowered, null);
             else if (c is StartQiPalm && p.Creature.CombatState!.HittableEnemies.OrderBy(e => e.CurrentHp).FirstOrDefault() is { } enemy)
                 await CreatureCmd.Damage(context, enemy, c.IsUpgraded ? 3 : 2, ValueProp.Unpowered, p.Creature, c, null);
+            else await QiEntry.Arrive(context, p, c);
         }
-        if (arrived == 0 || !Live(p) || Vital(p) == 0) return;
-        int gained = Math.DivRem(b.Remainder + arrived, EntriesPerMark, out b.Remainder);
+        if (arrived.Length == 0 || !Live(p)) return arrived.Length;
+        await QiHeirlooms.Arrive(context, p, arrived);
+        await QiHarvest.Arrive(context, p, arrived.Length);
+        if (!Live(p) || Vital(p) == 0) return arrived.Length;
+        int gained = Math.DivRem(b.Remainder + arrived.Length, EntriesPerMark, out b.Remainder);
         if (gained > 0) await PowerCmd.Apply<QiDaoDaoHenPower>(context, p.Creature, gained, p.Creature, null);
+        return arrived.Length;
     }
 
     internal static async Task Release(PlayerChoiceContext context, Player p, IEnumerable<CardModel> source)
@@ -243,6 +262,7 @@ internal static class QiSea
         var choices = state.Hand.Cards.Concat(state.DiscardPile.Cards.Reverse()).ToArray();
         var c = (await Choose(context, p, choices, "ABSORB")).FirstOrDefault();
         if (c == null || !CanAbsorb(p) || p.PlayerCombatState != state || c.Pile != state.Hand && c.Pile != state.DiscardPile) return;
+        if (!SpendXi(p)) return;
         Book(p).Absorbed = c;
         await Swallow(context, p, [c]);
     }
@@ -277,6 +297,7 @@ internal static class QiSea
         }
         var release = keep ? cards.Except(cards.DistinctBy(Flavor)) : cards.AsEnumerable();
         await Release(context, p, release);
+        if (Live(p)) await QiHeirlooms.Vent(context, p, cards.Length);
         if (kinds != null && Live(p))
         {
             if (kinds.Contains("风气")) Grant(p, 1);

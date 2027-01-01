@@ -65,6 +65,9 @@ for path in (root / 'src').rglob('*.cs'):
                    (base in ('OpeningCard', 'OpeningRoll', 'QiOpening') and rank != '—') or
                    bool(re.search(r'\b' + name + r'\b', source.split('var original =')[1].split('var tips =')[0])))
         assert review[title].startswith(('设', '创')) == adapted, title
+        # These were techniques in the novel. Only the game assigns an Immortal Gu rank.
+        if name in ('ShangQiXianGu', 'XiaQiXianGu'):
+            assert review[title] == '设7' and name in source.split('var adapted =')[1].split('var tips =')[0], title
         if '仙蛊' in title or path.name == 'ZhouDaoXianGuCards.cs':
             assert all(int(n) >= 6 for n in rank.split('→')), title
         if 'AdditionalHoverTips =>' in body:
@@ -101,6 +104,10 @@ print(f'PASS: {len(entries)} non-recipe cards with source or explicit uncertaint
 zh_tips, en_tips = (table(lang, 'card_keywords') for lang in ['zhs', 'eng'])
 assert set(zh_tips) == set(en_tips)
 assert zh_tips['GZR_KZB_PATH_QI.title'] == '气道' and en_tips['GZR_KZB_PATH_QI.title'].strip()
+for key in ('GZR_KZB_CANON_QI_SAC.title', 'GZR_KZB_CANON_QI_SAC.description',
+            'GZR_KZB_CANON_QI_DUKE.title', 'GZR_KZB_CANON_QI_DUKE.description',
+            'GZR_KZB_QI_DUKE.contest', 'GZR_KZB_QI_DUKE.counter'):
+    assert zh_tips[key].strip() and en_tips[key].strip(), key
 assert {k for k in zh_tips if k.startswith('GU_ZHEN_REN_')} == {
     f'GU_ZHEN_REN_KEYWORD_{stem}_DAO.description'
     for stem in 'GUANG GU GU_CHONG JIN LU MU SHI TU TOU YAN ZHI YUN ZHOU'.split()}

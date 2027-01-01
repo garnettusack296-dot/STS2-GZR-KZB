@@ -11,7 +11,8 @@ using STS2RitsuLib.Networking.ManagedActions;
 
 namespace GZR_KZB.Core;
 
-internal enum QiCommand { Inhale = 1, Vent, Absorb, Split }
+// Append only: the first four values are already present in recorded qi_sea_v1 actions.
+internal enum QiCommand { Inhale = 1, Vent, Absorb, Split, Order, Flip, Place, Delegate, Detonate, Drain, Hide }
 
 internal static class QiAction
 {
@@ -43,21 +44,32 @@ internal static class QiAction
                 Hook.ShouldAllowTargeting(state, enemy, out _)) yield return enemy;
     }
 
+    // These commands carry no preselected object. Their choices run on the owning
+    // player's queue, not in the HUD. Share the checks between the HUD and all peers.
+    internal static bool Available(Player player, QiCommand command) => command switch
+    {
+        QiCommand.Inhale => QiSea.CanInhale(player),
+        QiCommand.Absorb => QiSea.CanAbsorb(player),
+        QiCommand.Order => QiArts.CanOrder(player),
+        QiCommand.Flip => QiArts.CanFlip(player),
+        QiCommand.Place => QiArts.CanPlace(player),
+        QiCommand.Delegate => QiArts.CanDelegate(player),
+        QiCommand.Detonate => QiHarvest.CanDetonate(player),
+        QiCommand.Drain => QiDuke.CanDrain(player),
+        QiCommand.Hide => QiHeirlooms.CanHide(player),
+        _ => false
+    };
+
     private static bool Valid(Player player, Request request, out Creature? target)
     {
         target = null;
-        if (request.Command is not (QiCommand.Vent or QiCommand.Split) && (request.Target != null || request.Keep)) return false;
-        switch (request.Command)
-        {
-            case QiCommand.Inhale: return QiSea.CanInhale(player);
-            case QiCommand.Absorb: return QiSea.CanAbsorb(player);
-            case QiCommand.Vent or QiCommand.Split when request.Target is { } id && QiSea.CanVent(player):
-                if (request.Command == QiCommand.Split && !QiSea.CanSplit(player)) return false;
-                if (request.Keep && !QiSea.CanKeep(player)) return false;
-                target = Targets(player).FirstOrDefault(enemy => enemy.CombatId == id);
-                return target != null;
-            default: return false;
-        }
+        if (request.Command is not (QiCommand.Vent or QiCommand.Split))
+            return request.Target == null && !request.Keep && Available(player, request.Command);
+        if (request.Target is not { } id || !QiSea.CanVent(player)) return false;
+        if (request.Command == QiCommand.Split && !QiSea.CanSplit(player)) return false;
+        if (request.Keep && !QiSea.CanKeep(player)) return false;
+        target = Targets(player).FirstOrDefault(enemy => enemy.CombatId == id);
+        return target != null;
     }
 
     internal static bool Submit(Player player, QiCommand command, Creature? target = null, bool keep = false)
@@ -78,6 +90,13 @@ internal static class QiAction
             QiCommand.Vent or QiCommand.Split when target != null =>
                 QiSea.ManualVent(action.PlayerChoiceContext, player, target, msg.Keep, msg.Command == QiCommand.Split),
             QiCommand.Absorb => QiSea.ManualAbsorb(action.PlayerChoiceContext, player),
+            QiCommand.Order => QiArts.Order(action.PlayerChoiceContext, player),
+            QiCommand.Flip => QiArts.Flip(action.PlayerChoiceContext, player),
+            QiCommand.Place => QiArts.Place(action.PlayerChoiceContext, player),
+            QiCommand.Delegate => QiArts.DelegateCard(action.PlayerChoiceContext, player),
+            QiCommand.Detonate => QiHarvest.Detonate(action.PlayerChoiceContext, player),
+            QiCommand.Drain => QiDuke.Drain(action.PlayerChoiceContext, player),
+            QiCommand.Hide => QiHeirlooms.Hide(action.PlayerChoiceContext, player),
             _ => Task.CompletedTask
         };
     }

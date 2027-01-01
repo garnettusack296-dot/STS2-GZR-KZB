@@ -11,6 +11,7 @@ ALL_FILTERS: tuple[str, ...] = (
     *_REFINEMENT, 'opening', 'openplay', 'openroad', 'rule', 'theft', 'wind', 'earth', 'bone', 'metal', 'luck', 'roots', 'taste', 'foodoffers',
     'light', 'lightmoves', 'retinue', 'retinuebook', 'soulgrowth', 'human', 'humanroute',
     'ascend', 'furnace', 'opportunity', 'market', 'pace', 'tribulation', 'parentcards', 'qi', 'qimoves',
+    'qiarts', 'qifruit', 'qigu', 'qilegacy', 'qiitems', 'qiduke',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -18,7 +19,9 @@ _RECIPES = ('exhaust', 'realm', 'all')  # 分栏和营火、阎帝实炼、材�
 
 # 只列有现成断言或实战样例的组合，不代表覆盖整个流派。
 FEATURES: dict[str, tuple[str, ...]] = {
-    '气道': ('qi', 'qimoves', 'ascend', 'opportunity', 'opening', 'openplay', 'openroad', 'balance', 'refine', 'refinecamp', 'market', 'all', 'exhaust'),
+    '气道二期': ('qiarts', 'qifruit', 'qigu', 'qilegacy', 'qiitems', 'qiduke'),
+    '气道': ('qiarts', 'qifruit', 'qigu', 'qilegacy', 'qiitems', 'qiduke', 'qi', 'qimoves', 'ascend', 'opportunity',
+           'opening', 'openplay', 'openroad', 'balance', 'refine', 'refinecamp', 'market', 'all', 'exhaust'),
     '五道': ('refinepool', 'time', 'earth', 'exhaust', 'wind', 'future', 'soul', 'arts', 'soulgrowth', 'moves',
            'refine', 'refinecamp', 'refinemoves', 'refinepaths', 'refineroad', 'refineevents', 'court', 'realm',
            'soului', 'comfort', 'openplay', 'crown', 'seal', 'road', 'tempo', 'all', 'balance'),

@@ -105,7 +105,8 @@ public abstract class QiCard(int cost, CardType type, CardRarity rarity, TargetT
         get
         {
             yield return CanonTips.Tip("QI_SEA");
-            if (this is QiWallFragment or QiShearFragment) yield return CanonTips.Tip("QI_FRAGMENT");
+            if (this is QiWallFragment or QiShearFragment or TuQiRuLanFragment or QiQunYunBaoFragment or LongQiFragment)
+                yield return CanonTips.Tip("QI_FRAGMENT");
             foreach (var tip in base.AdditionalHoverTips) yield return tip;
         }
     }

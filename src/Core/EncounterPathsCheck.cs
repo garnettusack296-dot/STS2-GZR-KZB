@@ -51,7 +51,7 @@ internal static class EncounterPathsCheck
             await Retreat(run, p);
             await Countdown(run, p);
             await Inheritance(run, p, selector);
-            GD.Print("[CombatCheck] EncounterPaths: 5 natural + paid map, queues, mortal XP cap, pending tribulation, refusal, 5 paths, costs and save passed");
+            GD.Print("[CombatCheck] EncounterPaths: 6 natural + paid map, queues, mortal XP cap, pending tribulation, refusal, 5 paths, costs and save passed");
         }
         finally { manager.CleanUp(); }
         await QiEncounters();
@@ -63,7 +63,7 @@ internal static class EncounterPathsCheck
         var other = RunState.CreateForTest([Player.CreateForNewRun<Ironclad>(UnlockState.all, 1)], seed: "LANDSPIRIT");
         var custom = RunState.CreateForTest([Fang()], isCustomGame: true, seed: "LANDSPIRIT");
         var models = Enumerable.Range(0, 3).SelectMany(EncounterPaths.Candidates).DistinctBy(e => e.Id).ToArray();
-        Check(models.Length == 5 && models.OfType<QiEncounter>().Count() == 2 &&
+        Check(models.Length == 6 && models.OfType<QiEncounter>().Count() == 2 && models.OfType<GzrKzbEventQiHarvest>().Count() == 1 &&
             !models.Contains(EncounterPaths.ForRumor(p)) && !EncounterPaths.Candidates(3).Any() &&
             !ModelDb.AllSharedEvents.OfType<PathEvent>().Any(), "wrong catalog / global or final-act leak");
         for (int act = 0; act < 3; act++)
@@ -76,7 +76,7 @@ internal static class EncounterPathsCheck
             var rooms = run.Act.GetRoomsDebug();
             var vanilla = other.Act.GetRoomsDebug();
             var paths = rooms.events.OfType<PathEvent>().ToList();
-            Check(paths.Count == new[] { 2, 5, 3 }[act] && EncounterPaths.Candidates(act).All(paths.Contains) &&
+            Check(paths.Count == new[] { 3, 5, 4 }[act] && EncounterPaths.Candidates(act).All(paths.Contains) &&
                 paths.All(e => rooms.events.IndexOf(e) < 6) && rooms.events.OfType<RefinementEvent>().Count() == 1,
                 "wrong per-act order " + act);
             Check(!custom.Act.GetRoomsDebug().events.Any(e => e is PathEvent or RefinementEvent) &&
@@ -112,14 +112,15 @@ internal static class EncounterPathsCheck
             Floor(run, 0);
             var tide = ModelDb.Event<GzrKzbEventQiTide>();
             var echo = ModelDb.Event<GzrKzbEventQiEcho>();
+            var harvest = ModelDb.Event<GzrKzbEventQiHarvest>();
             // Generate before the player has chosen a Vital Gu. Pull from the
             // actual cursor rather than manually putting a model at its head.
             run.Act.GenerateRooms(run);
-            Check(!tide.IsAllowed(run) && !echo.IsAllowed(run), "Qi events leaked to a non-Qi deck");
+            Check(!tide.IsAllowed(run) && !echo.IsAllowed(run) && !harvest.IsAllowed(run), "Qi events leaked to a non-Qi deck");
             Add(p, ModelDb.Card<QiJiaGu>());
-            Check(!tide.IsAllowed(run), "one ordinary card claimed a Qi domain");
+            Check(!tide.IsAllowed(run) && !harvest.IsAllowed(run), "one ordinary card claimed a Qi event");
             var immortal = Add(p, ModelDb.Card<HuaQiXianGu>());
-            Check(tide.IsAllowed(run) && !QiInheritance.HasVital(p), "two-card Qi entry unavailable");
+            Check(tide.IsAllowed(run) && harvest.IsAllowed(run) && !QiInheritance.HasVital(p), "two-card Qi entry unavailable");
 
             EventModel PullQi()
             {
@@ -127,12 +128,24 @@ internal static class EncounterPathsCheck
                 {
                     var pulled = run.Act.PullNextEvent(run);
                     run.Act.MarkRoomVisited(RoomType.Event);
-                    if (pulled is QiEncounter) return pulled;
+                    if (pulled is QiEncounter or GzrKzbEventQiHarvest) return pulled;
                 }
                 throw new InvalidOperationException("No reachable Qi event in act " + run.CurrentActIndex);
             }
 
-            Check(PullQi() == tide && run.VisitedEventIds.Contains(tide.Id), "first Qi cursor");
+            var firstAct = new[] { PullQi(), PullQi() };
+            Check(firstAct.Contains(tide) && firstAct.Contains(harvest) && run.VisitedEventIds.Contains(tide.Id) &&
+                run.VisitedEventIds.Contains(harvest.Id), "independent fruit and domain cursors");
+            await Choose(await Open(p, harvest), "LEAVE");
+            Check(p.GetRelic<QiGongGuo>() == null, "leaving granted fruit");
+            await Choose(await Open(p, harvest), "TAKE");
+            var fruit = p.Relics.OfType<QiGongGuo>().Single();
+            Check(fruit.Growth == 0 && !fruit.IsAllowedInShops && !fruit.IsAllowed(run), "fruit pickup or random pool");
+            await Choose(await Open(p, harvest), "FEED");
+            Check(fruit.Growth == 5 && p.Relics.OfType<QiGongGuo>().Count() == 1, "fruit repeated or fed twice");
+            fruit.Growth = 18;
+            await Choose(await Open(p, harvest), "FEED");
+            Check(fruit.Growth == 20 && !harvest.IsAllowed(run), "overripe fruit or stale event");
             var ev = await Open(p, tide);
             var stale = Option(ev, "XI");
             await Choose(ev, "HU");

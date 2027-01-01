@@ -25,10 +25,13 @@ internal sealed partial class QiPanel : PanelContainer
     private static readonly Color Gold = new("ffe19c"), Jade = new("91f3dc"), Cream = new("f6eed7");
     private sealed record KeyButton(NButton Node, Label Caption);
     private readonly List<(HBoxContainer Row, Label Aspect, Label Name)> _cards = [];
+    private readonly Dictionary<QiCommand, KeyButton> _arts = [];
     private Player _player = null!;
     private VBoxContainer _body = null!;
-    private HBoxContainer _pages = null!;
-    private Label _stats = null!, _pageNo = null!;
+    private GridContainer _artsGrid = null!;
+    private HBoxContainer _pages = null!, _plot = null!;
+    private Label _stats = null!, _pageNo = null!, _host = null!;
+    private KeyButton _detonate = null!;
     private KeyButton _head = null!, _inhale = null!, _vent = null!, _split = null!, _absorb = null!, _keepButton = null!;
     private Control? _handEntry;
     private NodePath? _panelPath;
@@ -52,10 +55,12 @@ internal sealed partial class QiPanel : PanelContainer
         try
         {
             if (LocalContext.GetMe(__0) is not { } player || __instance.GetNodeOrNull<QiPanel>(PanelName) != null) return;
-            __instance.AddChild(new QiPanel
+            var panel = new QiPanel
             {
                 Name = PanelName, _player = player, Visible = false, MouseFilter = MouseFilterEnum.Ignore
-            });
+            };
+            __instance.AddChild(panel);
+            QiAvatarView.Attach(__instance, __0, panel);
         }
         catch (Exception ex) { Entry.Logger.Warn("Qi Sea panel could not attach: " + ex.Message); }
     }
@@ -138,6 +143,25 @@ internal sealed partial class QiPanel : PanelContainer
         _absorb = AddButton(domains, "Absorb", Text("ABSORB"), () => TaskHelper.RunSafely(Use(QiCommand.Absorb)));
         _split = AddButton(domains, "Split", Text("SPLIT"), () => TaskHelper.RunSafely(Use(QiCommand.Split)));
         _keepButton = AddButton(_body, "Keep", "", () => { _keep = !_keep; _refresh = 0; });
+        _artsGrid = new GridContainer { Columns = 3, MouseFilter = MouseFilterEnum.Ignore };
+        _artsGrid.AddThemeConstantOverride("h_separation", 5);
+        _artsGrid.AddThemeConstantOverride("v_separation", 5);
+        _body.AddChild(_artsGrid);
+        AddArt(QiCommand.Order, "ORDER");
+        AddArt(QiCommand.Flip, "TO_BOTTOM");
+        AddArt(QiCommand.Place, "PLACE");
+        AddArt(QiCommand.Delegate, "DELEGATE");
+        AddArt(QiCommand.Drain, "DRAIN");
+        AddArt(QiCommand.Hide, "HIDE");
+        _plot = Row();
+        _host = Caption(18, Cream);
+        _host.MouseFilter = MouseFilterEnum.Pass;
+        _plot.AddChild(_host);
+        _detonate = AddButton(_plot, "Detonate", Text("DETONATE"), () => TaskHelper.RunSafely(Use(QiCommand.Detonate)));
+        _detonate.Node.TooltipText = Text("DETONATE_HINT");
+        _detonate.Node.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        _detonate.Node.CustomMinimumSize = new Vector2(110, 38);
+        _detonate.Caption.AddThemeColorOverride("font_color", new Color("ffab95"));
         for (int i = 0; i < PageSize; ++i)
         {
             var row = Row();
@@ -156,6 +180,45 @@ internal sealed partial class QiPanel : PanelContainer
         _pageNo = Caption(17, Cream);
         _pages.AddChild(_pageNo);
         AddButton(_pages, "Next", Text("NEXT"), () => { ++_page; _refresh = 0; });
+    }
+
+    private void AddArt(QiCommand command, string key)
+    {
+        var button = AddButton(_artsGrid, command.ToString(), Text(key), () => TaskHelper.RunSafely(Use(command)));
+        button.Node.TooltipText = Text(key + "_HINT");
+        button.Caption.AddThemeColorOverride("font_color", Jade);
+        button.Caption.AddThemeFontSizeOverride("font_size", 17);
+        _arts.Add(command, button);
+    }
+
+    private void UpdateArts(bool ready)
+    {
+        int count = 0;
+        foreach (var (command, button) in _arts)
+        {
+            button.Node.Visible = QiAction.Available(_player, command);
+            if (button.Node.Visible) ++count;
+            SetEnabled(button, ready && button.Node.Visible);
+        }
+        _artsGrid.Visible = count > 0;
+        _artsGrid.Columns = Math.Clamp(count, 1, 3);
+        bool bottom = QiArts.FromBottom(_player);
+        _inhale.Caption.Text = Text(bottom ? "INHALE_BOTTOM" : "INHALE");
+        var flip = _arts[QiCommand.Flip];
+        flip.Caption.Text = Text(bottom ? "TO_TOP" : "TO_BOTTOM");
+        flip.Node.TooltipText = Text(bottom ? "TO_TOP_HINT" : "TO_BOTTOM_HINT");
+
+        // The plot branch has its own row: the irreversible detonation never
+        // slides into a different action's slot as grid buttons disappear.
+        var host = QiHarvest.Host(_player);
+        _plot.Visible = host != null;
+        if (host == null) return;
+        var label = Line("HOST");
+        label.Add("Damage", QiHarvest.Payload(_player));
+        label.Add("Target", host.Name);
+        _host.Text = _host.TooltipText = label.GetFormattedText();
+        _detonate.Node.Visible = QiAction.Available(_player, QiCommand.Detonate);
+        SetEnabled(_detonate, ready && _detonate.Node.Visible);
     }
 
     private HBoxContainer Row()
@@ -181,10 +244,11 @@ internal sealed partial class QiPanel : PanelContainer
 
     private void Place(Rect2 bounds)
     {
-        Scale = Vector2.One * Mathf.Min(1.1f, Mathf.Min(bounds.Size.X / 1600f, bounds.Size.Y / 1000f));
-        Position = (bounds.Position + new Vector2(18 * Scale.X, bounds.Size.Y * .18f)).Round();
         CustomMinimumSize = new Vector2(_folded ? 226 : 358, 0);
         ResetSize();
+        var scale = Mathf.Min(1.1f, Mathf.Min(bounds.Size.X / 1600f, bounds.Size.Y / 1000f));
+        Scale = Vector2.One * Mathf.Min(scale, bounds.Size.Y * .51f / Mathf.Max(1, Size.Y));
+        Position = (bounds.Position + new Vector2(18 * Scale.X, bounds.Size.Y * .18f)).Round();
     }
 
 #if COMBAT_CHECK
@@ -235,6 +299,48 @@ internal sealed partial class QiPanel : PanelContainer
         }
         finally { host.Free(); }
     }
+
+    internal static async Task CheckView(Player player)
+    {
+        var tree = (SceneTree)Engine.GetMainLoop();
+        var host = new Control { Size = new Vector2(1600, 900) };
+        tree.Root.AddChild(host);
+        try
+        {
+            var panel = new QiPanel { _player = player };
+            host.AddChild(panel);
+            panel.SetProcess(false);
+            panel.Build();
+            panel.Refresh();
+            QiAvatarView.CheckPortrait(player, host, panel);
+            if (panel._plot.Visible || panel._arts.Count != 6 || panel._arts.Any(pair =>
+                pair.Value.Node.Visible != QiAction.Available(player, pair.Key) ||
+                pair.Value.Node.TooltipText.Contains("GZR_KZB") || pair.Value.Caption.Text.Contains("GZR_KZB")))
+                throw new InvalidOperationException("Qi avatar actions: wrong branch, availability, or localization");
+
+            // Force maximal occupancy without granting the player any powers or relics.
+            panel._artsGrid.Visible = true;
+            panel._artsGrid.Columns = 3;
+            foreach (var key in panel._arts.Values) key.Node.Visible = true;
+            panel._keepButton.Node.Visible = panel._pages.Visible = true;
+            panel._split.Node.GetParent<HBoxContainer>().Visible = panel._split.Node.Visible = panel._absorb.Node.Visible = true;
+            foreach (var card in panel._cards) card.Row.Visible = true;
+            foreach (var size in new[] { new Vector2(800, 450), new Vector2(1440, 1080), new Vector2(2560, 1080) })
+            {
+                var bounds = new Rect2(Vector2.Zero, size);
+                panel.Place(bounds);
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                panel.Place(bounds);
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                var rect = panel.GetGlobalRect();
+                if (!bounds.Encloses(rect) || rect.End.Y > size.Y * .71f || panel._arts.Values.Any(key =>
+                    !key.Node.GetGlobalRect().HasArea() || !rect.Grow(1).Encloses(key.Node.GetGlobalRect())))
+                    throw new InvalidOperationException($"Qi avatar panel: {rect} in {size}");
+            }
+            GD.Print("[CombatCheck] Qi avatar: transparent portrait, collision avoidance and full action grid at 800/1440/2560 passed");
+        }
+        finally { host.Free(); }
+    }
 #endif
 
     private void UpdateBody()
@@ -275,6 +381,7 @@ internal sealed partial class QiPanel : PanelContainer
         _keepButton.Caption.Text = Text(_keep ? "KEEP_ON" : "KEEP_OFF");
         _keepButton.Caption.Modulate = _keep ? Jade : Cream;
         bool ready = ReadyForInput;
+        UpdateArts(ready);
         SetEnabled(_inhale, ready && QiSea.CanInhale(_player));
         SetEnabled(_vent, ready && QiSea.CanVent(_player) && QiAction.Targets(_player).Any());
         SetEnabled(_split, ready && _vent.Node.IsEnabled && QiSea.CanSplit(_player));

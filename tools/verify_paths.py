@@ -28,7 +28,7 @@ tables = [json.loads(checked(root / 'localization' / lang / 'cards.json').read_t
                      object_pairs_hook=unique) for lang in ['zhs', 'eng']]
 expected = dict(ZhiDao=4, LiDao=1, JianDao=1, GuDao=5, JinDao=8, FengDao=9, GuangDao=7, TouDao=10,
                 MuDao=10, TuDao=6, ShiDao=11, YunDao=21, LuDao=21, GuChongDao=5, RenDao=8,
-                QiDao=11)  # Nine Gu and two fragments; Red Iron checked separately
+                QiDao=20)  # Fifteen Gu and five fragments; Red Iron checked separately
 inherited = dict(WillGu='ZhiDao', MetalGu='JinDao', BoneGu='GuDao', LuckRollCard='YunDao',
                   RulePathCard='LuDao', WormPathCard='GuChongDao', HumanCard='RenDao', ElementLuckCard='YunDao',
                   QiCard='QiDao')
@@ -37,8 +37,10 @@ if args.log:
     parent = check_parent(log)
 names, pictures, counts = [], set(), Counter()
 qi_cards = root / 'src/Cards/QiCards.cs'
+qi_expansion = root / 'src/Cards/QiExpansion.cs'
 qi_openings = []
-for file in sorted([*(root / 'src/Cards').glob('*Paths.cs'), root / 'src/Cards/RuleParity.cs', root / 'src/Cards/JieXianGu.cs', qi_cards]):
+for file in sorted([*(root / 'src/Cards').glob('*Paths.cs'), root / 'src/Cards/RuleParity.cs',
+                    root / 'src/Cards/JieXianGu.cs', qi_cards, qi_expansion]):
     src = file.read_text('utf-8-sig')
     if file == qi_cards:
         assert re.search(r'\bclass QiCard\b(?:(?!\bclass\b).)*?Tags\s*=>\s*\[ExpansionDaoTags\.QiDao\]', src, re.S), file
@@ -52,6 +54,11 @@ for file in sorted([*(root / 'src/Cards').glob('*Paths.cs'), root / 'src/Cards/R
             else:
                 assert (name, base) == ('XiaoJiaZiQiGu', 'PathVitalGu'), name
             continue
+        if file == qi_expansion:
+            assert base == 'QiCard', name
+        if base == 'QiCard':
+            rank = int(re.search(r'int Rank => (\d+);', body)[1])
+            assert (rank == 0) == name.endswith('Fragment'), (name,rank)
         assert name not in names and 'OnUpgrade(' in body, name
         names.append(name)
         tag = inherited.get(base) or re.search(r'Tags => \[GuZhenRenTags\.(\w+Dao)', body)[1]
@@ -130,8 +137,8 @@ if args.log:
     for check in (f'{CARD_COUNTS[parent]} extension cards loaded with portraits and formatted text.',
                   '19 Human Path cards and 7 Refinement Path moves passed.',
                   f'{vital_count} vital cards x 9 ranks and {path_count * 16} drafts passed.',
-                  '30 recipes and moves passed; 56 extension recipes in workshop pool.',
-                  '47 relics, linked luck and renewal passed.',
+                  '30 recipes and moves passed; 58 extension recipes in workshop pool.',
+                  '53 relics, linked luck and renewal passed.',
                   f'{path_count} heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check
 if args.names: print(','.join(names))

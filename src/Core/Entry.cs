@@ -55,6 +55,7 @@ public static class Entry
         RankVoiceBridge.Initialize();
         HeavenRouteLog.Initialize();
         CourtChallenge.Initialize();
+        QiDuke.Initialize();
         TribulationBalance.Initialize();
         RuleIntent.Initialize();
         RulePricing.Initialize();
@@ -140,6 +141,8 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeWuLiangQiHai>();
         ExtensionRecipeRegistry.Register<RecipeXiXi>();
         ExtensionRecipeRegistry.Register<RecipeHuAng>();
+        ExtensionRecipeRegistry.Register<RecipeGuiHaiQiZong>();
+        ExtensionRecipeRegistry.Register<RecipeShangQiBuJieXiaQi>();
         RefiningRestSite.Initialize();
         Events.RefinementEvents.Initialize();
         Ascension.Initialize();

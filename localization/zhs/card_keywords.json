@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_CANON_QI_SAC.title": "气囊藏蛊",
+  "GZR_KZB_CANON_QI_SAC.description": "原著中，气囊蛊能收存胆识蛊。这里借它把手牌送入气海。若气囊蛊本身入海，多看的2张牌留给下一次纳气。",
+  "GZR_KZB_CANON_QI_DUKE.title": "龙公战 · 争夺三气",
+  "GZR_KZB_CANON_QI_DUKE.description": "龙公以三气归来转阶时，按牌组结算一次。下回合，天气给18格挡，地气给1能量，人气多纳气2次。归海气宗抵天地二气。\n集齐三气另得2层气道道痕，龙公少2层九龙纹护身（全队一次）。",
+  "GZR_KZB_QI_DUKE.contest": "龙公，这口气我收下了。",
+  "GZR_KZB_QI_DUKE.counter": "三气归来？且看归谁！",
   "GZR_KZB_CANON_QI_VITAL.title": "气道本命 · 被动",
   "GZR_KZB_CANON_QI_VITAL.description": "无需打出本命。每个己方回合免费纳气1次。本战每累计5张牌入海，获得1层气道道痕。",
   "GZR_KZB_CANON_QI_VITAL_IMMORTAL.title": "气道本命 · 被动",
