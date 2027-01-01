@@ -103,9 +103,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 395, vitalCount = 13;
+        const int count = 396, vitalCount = 13;
 #else
-        const int count = 399, vitalCount = 14;
+        const int count = 400, vitalCount = 14;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)

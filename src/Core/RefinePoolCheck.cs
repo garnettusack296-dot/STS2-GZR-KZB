@@ -288,7 +288,7 @@ internal static class RefinePoolCheck
         var unrelated = await Put<Strike>();
         await Play<FanRanGu>(0);
         await Play<HuiRong>(1);
-        Check(hand.Cards.Single() == unrelated && body.Block == 4 && Damage() == 8 && Heat() == 2 && Products() == 0,
+        Check(hand.Cards.Single() == unrelated && body.Block == 4 && Damage() == 14 && Heat() == 2 && Products() == 0,
             "missing ingredients must not block play, grant extra rewards or consume unrelated cards");
         await Reset();
         var cancelled = await Put<YueMangGu>();

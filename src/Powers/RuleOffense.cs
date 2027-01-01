@@ -73,7 +73,7 @@ public sealed class RuleChainPower : ModPowerTemplate
     {
         if (!RuleAttack.Manual(Owner, play) || _last == play) return Task.CompletedTask;
         var matched = _last?.Card.Id == play.Card.Id;
-        _steps = matched ? Math.Min(_steps + 1, 3) : 1;
+        _steps = matched ? _steps + 1 : 1;
         _last = play;
         UpdateBonus();
         if (matched) Flash();

@@ -44,6 +44,7 @@ internal static class CourtChallengeSmokeCheck
             if (filter == "duke")
             {
                 await CheckRules(player, run);
+                await StealLifeCheck.Duke(player, run);
                 RunManager.Instance.CleanUp();
                 var host = await TwoPlayers(1);
                 var guest = await TwoPlayers(2);

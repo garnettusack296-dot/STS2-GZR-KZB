@@ -1,4 +1,6 @@
 {
+  "GZR_KZB_CANON_SPOILS.title": "偷道 · 战利品",
+  "GZR_KZB_CANON_SPOILS.description": "每次命中敌人（含被格挡），有5%概率偷到随机药水、卡牌或遗物。多段与群攻分别判定。胜利后在奖励栏领取。",
   "GZR_KZB_CANON_UNRAVEL.title": "解 · 白光所照",
   "GZR_KZB_CANON_UNRAVEL.description": "瞄准自己或敌人，松开确认。可解除虚弱、易伤、普通力量增益等；不移除格挡、灾劫或阶段机制。右键取消。",
   "GZR_KZB_CANON_UNRAVEL_FIELD.title": "千解 · 化势",

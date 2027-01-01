@@ -42,7 +42,7 @@ internal static class TheftCheck
         var options = CardCreationOptions.ForNonCombatWithUniformOdds([player.Character.CardPool], c => c is StolenMove or WuXiangShou);
         Check(CardFactory.CreateForReward(player, 3, options).Single().Card is WuXiangShou, "uniform reward leak");
         var all = ModelDb.AllCards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly && c.Tags.Contains(GuZhenRenTags.TouDao)).ToArray();
-        Check(all.Count(MainDaoResonanceSystem.IsStandardDroppableCard) == 10, "ordinary card count");
+        Check(all.Count(MainDaoResonanceSystem.IsStandardDroppableCard) == 11, "ordinary card count");
         foreach (var model in all)
         {
             var card = model.ToMutable();
@@ -58,12 +58,13 @@ internal static class TheftCheck
             }
         }
         Check(ModelDb.Power<SnatchedHitPower>().Icon?.GetWidth() == 88 && ModelDb.Power<ThiefDenPower>().Icon?.GetWidth() == 88, "icons");
-        GD.Print("[CombatCheck] Theft: 10 regular cards, 3 exclusive tokens, real panels, hover tips and icons passed");
+        GD.Print("[CombatCheck] Theft: 11 regular cards, 3 exclusive tokens, real panels, hover tips and icons passed");
         await Hands(player, combat);
         var next = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
         Check(!player.PlayerCombatState!.AllCards.Any(c => c is StolenMove) && !player.Creature.HasPower<ThiefDenPower>() &&
             !player.Creature.HasPower<StrengthPower>() && deck.SequenceEqual(player.Deck.Cards), "carryover to next combat or deck");
         await SnatchedHitCheck.Run(player, next);
+        await StealLifeCheck.Run(player, run);
     }
 
     private static async Task Hands(Player player, CombatState combat)
@@ -119,7 +120,8 @@ internal static class TheftCheck
         Check(Strength(enemy) == 0 && Strength(body) == 0, "temporary theft leaked across turns");
         await Reset(4);
         await Play<DaDaoGuiShou>();
-        Check(Strength(enemy) == -1 && Strength(body) == 1, "fragment could not steal from zero");
+        Check(Strength(enemy) == -1 && Strength(body) == 1 && enemy.MaxHp - enemy.CurrentHp == 16 && body.Block == 0,
+            "unguarded fragment must deal 9+7, steal one Strength and grant no Block");
         await Play<DaoQuXianGu>();
         Check(Strength(enemy) == -3 && Strength(body) == 3 && hand.Cards.Count == 2, "stealing below zero");
         Intent(new BuffIntent());
@@ -136,7 +138,7 @@ internal static class TheftCheck
         Check(body.Block == 3 && enemy.Block == 0 && Strength(body) == 3 && Strength(enemy) == -3,
             "finisher: partial Block or zero Strength");
         await Use(hand.Cards.OfType<StolenGuard>().Single(), 0);
-        Check(body.Block == 10, "guard should still work against an empty target");
+        Check(body.Block == 10 && enemy.MaxHp - enemy.CurrentHp == 5, "only the empty guard should deal bonus damage");
         GD.Print("[CombatCheck] Theft: 0 -> -1 -> -3, real +3, Artifact, expiry, partial and empty Block passed");
 
         await Reset(12);

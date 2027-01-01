@@ -66,6 +66,7 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
             if (this is LongJuanGu or FengHuaGu or FengDun or StartTailwind) yield return CanonTips.Tip("CYCLE");
             if (this is DaDaoXianGu or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ZeiChao)
                 yield return CanonTips.Tip("SNATCH");
+            if (Tags.Contains(GuZhenRenTags.TouDao)) yield return CanonTips.Tip("SPOILS");
             if (this is RefinedGu) yield return CanonTips.Tip("REFINED");
             if (this is SoulCard or SoulOrder or YanDiHaoLing || this is RefinedGu && Tags.Contains(ExpansionDaoTags.HunDao))
                 yield return CanonTips.Soul(this);

@@ -30,7 +30,7 @@ internal static class RulePricing
             h.Patch(AccessTools.DeclaredMethod(typeof(CardEnergyCost), nameof(CardEnergyCost.GetAmountToSpend)),
                 postfix: Handler(nameof(FreeX)));
             h.Patch(AccessTools.DeclaredMethod(typeof(Hook), nameof(Hook.ModifyCardPlayCount)),
-                postfix: Handler(nameof(CapDuel)));
+                postfix: Handler(nameof(CapLimitedUses)));
             h.Patch(AccessTools.DeclaredMethod(typeof(NCard), "UpdateEnergyCostVisuals", [typeof(PileType)]),
                 postfix: Handler(nameof(Label)));
             Ready = true;
@@ -98,9 +98,10 @@ internal static class RulePricing
             ____card.Owner.Creature.HasPower<RuleGatePower>()) __result = 0;
     }
 
-    private static void CapDuel(CardModel __1, ref int __result)
+    private static void CapLimitedUses(CardModel __1, ref int __result)
     {
         if (__1 is DouXianGu duel) __result = Math.Min(__result, duel.Left);
+        if (__1 is TouShengXianGu life) __result = Math.Min(__result, life.Remaining);
     }
 
     private static void Label(NCard __instance, PileType __0, MegaLabel ____energyLabel)

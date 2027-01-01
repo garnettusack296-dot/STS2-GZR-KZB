@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 # Both variants receive 77 common starting cards + 3 specific to their own Enslavement system.
-CARD_COUNTS = {'GuZhenRen': 399, 'MyGuZhenRen': 395}
+CARD_COUNTS = {'GuZhenRen': 400, 'MyGuZhenRen': 396}
 
 
 def check(log, parent=None):
@@ -37,7 +37,7 @@ def check(log, parent=None):
                  'StolenStrike', 'StolenGuard', 'StolenEdge', 'BoneVolley', 'ArmorBladeToken',
                  'SuiXinLianGu', 'ShanBengDiLie', 'XinJinHuoChuan', 'TouDeGuangYin',
                  'QiangGu', 'RuoGu', 'QiangXianGu', 'RuoXianGu', 'QiangRuoHuanWei', 'YiRuoShengQiang', 'JieXianGu', 'QianJie',
-                 'GongBeiXianGu', 'FangBeiXianGu', 'DouXianGu', 'GuanXianGu', 'LianXianGu'):
+                 'GongBeiXianGu', 'FangBeiXianGu', 'DouXianGu', 'GuanXianGu', 'LianXianGu', 'TouShengXianGu'):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
     for name in ('RecipeXinJinHuoChuan', 'RecipeTouDeGuangYin', 'RecipeYiRuoShengQiang', 'TribulationLedger', 'RecipeQianJie'):
         assert f'[GZR_KZB] [Content] Registered relic: {name} (' in log, name

@@ -57,6 +57,7 @@ public static class Entry
         TribulationBalance.Initialize();
         RuleIntent.Initialize();
         RulePricing.Initialize();
+        TheftSpoils.Initialize();
         UnravelCast.Initialize();
         WoodPreview.Initialize();
         NativeLuck.Initialize();

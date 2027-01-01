@@ -24,7 +24,15 @@ internal static class Theft
         var owner = play.Player.Creature;
         var before = target.Block;
         var cap = Math.Min(before, limit);
-        if (cap <= 0) return 0;
+        if (cap <= 0)
+        {
+            // Shared by Refinement and other paths: only Theft gets the empty-guard hit.
+            // Return zero Block so Purse and Empty Pouch retain their original bonuses.
+            if (before == 0 && limit > 0 && owner.IsAlive && target is { IsEnemy: true, IsAlive: true, IsHittable: true } &&
+                GuZhenRenTagRules.HasEffectiveTag(play.Card, GuZhenRenTags.TouDao))
+                await CreatureCmd.Damage(context, target, limit, ValueProp.Unpowered, play.Card, play);
+            return 0;
+        }
         await CreatureCmd.LoseBlock(context, target, cap, owner);
         var taken = Math.Clamp(before - target.Block, 0, cap);
         if (taken > 0 && owner.IsAlive) await CreatureCmd.GainBlock(owner, taken, ValueProp.Unpowered, play);

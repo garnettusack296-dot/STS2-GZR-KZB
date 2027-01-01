@@ -117,7 +117,7 @@ public abstract partial class OpeningCard
 
             case StartPurse:
                 var taken = await StealBlock(ctx, play);
-                await Strike(ctx, play);
+                if (body.IsAlive && play.Target!.IsAlive) await Strike(ctx, play);
                 if (taken == 0) await Theft.TakeStrength(ctx, play, 1, temporary: true);
                 break;
             case StartExploit:

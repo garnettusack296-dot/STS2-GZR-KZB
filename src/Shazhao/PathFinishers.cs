@@ -51,7 +51,8 @@ public sealed class ImmortalGhostHand() : ExtensionShaZhaoCardBase(1, CardType.S
 {
     public override IEnumerable<CardTag> Tags => [GuZhenRenTags.TouDao];
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
-    protected override IEnumerable<IHoverTip> AdditionalHoverTips => [.. base.AdditionalHoverTips, CanonTips.Tip("SNATCH")];
+    protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
+        [.. base.AdditionalHoverTips, CanonTips.Tip("SNATCH"), CanonTips.Tip("SPOILS")];
     public override bool GainsBlock => true;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Steal", 20), new PowerVar<StrengthPower>(3)];
     protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)

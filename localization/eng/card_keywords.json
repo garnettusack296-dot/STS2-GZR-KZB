@@ -1,4 +1,6 @@
 {
+  "GZR_KZB_CANON_SPOILS.title": "Theft · Spoils",
+  "GZR_KZB_CANON_SPOILS.description": "Each hit on an enemy, even if blocked, has a 5% chance to steal a random Potion, card or Relic. Each hit and target rolls separately. Collect your spoils as extra rewards after victory.",
   "GZR_KZB_CANON_UNRAVEL.title": "Unravel · White Light",
   "GZR_KZB_CANON_UNRAVEL.description": "Aim at yourself or an enemy and release to confirm. Removes ordinary effects such as Weak, Vulnerable or positive Strength, not Block, trials or phase mechanics. Right-click cancels.",
   "GZR_KZB_CANON_UNRAVEL_FIELD.title": "Unravel the Field",

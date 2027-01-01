@@ -92,10 +92,11 @@ internal static class RuleOffenseCheck
         await Use(repeat, false, 5, 5, 3, 3);
         await Use(await Put<StartFlurry>(), false, 7, 7);
         await Use(await Put<StartFlurry>(), false, 9, 9);
-        await Use(await Put<StartFlurry>(), false, 9, 9);
+        await Use(await Put<StartFlurry>(), false, 11, 11);
+        await Use(await Put<StartFlurry>(), false, 13, 13);
         await Use(await Put<StartCharge>(), false, 7);
         await Use(await Put<StartFlurry>(), false, 3, 3);
-        GD.Print("[CombatCheck] Rule offense: manual chains, previews, clones, autoplay, replay and cap passed");
+        GD.Print("[CombatCheck] Rule offense: uncapped chains through +10, previews, clones, autoplay, replay and reset passed");
 
         int Floor() => body.GetPower<RuleFloorPower>()?.Amount ?? 0;
         await RuleFloorPower.Grant(context, previous, 8);

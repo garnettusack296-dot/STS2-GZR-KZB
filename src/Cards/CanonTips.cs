@@ -87,7 +87,7 @@ internal static class CanonTips
     internal static IEnumerable<IHoverTip> Vital(IEnumerable<IHoverTip> tips, int rank, PathVitalGu? card = null)
     {
         if (card is ShengLianGu) yield return Tip("HEAT");
-        if (card is QieXiGu) yield return Tip("SNATCH");
+        if (card is QieXiGu) { yield return Tip("SNATCH"); yield return Tip("SPOILS"); }
         if (card is FengRenGu) yield return Tip("WIND");
         if (card is DiLiGu) yield return Tip("EARTH_GUARD");
         if (card is GuRouTuanYuanGu) yield return Tip("BONE_SHELL");
