@@ -16,8 +16,12 @@ internal static class RefiningWaiverCheck
 {
     internal static async Task Run(Player player, RunState run, string path = "refine")
     {
-        var aperture = path is "metal" or "roots" ? ModelDb.Relic<Parent.Relics.KongQiao4>().ToMutable()
-            : ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable();
+        var aperture = path switch
+        {
+            "qi" => ModelDb.Relic<Parent.Relics.KongQiao5>().ToMutable(),
+            "metal" or "roots" => ModelDb.Relic<Parent.Relics.KongQiao4>().ToMutable(),
+            _ => ModelDb.Relic<Parent.Relics.KongQiao2>().ToMutable()
+        };
         player.AddRelicInternal(aperture, silent: true);
         try
         {
@@ -52,6 +56,15 @@ internal static class RefiningWaiverCheck
                 await Play(combat.CreateCard<XiWangGu>(player), 0, 0);
                 await Play(combat.CreateCard<StartRelic>(player), 0, 0);
                 await Play(combat.CreateCard<QingTongSheLiGu>(player), 0, 0);
+            }
+            else if (path == "qi")
+            {
+                await Play(combat.CreateCard<XiaoJiaZiQiGu>(player), 0, 0);
+                await Play(combat.CreateCard<YingQiGu>(player), 0, 0, rank: 3);
+                var held = combat.CreateCard<StartStoneSkin>(player);
+                await CardPileCmd.Add(held, PileType.Draw, skipVisuals: true);
+                await QiSea.Swallow(context, player, [held]);
+                await Play(combat.CreateCard<YangMeiTuQiGu>(player), 0, 0, rank: 4);
             }
             else if (path == "light")
             {
@@ -112,6 +125,7 @@ internal static class RefiningWaiverCheck
                 "roots" => "[CombatCheck] Wood waiver: rank 4, Lotus + two Flowers + two Moonlights paid 0/0/0/0/1",
                 "taste" => "[CombatCheck] Food waiver: five free cards + two Moonlights paid 0/0/0/0/0/0/1",
                 "human" => "[CombatCheck] Human waiver: Hope + Primer + Copper + two Moonlights paid 0/0/0/0/1",
+                "qi" => "[CombatCheck] Qi waiver: rank 5, Vital + Hard Qi + Exhale + two Moonlights paid 0/0/0/0/1",
                 "luck" => "[CombatCheck] Luck waiver: rank 2, Fortune + Guide + two Moonlights paid 0/0/0/1",
                 "bone" => "[CombatCheck] Bone waiver: rank 2, both Bamboo cards + two Moonlights paid 0/0/0/1",
                 "earth" => "[CombatCheck] Earth waiver: rank 2, Vital + Pit + Shallow Pit + two Moonlights paid 0/0/0/0/1",

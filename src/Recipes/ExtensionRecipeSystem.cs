@@ -111,7 +111,7 @@ public static class ExtensionRecipeCraftSystem
     public static IEnumerable<ExtensionRecipeRelicBase> GetAvailableRecipes(Player player) =>
         player.Relics
             .OfType<ExtensionRecipeRelicBase>()
-            .Where(static r => !r.IsCrafted);
+            .Where(r => !r.IsCrafted && !r.IsMelted && r.CanAssemble(player));
 
     public static IEnumerable<ExtensionRecipeRelicBase> GetCraftableRecipes(Player player) =>
         GetAvailableRecipes(player).Where(r => CanCraft(player, r));
@@ -149,7 +149,8 @@ public static class ExtensionRecipeCraftSystem
             selectedIngredients.Add(selected);
         }
 
-        if (recipe.IsCrafted || !player.Relics.Contains(recipe) ||
+        // The owner, domain or deck may have changed while the picker was open.
+        if (!GetAvailableRecipes(player).Contains(recipe) ||
             selectedIngredients.Where((card, i) => !player.Deck.Cards.Contains(card) ||
                 !MatchesIngredient(recipe.Ingredients[i], card)).Any())
         {
@@ -249,7 +250,7 @@ public static class ExtensionRecipeCraftSystem
     }
 
     private static bool MatchesIngredient(ExtensionRecipeIngredient ingredient, CardModel card) =>
-        card is not Cards.OpeningCard &&
+        card is not (Cards.OpeningCard or Cards.QiWallFragment or Cards.QiShearFragment) &&
         (card is not AbstractBenMingGuCard || EnterSynthesis != null) &&
         (ingredient.Matches(card) || card is FangWeiGu { IsUpgraded: true });
 }

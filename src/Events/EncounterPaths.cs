@@ -29,6 +29,10 @@ internal static class EncounterPaths
             yield return ModelDb.Event<GzrKzbEventBlessedLand>();
             yield return ModelDb.Event<GzrKzbEventTribulation>();
         }
+        // Append after the old slot draws. Use the native visited-ID guard so
+        // a missed event can return in the following act, but a taken one cannot.
+        if (act is 0 or 1) yield return ModelDb.Event<GzrKzbEventQiTide>();
+        if (act is 1 or 2) yield return ModelDb.Event<GzrKzbEventQiEcho>();
     }
 
     internal static void Insert(RoomSet rooms, RunState run, int act)

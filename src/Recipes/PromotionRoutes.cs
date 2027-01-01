@@ -9,6 +9,10 @@ internal static class PromotionRoutes
 {
     internal static IEnumerable<(CardModel Source, CardModel Result)> Steps()
     {
+        // 气道：两条常规蛊改炼。秘境、杀招和残式不参与。
+        yield return (ModelDb.Card<QiJiaGu>(), ModelDb.Card<YingQiGu>());
+        yield return (ModelDb.Card<FengQiGu>(), ModelDb.Card<ZhaoQiGu>());
+
         // 风道：旋风转群攻，凉风转闪避，最后分别强化道痕或周转。
         yield return (ModelDb.Card<XuanFengGu>(), ModelDb.Card<LongJuanGu>());
         yield return (ModelDb.Card<LongJuanGu>(), ModelDb.Card<FengLiGu>());

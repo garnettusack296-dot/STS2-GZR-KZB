@@ -228,6 +228,10 @@ public static class MainDaoResonanceSystem
             var rewardCard = GetRecipeRewardCard(relic);
             if (rewardCard != null && MatchesMainDao(rewardCard, mainDaoTags))
             {
+                // A missing domain or an already owned Qi move rules out priority,
+                // not a natural drop. Keep the original pool if no formula qualifies.
+                if (relic is ExtensionRecipeRelicBase formula && rewardCard.Tags.Contains(Cards.ExpansionDaoTags.QiDao) &&
+                    !formula.CanAssemble(player)) continue;
                 preferred.Add(relic);
             }
         }

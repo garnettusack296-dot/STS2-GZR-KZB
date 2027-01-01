@@ -82,12 +82,14 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
                 yield return HoverTipFactory.FromPower<Powers.HuiChunPower>();
             if (this is LianYunGu or DuanYunGu) yield return HoverTipFactory.FromPower<Powers.LinkedLuckPower>();
             if (this is FengDun or FenGuang or HuiGuang or HongDun or QingShang or DaDaoGuiShou or WuXiangShou or ShenBuZhi or GuiBuJue or JianMianBuXiangShi or ChiKu or ChiKui or ChiJi ||
-                this is FeiQian or BiHuo or NaYun or SanYun or XiaoZai or PoYun or ShanBengDiLie || this is RefiningCard && Rank == 0)
+                this is FeiQian or BiHuo or NaYun or SanYun or XiaoZai or PoYun or ShanBengDiLie
+                or QiWallFragment or QiShearFragment || this is RefiningCard && Rank == 0)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.
             var original = this is QiangRuoHuanWei or WillGu or SuoHouGu or CangFengGu or NianShouLinGu or NianShouTongGu or BranchGu
                 or CuiHuoGu or WenLuGu or NingCuiGu or RongCaiGu or LengCuiGu or DingHuoGu or FengXiangGu or JingLianGu;
             var adapted = original || this is QiangGu or RuoGu or QiangXianGu or RuoXianGu
+                or QiJiaGu or BaoQiGu or YingQiGu or ZhaoQiGu or YangMeiTuQiGu
                 or GongBeiXianGu or FangBeiXianGu or DouXianGu or GuanXianGu or LianXianGu
                 or ElementLuckCard or ZouYunGu or ShiYunGu or LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
                 or FanRanGu or JianJiaoXianGu or BuGuaGuiXianGu or BaiBaShiNuXianGu

@@ -75,16 +75,26 @@ for purpose in 'PICK COST REPLAY AIM NONE BLOCKED JIE_SELF JIE_ENEMY SELF ENEMY 
 files.update({'Cards/RuleParity':5, 'Powers/RuleParityPowers':5, 'Relics/TribulationLedger':1,
               'Recipes/RecipeYiRuoShengQiang':1, 'Shazhao/YiRuoShengQiang':1})
 files.update({'Cards/PilgrimageChoices':4, 'Cards/SpentGuMaterial':1, 'Relics/AscensionSeal':1, 'Relics/MarketLetter':1})
+qi = {'Cards/QiCards':16, 'Shazhao/QiMoves':6, 'Recipes/QiRecipes':6, 'Core/QiInheritance':2,
+      'Powers/QiDaoDaoHenPower':1, 'Powers/QiCardPowers':4, 'Powers/QiMovePowers':1,
+      'Relics/QiLands':2, 'Relics/TwoMillionQi':1}
+files.update(qi)
 for lang in ('zhs','eng'):
     for table in ('events','rest_site_ui'):
         tables[lang,table]=json.loads(load(f'localization/{lang}/{table}.json').read_text('utf-8-sig'))
 events={k for k in tables['zhs','events'] if k.startswith('GZR_KZB_EVENT_')}
 assert events == {k for k in tables['eng','events'] if k.startswith('GZR_KZB_EVENT_')}
-assert len(events)>66 and sum(k.endswith('.title') and '.pages.' not in k for k in events)==10
-for prefix in ('GZR_KZB_MARKET_', 'GZR_KZB_INQUIRY_', 'GZR_KZB_FURNACE_', 'GZR_KZB_INHERITANCE'):
+event_titles = {k for k in events if k.endswith('.title') and '.pages.' not in k}
+assert {'GZR_KZB_EVENT_QI_TIDE.title', 'GZR_KZB_EVENT_QI_ECHO.title'} <= event_titles
+assert len([k for k in events if not k.startswith('GZR_KZB_EVENT_QI_')])>66 and len(event_titles)==12
+for prefix in ('GZR_KZB_MARKET_', 'GZR_KZB_INQUIRY_', 'GZR_KZB_FURNACE_', 'GZR_KZB_INHERITANCE', 'GZR_KZB_QI_'):
     keys = {k for k in tables['zhs','card_selection'] if k.startswith(prefix)}
     assert keys and keys == {k for k in tables['eng','card_selection'] if k.startswith(prefix)}
     for k in keys: check('card_selection', k)
+qi_prompts = {'GZR_KZB_QI_' + k for k in ('INHALE', 'SKIP', 'ABSORB', 'EXHALE')}
+qi_prompts.update('GZR_KZB_QI_UI_' + k for k in 'FOLD OPEN STATS INHALE VENT ABSORB SPLIT KEEP_ON KEEP_OFF PREVIOUS NEXT BLADE AEGIS WIND VITAL TAINTED PRIMAL'.split())
+qi_prompts.add('GZR_KZB_INQUIRY_QI_LAND')
+assert qi_prompts <= tables['zhs','card_selection'].keys(), qi_prompts - tables['zhs','card_selection'].keys()
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_FURNACE.'+key)
 for key in events: check('events',key)
 for key in ['name','description','descriptionDisabled']: check('rest_site_ui','OPTION_GZR_KZB_REFINE.'+key)
@@ -104,7 +114,9 @@ for path,count in files.items():
     for name in names:
         key='GZR_KZB_'+table[:-1].upper()+'_'+stem(name)
         if args.log: assert f'{name} (id={key})' in log,name
-        check(table,key+'.title');check(table,key+'.description',path in refining)
+        check(table,key+'.title')
+        # These Qi cards embed translated prose in SmartFormat conditionals.
+        check(table,key+'.description',path in refining or name in ('XiaoJiaZiQiGu','ZhaoQiGu','FengQiGu'))
         if table=='relics':
             check(table,key+'.flavor')
             img=png('relics/'+name+'.png',(128,128))
@@ -121,7 +133,7 @@ for path,count in files.items():
         digest=hashlib.sha256(img.tobytes()).digest();assert digest not in hashes,name
         hashes.add(digest)
 
-assert len(ingredient_prompts)==68, 'expected two distinct prompts per recipe'
+assert len(ingredient_prompts)==80, 'expected two distinct prompts per recipe'
 
 # Test fixtures also apply parent-specific powers that aren't shipped by both mods.
 sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') if not p.name.endswith('SmokeCheck.cs'))
@@ -132,4 +144,4 @@ for name in ('BindMarkPower','RetainerPower'):
 powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower','BindMarkPower','RetainerPower'})  # parent-specific, checked by verify_parent.py
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
-else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, 10 events and {len(ingredient_prompts)} ingredient prompts')
+else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, {len(event_titles)} events and {len(ingredient_prompts)} ingredient prompts')

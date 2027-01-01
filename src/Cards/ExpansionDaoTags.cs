@@ -9,6 +9,7 @@ namespace GZR_KZB.Cards;
 [RegisterOwnedCardTag("LianDao")]
 [RegisterOwnedCardTag("RenDao")]
 [RegisterOwnedCardTag("HunDao")]
+[RegisterOwnedCardTag("QiDao")]
 #if !MY_GUZHENREN
 [RegisterOwnedCardTag("NuDao")]
 #endif
@@ -17,6 +18,7 @@ public sealed class ExpansionDaoTags
     public static readonly CardTag LianDao = Resolve("LianDao");
     public static readonly CardTag RenDao = Resolve("RenDao");
     public static readonly CardTag HunDao = Resolve("HunDao");
+    public static readonly CardTag QiDao = Resolve("QiDao");
 #if !MY_GUZHENREN
     public static readonly CardTag NuDao = Resolve("NuDao");
 #endif
@@ -34,6 +36,7 @@ public sealed class ExpansionDaoTags
             paths.Add(LianDao);
             paths.Add(RenDao);
             paths.Add(HunDao);
+            paths.Add(QiDao);
 #if !MY_GUZHENREN
             paths.Add(NuDao);
 #endif

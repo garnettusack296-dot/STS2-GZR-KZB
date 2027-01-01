@@ -59,6 +59,7 @@ public static class ModSettingsPage
         ("fire", "炎道", "Fire", () => GuZhenRenTags.YanDao),
         ("sword", "剑道", "Sword", () => GuZhenRenTags.JianDao),
         ("soul", "魂道", "Soul", () => ExpansionDaoTags.HunDao),
+        ("qi", "气道", "Qi", () => ExpansionDaoTags.QiDao),
         ("refine", "炼道", "Refinement", () => ExpansionDaoTags.LianDao),
 #if !MY_GUZHENREN
         ("enslavement", "奴道", "Enslavement", () => ExpansionDaoTags.NuDao),
@@ -326,6 +327,6 @@ public static class ModSettingsPage
 
     private static string GetRecipePriorityDescription() =>
         IsChinese
-            ? "优先获得共鸣流派的蛊方，集齐后再掉落其他流派。"
-            : "Prioritize recipes matching the resonance path until all are owned.";
+            ? "优先获得共鸣流派的蛊方。气道杀招已有成品或缺少所需秘境时，对应蛊方不享受优先。没有可优先的蛊方时照常掉落。"
+            : "Favor recipes matching your path. Qi recipes lose priority if you already own the move or lack its required domain. If none qualify, keep normal drops.";
 }

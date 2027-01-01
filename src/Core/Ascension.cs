@@ -67,6 +67,7 @@ internal static class Ascension
             !NeedsSeal(current) || !player.Creature.IsAlive) return;
         var seal = (AscensionSeal)ModelDb.Relic<AscensionSeal>().ToMutable();
         seal.InquiryPending = newlyAscended;
+        seal.QiLandPending = newlyAscended && QiInheritance.HasVital(player);
         await RelicCmd.Obtain(seal, player);
     }
 

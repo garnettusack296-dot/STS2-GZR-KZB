@@ -1,6 +1,9 @@
 #if COMBAT_CHECK
 using Godot;
+using GZR_KZB.Cards;
 using GZR_KZB.Events;
+using GZR_KZB.Relics;
+using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
@@ -48,9 +51,10 @@ internal static class EncounterPathsCheck
             await Retreat(run, p);
             await Countdown(run, p);
             await Inheritance(run, p, selector);
-            GD.Print("[CombatCheck] EncounterPaths: 3 natural + paid map, queues, mortal XP cap, pending tribulation, refusal, 5 paths, costs and save passed");
+            GD.Print("[CombatCheck] EncounterPaths: 5 natural + paid map, queues, mortal XP cap, pending tribulation, refusal, 5 paths, costs and save passed");
         }
         finally { manager.CleanUp(); }
+        await QiEncounters();
     }
 
     private static void Queues(RunState run, Player p)
@@ -59,7 +63,8 @@ internal static class EncounterPathsCheck
         var other = RunState.CreateForTest([Player.CreateForNewRun<Ironclad>(UnlockState.all, 1)], seed: "LANDSPIRIT");
         var custom = RunState.CreateForTest([Fang()], isCustomGame: true, seed: "LANDSPIRIT");
         var models = Enumerable.Range(0, 3).SelectMany(EncounterPaths.Candidates).DistinctBy(e => e.Id).ToArray();
-        Check(models.Length == 3 && !models.Contains(EncounterPaths.ForRumor(p)) && !EncounterPaths.Candidates(3).Any() &&
+        Check(models.Length == 5 && models.OfType<QiEncounter>().Count() == 2 &&
+            !models.Contains(EncounterPaths.ForRumor(p)) && !EncounterPaths.Candidates(3).Any() &&
             !ModelDb.AllSharedEvents.OfType<PathEvent>().Any(), "wrong catalog / global or final-act leak");
         for (int act = 0; act < 3; act++)
         {
@@ -71,7 +76,7 @@ internal static class EncounterPathsCheck
             var rooms = run.Act.GetRoomsDebug();
             var vanilla = other.Act.GetRoomsDebug();
             var paths = rooms.events.OfType<PathEvent>().ToList();
-            Check(paths.Count == new[] { 1, 3, 2 }[act] && EncounterPaths.Candidates(act).All(paths.Contains) &&
+            Check(paths.Count == new[] { 2, 5, 3 }[act] && EncounterPaths.Candidates(act).All(paths.Contains) &&
                 paths.All(e => rooms.events.IndexOf(e) < 6) && rooms.events.OfType<RefinementEvent>().Count() == 1,
                 "wrong per-act order " + act);
             Check(!custom.Act.GetRoomsDebug().events.Any(e => e is PathEvent or RefinementEvent) &&
@@ -93,6 +98,68 @@ internal static class EncounterPathsCheck
         var aperture = (Parent.Relics.AbstractKongQiaoRelic)ModelDb.Relic<T>().ToMutable();
         p.AddRelicInternal(aperture, silent: true);
         return aperture;
+    }
+
+    private static async Task QiEncounters()
+    {
+        var p = Fang();
+        var run = RunState.CreateForTest([p], seed: "QITIDE");
+        var manager = RunManager.Instance;
+        LocalContext.NetId = p.NetId;
+        try
+        {
+            manager.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
+            Floor(run, 0);
+            var tide = ModelDb.Event<GzrKzbEventQiTide>();
+            var echo = ModelDb.Event<GzrKzbEventQiEcho>();
+            // Generate before the player has chosen a Vital Gu. Pull from the
+            // actual cursor rather than manually putting a model at its head.
+            run.Act.GenerateRooms(run);
+            Check(!tide.IsAllowed(run) && !echo.IsAllowed(run), "Qi events leaked to a non-Qi deck");
+            Add(p, ModelDb.Card<QiJiaGu>());
+            Check(!tide.IsAllowed(run), "one ordinary card claimed a Qi domain");
+            var immortal = Add(p, ModelDb.Card<HuaQiXianGu>());
+            Check(tide.IsAllowed(run) && !QiInheritance.HasVital(p), "two-card Qi entry unavailable");
+
+            EventModel PullQi()
+            {
+                for (var i = 0; i < 6; ++i)
+                {
+                    var pulled = run.Act.PullNextEvent(run);
+                    run.Act.MarkRoomVisited(RoomType.Event);
+                    if (pulled is QiEncounter) return pulled;
+                }
+                throw new InvalidOperationException("No reachable Qi event in act " + run.CurrentActIndex);
+            }
+
+            Check(PullQi() == tide && run.VisitedEventIds.Contains(tide.Id), "first Qi cursor");
+            var ev = await Open(p, tide);
+            var stale = Option(ev, "XI");
+            await Choose(ev, "HU");
+            await stale.Chosen();
+            Check(p.GetRelic<HuDi>() is { MoveGranted: true } && p.GetRelic<XiDi>() == null &&
+                p.Deck.Cards.OfType<HuAng>().Count() == 1 && !p.Deck.Cards.OfType<XiXi>().Any(), "Hu Di reward / stale sibling");
+            Floor(run, 1);
+            run.Act.GenerateRooms(run);
+            Check(PullQi() == echo && run.VisitedEventIds.Contains(echo.Id), "second Qi cursor repeated a visited event");
+            ev = await Open(p, echo);
+            Check(ev.CurrentOptions.Count == 2 && ev.CurrentOptions.All(o => !o.TextKey.EndsWith(".HU")), "duplicate domain offered");
+            await Choose(ev, "XI");
+            var xi = p.GetRelic<XiDi>()!;
+            Check(xi is { MoveGranted: true } && RelicModel.FromSerializable(xi.ToSerializable()) is XiDi { MoveGranted: true } &&
+                p.Deck.Cards.OfType<XiXi>().Count() == 1 && p.Deck.Cards.OfType<HuaQiXianGu>().Single() == immortal &&
+                p.Relics.OfType<QiLand>().Count() == 2 && p.Relics.OfType<QiLand>().All(r => !r.IsAllowedInShops &&
+                    !r.IsAllowed(run) && r.HoverTips.Any() && !r.DynamicDescription.GetFormattedText().Contains('{')),
+                "Xi Di, move save, immortal uniqueness or random relic leak");
+            var max = p.Creature.MaxHp;
+            await Choose(await Open(p, echo), "BREATHE");
+            Check(p.Creature.MaxHp == max + 4 && p.Relics.OfType<QiLand>().Count() == 2, "repeat fallback or duplicate domain");
+            await CardPileCmd.RemoveFromDeck(p.Deck.Cards.OfType<XiXi>().Single(), showPreview: false);
+            await xi.AfterObtained();
+            Check(!p.Deck.Cards.OfType<XiXi>().Any(), "reissued a previously removed move");
+            GD.Print("[CombatCheck] Qi domains: real event cursors, Hu then Xi, save, stale option, unique move, fallback and removal passed");
+        }
+        finally { manager.CleanUp(); }
     }
 
     private static CardModel Add(Player p, CardModel model)

@@ -21,8 +21,10 @@ def tokens(text):
 
 zh, en = (table(lang, 'cards') for lang in ['zhs', 'eng'])
 assert en.keys() <= zh.keys()
-rows = re.findall(r'^\|([^|]+)\|([^|]+)\|([^|]+)\|$', read(root / '逐卡校勘.md'), re.M)
+document = read(root / '逐卡校勘.md')
+rows = re.findall(r'^\|([^|]+)\|([^|]+)\|([^|]+)\|$', document, re.M)
 review = unique([(name, rank) for name, rank, note in rows if name not in ('牌名', '---') and note.strip()])
+assert f'两版合计 {len(review)} 个卡牌身份' in document.splitlines()[0], 'Stale card count in review heading'
 
 def rank_of(base, body):
     if base == 'ElementLuckCard':
@@ -60,7 +62,7 @@ for path in (root / 'src').rglob('*.cs'):
         expected = review[title].lstrip('设创')
         assert rank == expected, (title, rank, expected)
         adapted = (base in ('WillGu', 'BranchGu', 'ElementLuckCard') or
-                   (base in ('OpeningCard', 'OpeningRoll') and rank != '—') or
+                   (base in ('OpeningCard', 'OpeningRoll', 'QiOpening') and rank != '—') or
                    bool(re.search(r'\b' + name + r'\b', source.split('var original =')[1].split('var tips =')[0])))
         assert review[title].startswith(('设', '创')) == adapted, title
         if '仙蛊' in title or path.name == 'ZhouDaoXianGuCards.cs':
@@ -68,7 +70,16 @@ for path in (root / 'src').rglob('*.cs'):
         if 'AdditionalHoverTips =>' in body:
             assert 'base.AdditionalHoverTips' in body, title
 variants = {'GZR_KZB_CARD_LANG_HUN_GU.description.' + variant for variant in ('kai', 'legacy')}
-assert set(zh) == {stem + suffix for stem in seen for suffix in ('.title', '.description')} | variants
+qi_vital = 'GZR_KZB_CARD_XIAO_JIA_ZI_QI_GU.'
+qi_titles = {qi_vital + stage for stage in ('noviceTitle', 'immortalTitle')}
+qi_prompt = 'GZR_KZB_CARD_HUA_QI_XIAN_GU.selectionScreenPrompt'
+assert set(zh) == {stem + suffix for stem in seen for suffix in ('.title', '.description')} | variants | qi_titles | {qi_prompt}
+for cards in (zh, en):
+    forms = [cards[qi_vital + stage].strip() for stage in ('noviceTitle', 'title', 'immortalTitle')]
+    assert all(forms) and len(set(forms)) == 3 and not any(tokens(name) for name in forms), forms
+    assert cards[qi_prompt].strip() and not tokens(cards[qi_prompt]), qi_prompt
+assert zh[qi_vital + 'noviceTitle'] == '小家子气蛊·初识'
+assert zh[qi_vital + 'immortalTitle'] == '大家之气仙蛊'
 for key in variants:
     assert tokens(zh[key]) == tokens(en[key]) == tokens(zh[key.rsplit('.', 1)[0]]), key
 assert len(review) == len(seen) == len({zh[s + '.title'] for s in seen})
@@ -89,6 +100,7 @@ assert unique(entries).keys() == audited, 'Source audit mismatches registered ca
 print(f'PASS: {len(entries)} non-recipe cards with source or explicit uncertainty')
 zh_tips, en_tips = (table(lang, 'card_keywords') for lang in ['zhs', 'eng'])
 assert set(zh_tips) == set(en_tips)
+assert zh_tips['GZR_KZB_PATH_QI.title'] == '气道' and en_tips['GZR_KZB_PATH_QI.title'].strip()
 assert {k for k in zh_tips if k.startswith('GU_ZHEN_REN_')} == {
     f'GU_ZHEN_REN_KEYWORD_{stem}_DAO.description'
     for stem in 'GUANG GU GU_CHONG JIN LU MU SHI TU TOU YAN ZHI YUN ZHOU'.split()}

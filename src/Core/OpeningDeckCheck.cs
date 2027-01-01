@@ -73,6 +73,39 @@ internal static class OpeningDeckCheck
             One<StartResolve>(GuZhenRenTags.ZhiDao), "Sha Gu needs nine distinct starters across seven paths");
     }
 
+    private static void CheckQiDeck(Player player, IEnumerable<CardModel> pool)
+    {
+        var qi = ExpansionDaoTags.QiDao;
+        var basics = player.Deck.Cards.OfType<OpeningCard>().ToArray();
+        Check(basics.Count(c => GuZhenRenTagRules.HasEffectiveTag(c, qi)) == 7 &&
+            basics.OfType<StartStoneSkin>().Count() == 2, "Qi opening affinity");
+        var offers = MainDaoResonanceSystem.GetCandidates(player, pool, [qi], []);
+        Check(offers.DistinctBy(c => c.Id).Count() == 11 && offers.Any(c => c is QiWallFragment) &&
+            offers.Any(c => c is QiShearFragment), "Qi rewards or fragments missing");
+        if (ModSettingsPage.PreferredTag() is { } choice && choice != qi && choice != GuZhenRenTags.ShaDao) return;
+        Check(Pilgrimage.Primary(player).SetEquals([qi]), "Qi Vital not recognized as main path");
+        if (!ModSettingsPage.EnableMainDaoRecipePriority) return;
+
+        List<RelicModel> Prefer(IEnumerable<RelicModel> source)
+        {
+            var options = source.ToList();
+            MainDaoResonanceSystem.GetUnownedRecipesPostfix(player, ref options);
+            return options;
+        }
+        var preferred = Prefer(ExtensionRecipeRegistry.ResolveAll());
+        Check(preferred.Count == 4 && preferred.All(r => r is RecipeQiWall or RecipeQiShear or RecipeYiQiDaQinNa or
+            RecipeWuLiangQiHai), "Qi recipe priority before gaining either domain");
+        var owned = player.RunState.CreateCard<Shazhao.QiWall>(player);
+        player.Deck.AddInternal(owned, silent: true);
+        try
+        {
+            RelicModel[] natural = [ModelDb.Relic<RecipeQiWall>(), ModelDb.Relic<RecipeXiXi>(),
+                ModelDb.Relic<RecipeHuAng>(), ModelDb.Relic<RecipeGuMuQiuLong>()];
+            Check(Prefer(natural).SequenceEqual(natural), "unavailable Qi recipes changed natural drops");
+        }
+        finally { player.Deck.RemoveInternal(owned, silent: true); player.RunState.RemoveCard(owned); }
+    }
+
     internal static async Task Run()
     {
         var manager = RunManager.Instance;
@@ -81,8 +114,9 @@ internal static class OpeningDeckCheck
         var unique = new HashSet<string>();
         var choices = ModelDb.AllCards.OfType<AbstractBenMingGuCard>()
             .Where(v => OpeningDecks.For(v) != null).ToArray();
-        var count = ModSettingsPage.ResolvePath("enslavement") == null ? 21 : 22;
-        Check(choices.Length == count && registered.Length == 80, "missing Vital Gu or starter models");
+        var hasEnslavement = ModSettingsPage.ResolvePath("enslavement") != null;
+        var count = hasEnslavement ? 23 : 22;
+        Check(choices.Length == count && registered.Length == 84, "missing Vital Gu or starter models");
         Check(!registered.Any(c => c.Tags.Contains(GuZhenRenTags.ShaDao)), "Killing starter still registered");
         Check(!CardFactory.FilterForCombat(registered).Any(), "combat generation");
         var valid = AccessTools.Method(Coordinator, "IsInitialChoice");
@@ -120,6 +154,7 @@ internal static class OpeningDeckCheck
                 }
                 var possible = CardCreationOptions.ForRoom(p, RoomType.Monster).GetPossibleCards(p);
                 Check(!possible.OfType<OpeningCard>().Any(), "reward pool " + id);
+                if (vital is XiaoJiaZiQiGu) CheckQiDeck(p, possible);
                 if (vital is GuangYinGu) Check(new TimeMaterialFocus(p).Weight(ModelDb.Card<KeGu>()) == 18, "lost time weight");
                 if (vital is ShengLianGu)
                     Check(PromotionSystem.Options(p, p.Deck.Cards.OfType<Gu.YueGuangGu>().First()).Count() == 2, "moon forks");
@@ -130,7 +165,7 @@ internal static class OpeningDeckCheck
                 var info = JsonSerializationUtility.GetTypeInfo<SerializablePlayer>();
                 p.SyncWithSerializedPlayer(JsonSerializer.Deserialize(JsonSerializer.Serialize(p.ToSerializable(), info), info)!);
                 Check(Fingerprint(p.Deck.Cards) == expected && p.Deck.Cards.All(c => c.Owner == p), "save round trip " + id);
-                if (vital is HunGu or ShengLianGu or ShaGu or XiWangGu)
+                if (vital is HunGu or ShengLianGu or ShaGu or XiWangGu or XiaoJiaZiQiGu)
                 {
                     var snapshot = SaveManager.FromJson<SerializableRun>(SaveManager.ToJson(manager.ToSave(null))).SaveData!;
                     manager.CleanUp();
@@ -145,7 +180,7 @@ internal static class OpeningDeckCheck
             }
             finally { manager.CleanUp(); }
         }
-        Check(count != 22 || used.SetEquals(registered.Select(c => c.Id)), "unreachable registered starter");
+        Check(!hasEnslavement || used.SetEquals(registered.Select(c => c.Id)), "unreachable registered starter");
         foreach (var mode in new[] { "custom", "changed", "not-new", "late", "reroll" })
         {
             var (p, run) = Fresh(mode == "custom");

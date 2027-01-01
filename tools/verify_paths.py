@@ -27,19 +27,31 @@ def checked(path):
 tables = [json.loads(checked(root / 'localization' / lang / 'cards.json').read_text('utf-8-sig'),
                      object_pairs_hook=unique) for lang in ['zhs', 'eng']]
 expected = dict(ZhiDao=4, LiDao=1, JianDao=1, GuDao=5, JinDao=8, FengDao=9, GuangDao=7, TouDao=10,
-                MuDao=10, TuDao=6, ShiDao=11, YunDao=21, LuDao=21, GuChongDao=5, RenDao=8)  # Red Iron checked separately
+                MuDao=10, TuDao=6, ShiDao=11, YunDao=21, LuDao=21, GuChongDao=5, RenDao=8,
+                QiDao=11)  # Nine Gu and two fragments; Red Iron checked separately
 inherited = dict(WillGu='ZhiDao', MetalGu='JinDao', BoneGu='GuDao', LuckRollCard='YunDao',
-                  RulePathCard='LuDao', WormPathCard='GuChongDao', HumanCard='RenDao', ElementLuckCard='YunDao')
+                  RulePathCard='LuDao', WormPathCard='GuChongDao', HumanCard='RenDao', ElementLuckCard='YunDao',
+                  QiCard='QiDao')
 log = args.log.read_text('utf8', errors='replace') if args.log else ''
 if args.log:
     parent = check_parent(log)
 names, pictures, counts = [], set(), Counter()
-for file in sorted([*(root / 'src/Cards').glob('*Paths.cs'), root / 'src/Cards/RuleParity.cs', root / 'src/Cards/JieXianGu.cs']):
+qi_cards = root / 'src/Cards/QiCards.cs'
+qi_openings = []
+for file in sorted([*(root / 'src/Cards').glob('*Paths.cs'), root / 'src/Cards/RuleParity.cs', root / 'src/Cards/JieXianGu.cs', qi_cards]):
     src = file.read_text('utf-8-sig')
+    if file == qi_cards:
+        assert re.search(r'\bclass QiCard\b(?:(?!\bclass\b).)*?Tags\s*=>\s*\[ExpansionDaoTags\.QiDao\]', src, re.S), file
     cards = re.split(r'\[RegisterCard\(typeof\(GuZhenRenCardPool\)\)\]', src)[1:]
     for body in cards:
         body = body.split('public abstract class')[0]
         name, base = re.search(r'public sealed class (\w+)(?:\(\))?\s*:\s*(\w+)', body).groups()
+        if file == qi_cards and base != 'QiCard':
+            if base == 'QiOpening':
+                qi_openings.append(name)
+            else:
+                assert (name, base) == ('XiaoJiaZiQiGu', 'PathVitalGu'), name
+            continue
         assert name not in names and 'OnUpgrade(' in body, name
         names.append(name)
         tag = inherited.get(base) or re.search(r'Tags => \[GuZhenRenTags\.(\w+Dao)', body)[1]
@@ -73,6 +85,9 @@ def check_openings():
     chart = (root / 'docs/本命开局牌谱.md').read_text('utf-8-sig')
     models = re.findall(r'public sealed class (Start\w+)\(\) : Opening(?:Card|Roll)\(', catalog)
     assert len(models) == len(set(models)) == 83, 'expected 77 shared starters and 6 version-specific starters'
+    assert set(qi_openings) == {'StartQiFist','StartQiPalm','StartQiGuard','StartQiBreath'}, qi_openings
+    models.extend(qi_openings)
+    assert len(models) == len(set(models)) == 87, 'expected 81 shared starters and 6 version-specific starters'
     titles = {'Gu.YueGuangGu': '月光蛊', 'Gu.YuPiGu': '玉皮蛊', 'Gu.XiaoGuangGu': '小光蛊'}
     for name in models:
         key = 'GZR_KZB_CARD_' + re.sub(r'(?<!^)(?=[A-Z])', '_', name).upper()
@@ -92,8 +107,9 @@ def check_openings():
     expected_decks = unique(re.findall(r'^\| \[([^\]]+)\]\(#[a-z]+\) \| [^|]+ \| ([^|]+?) \|',chart,re.M))
     # The historical chart is frozen. New starter compositions live in tests.
     expected_decks['杀蛊'] = '逼命×1、追斩×1、冲肩×1、取签×1、敛杀×1、石皮蛊×1、铁皮蛊×1、穿林×1、定杀心×1'
+    expected_decks['小家子气蛊'] = '拳气×2、冲掌×2、凝罡×2、石皮蛊×2、调息×1'
     rows = re.findall(r'=> // [^\n]+ · (\S+)\s+\[([^\]]+)\]', recipes)
-    assert len(rows) == len(expected_decks) == 23, 'missing Vital Gu starting deck'
+    assert len(rows) == len(expected_decks) == 24, 'missing Vital Gu starting deck'
     used = set()
     for vital,body in rows:
         ids = re.findall(r'C<([\w.]+)>\(\)',body)
@@ -108,15 +124,16 @@ check_openings()
 if args.log:
     assert f'[CardCheck] {len(names)}/{len(names)} loaded, formatted, upgraded and illustrated.' in log
     assert "Tooltip factory failed for 'TouDaoDaoHenPower'" not in log
-    path_count = 21 if parent == 'MyGuZhenRen' and 'MY_GU_ZHEN_REN_CARD_NU_LI_GU' not in log else 22
-    vital_count = 14 if parent == 'GuZhenRen' else 13
+    assert "Tooltip factory failed for 'QiDaoDaoHenPower'" not in log
+    path_count = 22 if parent == 'MyGuZhenRen' and 'MY_GU_ZHEN_REN_CARD_NU_LI_GU' not in log else 23
+    vital_count = 15 if parent == 'GuZhenRen' else 14
     for check in (f'{CARD_COUNTS[parent]} extension cards loaded with portraits and formatted text.',
                   '19 Human Path cards and 7 Refinement Path moves passed.',
                   f'{vital_count} vital cards x 9 ranks and {path_count * 16} drafts passed.',
-                  '30 recipes and moves passed; 50 extension recipes in workshop pool.',
+                  '30 recipes and moves passed; 56 extension recipes in workshop pool.',
                   '47 relics, linked luck and renewal passed.',
                   f'{path_count} heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check
 if args.names: print(','.join(names))
-else: print('PASS:',len(names),'regular cards, 83 starters / 23 decks,',len(counts),'regular paths, bilingual text,',len(pictures),'unique portraits',
+else: print('PASS:',len(names),'regular cards, 87 starters / 24 decks,',len(counts),'regular paths, bilingual text,',len(pictures),'unique portraits',
             '+ deployment' if args.deployed else '', '+ runtime' if args.log else '')

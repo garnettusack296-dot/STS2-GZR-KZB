@@ -130,7 +130,9 @@ internal static class MarketCheck
         p.Deck.AddInternal(primary,silent:true);
         var formula = ModelDb.Relic<RecipeSanXiHouXian>().ToMutable();
         p.AddRelicInternal(formula,silent:true);
-        Check(Pilgrimage.Solo(p) && Pilgrimage.Paths().Select(t => Pilgrimage.PathCard(t.Tag).Id).Distinct().Count() == 21,
+        var expectedPaths = ModSettingsPage.ResolvePath("enslavement") == null ? 21 : 22;
+        Check(Pilgrimage.Solo(p) && Pilgrimage.Paths().Select(t => Pilgrimage.PathCard(t.Tag).Id).Distinct().Count() == expectedPaths &&
+            Pilgrimage.PathCard(ExpansionDaoTags.QiDao) is XiaoJiaZiQiGu,
             "available paths or Vital Gu previews");
         var mats = Pilgrimage.Missing(p).Select(i => i.Material).ToList();
         Check(mats.Count == 2 && mats.All(c => c is HuiSuGu or YueGu), "wrong missing parts for Three Breaths");

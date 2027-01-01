@@ -47,6 +47,11 @@ public abstract class ExtensionRecipeRelicBase : ExtensionRelicBase, IModRightCl
 
     public abstract IReadOnlyList<ExtensionRecipeIngredient> Ingredients { get; }
 
+    // Non-consumable prerequisites also apply to Future Self. Owning the finished
+    // card can make synthesis redundant, but does not forbid a temporary loan.
+    internal virtual bool MeetsRequirements(Player player) => true;
+    internal virtual bool CanAssemble(Player player) => MeetsRequirements(player);
+
     protected override IEnumerable<IHoverTip> AdditionalHoverTips =>
     [
         HoverTipFactory.FromCard(RewardCard, false)
@@ -65,8 +70,9 @@ public abstract class ExtensionRecipeRelicBase : ExtensionRelicBase, IModRightCl
     }
 
     private Parent.Relics.WeiLaiShenRelic? BorrowSource(Player player) =>
-        TryBorrow != null && !IsCrafted && CombatManager.Instance.IsInProgress &&
-        player.Relics.Contains(this) && Owner == player ? player.GetRelic<Parent.Relics.WeiLaiShenRelic>() : null;
+        TryBorrow != null && !IsCrafted && !IsMelted && CombatManager.Instance.IsInProgress &&
+        player.Relics.Contains(this) && Owner == player && MeetsRequirements(player)
+            ? player.GetRelic<Parent.Relics.WeiLaiShenRelic>() : null;
 
     public bool CanHandleRightClickLocal(ModRightClickContext context) =>
         context.Model == this && BorrowSource(context.Player) != null;

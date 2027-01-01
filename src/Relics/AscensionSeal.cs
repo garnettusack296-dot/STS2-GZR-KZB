@@ -23,6 +23,7 @@ public sealed class AscensionSeal : ExtensionRelicBase
     protected override IEnumerable<DynamicVar> CanonicalVars => [new PathVar()];
 
     [SavedProperty] public bool InquiryPending { get; set; }
+    [SavedProperty] public bool QiLandPending { get; set; }
     [SavedProperty] public string SecondaryPath { get; set; } = "";
 
     private sealed class PathVar() : DynamicVar("ChosenPath", 0)
@@ -64,14 +65,19 @@ public sealed class AscensionSeal : ExtensionRelicBase
     }
 
     internal bool CanInquire => InquiryPending && Owner.PlayerCombatState?.TurnNumber == 1 && Active;
+    internal bool CanClaimQiLand => QiLandPending && !InquiryPending && Owner.PlayerCombatState?.TurnNumber == 1 &&
+        Active && QiInheritance.HasVital(Owner);
 
     public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext context, Player player)
     {
         // Victory has no interactive context. Wait for the synchronized opening;
         // cancelling at ANY depth leaves the choice pending for the next fight.
-        if (player != Owner || _asked || !CanInquire) return;
+        if (player != Owner || _asked || !(CanInquire || CanClaimQiLand)) return;
         _asked = true;
-        await Ascension.Inquire(context, this);
+        if (CanInquire) await Ascension.Inquire(context, this);
+        // The two claims persist independently: closing this second picker must
+        // not repeat a completed Inquiry or forfeit the chosen secondary path.
+        if (CanClaimQiLand) await QiInheritance.Choose(context, this);
     }
 
     internal void CompleteInquiry(string path)

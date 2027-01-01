@@ -67,6 +67,12 @@ internal static class AscensionCheck
             await OpeningDeckCheck.Add(player, ModelDb.Card<ShaGu>());
             Check(Pilgrimage.Solo(player) && player.Deck.Cards.OfType<ShaGu>().Count() == 1, "standard opening");
             await CheckChoices(player, run);
+            manager.CleanUp();
+            (player, run) = OpeningDeckCheck.Fresh(seed: "QIINQUIRY");
+            manager.SetUpNewSingleplayer(run, false);
+            await OpeningDeckCheck.Add(player, ModelDb.Card<XiaoJiaZiQiGu>());
+            Check(QiInheritance.HasVital(player), "Qi opening");
+            await CheckChoices(player, run);
         }
         finally { manager.CleanUp(); }
     }
@@ -99,7 +105,8 @@ internal static class AscensionCheck
             Check(room.IsPreFinished && !CombatManager.Instance.IsInProgress, "victory did not finish");
         }
 
-        foreach (var suffix in new[] { "CHOOSE", "STUDY", "PATH", "BRANCH", "FORMULA", "MATERIAL" })
+        var qi = QiInheritance.HasVital(player);
+        foreach (var suffix in new[] { "CHOOSE", "STUDY", "PATH", "BRANCH", "FORMULA", "MATERIAL", "QI_LAND" })
             Check(new LocString("card_selection", "GZR_KZB_INQUIRY_" + suffix).Exists(), "missing prompt " + suffix);
         if (player.GetRelic<Parent.Relics.AbstractKongQiaoRelic>() is { } initial) await RelicCmd.Remove(initial);
         var fifth = await RelicCmd.Obtain<Parent.Relics.KongQiao5>(player);
@@ -110,7 +117,8 @@ internal static class AscensionCheck
             player.Creature.HasPower<PlayerTribulationPower>(), "rank five or tribulation changed");
         await Win();
         Check(player.GetRelic<Parent.Relics.XianQiao6>() is { MaxHpBonusApplied: 6 } && Seal().InquiryPending &&
-            player.Deck.Cards.OfType<ShaGu>().Single().Rank == 6, "victory, aperture, HP or Vital Gu synchronization");
+            Seal().QiLandPending == qi && player.Deck.Cards.OfType<AbstractBenMingGuCard>().Single().Rank == 6,
+            "victory, aperture, HP or Vital Gu synchronization");
         var boundary = Save();
         var size = player.Deck.Cards.Count;
         Load(boundary);
@@ -126,6 +134,44 @@ internal static class AscensionCheck
         CardModel? Path(CardModel[] cards) => cards.FirstOrDefault(c => c.Id == vitalId);
         await Open(Branch, Path, _ => null);
         Check(Seal().InquiryPending && Ascension.Secondary(player) == null && player.Deck.Cards.Count == size, "partial branch on cancel");
+        if (qi)
+        {
+            var menus = await Open(Branch, Path, cards => cards.Last(), _ => null);
+            Check(menus[3] is [InquiryXiDi, InquiryHuDi] && Seal() is { InquiryPending: false, QiLandPending: true } &&
+                Ascension.Secondary(player) == branch.Tag && !player.Relics.OfType<QiLand>().Any() &&
+                player.Deck.Cards.Count == size + 1, "Qi replaced the branch or cancelled both claims");
+            var pending = Save();
+            Load(pending);
+            await Open(cards => cards.OfType<InquiryXiDi>().Single());
+            Check(!Seal().QiLandPending && Ascension.Secondary(player) == branch.Tag &&
+                player.GetRelic<XiDi>() is { MoveGranted: true } && player.GetRelic<HuDi>() == null &&
+                player.Deck.Cards.OfType<XiXi>().Count() == 1 && !player.PlayerCombatState!.AllCards.OfType<XiXi>().Any(),
+                "Qi choice, deferred permanent move or secondary path");
+            Load(Save());
+            await Open();
+            Check(player.PlayerCombatState!.AllCards.OfType<XiXi>().Single().DeckVersion == player.Deck.Cards.OfType<XiXi>().Single() &&
+                player.GetRelic<XiDi>() is { MoveGranted: true } && !Seal().QiLandPending, "lost or repeated move on next combat");
+
+            // Fork the same isolated save. Existing domain, pre-existing move
+            // and two completed domains must not open a misleading second grid.
+            Load(pending);
+            await RelicCmd.Obtain<XiDi>(player);
+            Add<HuAng>();
+            await Open();
+            Check(player.GetRelic<HuDi>() is { MoveGranted: true } && player.Deck.Cards.OfType<HuAng>().Count() == 1 &&
+                player.Relics.OfType<QiLand>().Count() == 2 && !Seal().QiLandPending, "missing domain or duplicate owned move");
+            Load(pending);
+            await RelicCmd.Obtain<HuDi>(player);
+            await RelicCmd.Obtain<XiDi>(player);
+            var max = player.Creature.MaxHp;
+            await Open();
+            Load(Save());
+            await Open();
+            Check(player.Creature.MaxHp == max + 4 && player.Relics.OfType<QiLand>().Count() == 2 &&
+                player.Deck.Cards.Count == size + 3 && !Seal().QiLandPending, "paired-domain consolation paid twice");
+            GD.Print("[CombatCheck] Qi ascension: real 5 -> 6, branch and separate domain pending, next-combat move, single and paired ownership passed");
+            return;
+        }
         var picked = await Open(Branch, Path, cards => cards.LastOrDefault());
         Check(picked[1].All(c => c is AbstractBenMingGuCard) && picked[2].Length is >= 1 and <= 3 &&
             picked[2].All(c => GuZhenRenTagRules.HasEffectiveTag(c, branch.Tag)) &&

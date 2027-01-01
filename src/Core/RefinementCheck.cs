@@ -54,7 +54,7 @@ internal static class RefinementCheck
     private static void TraceTree(Player player, bool dualCore = false)
     {
         string[] keys = ["wind", "theft", "food", "human", "gu", "luck", "rule", "metal", "wood", "earth", "bone", "light",
-            "time", "change", "wisdom", "strength", "blood", "fire", "sword", "soul", "enslavement", "refine"];
+            "time", "change", "wisdom", "strength", "blood", "fire", "sword", "soul", "enslavement", "refine", "qi"];
         foreach (var card in player.Deck.Cards.OfType<GuZhenRenCardTemplate>().Where(c => !c.IsUpgraded).DistinctBy(c => c.Id))
         {
             if (dualCore != (card is WanWoXianGu or JianJiaoXianGu)) continue;
@@ -186,7 +186,9 @@ internal static class RefinementCheck
         Check(PromotionSystem.Options(player, deck.Cards.OfType<GuiJuGu>().First()).Any(c => c is LiangYiChiGu),
             "combined rules lost the Rule Path branch");
         var edges = PromotionRoutes.Steps().ToList();
-        Check(edges.Count == (ParentMod.Id == "GuZhenRen" ? 93 : 90), "unexpected promotion route count " + edges.Count);
+        Check(edges.Count == (ParentMod.Id == "GuZhenRen" ? 95 : 92), "unexpected promotion route count " + edges.Count);
+        Check(edges.Any(e => e.Source is QiJiaGu && e.Result is YingQiGu) &&
+            edges.Any(e => e.Source is FengQiGu && e.Result is ZhaoQiGu), "missing Qi Gu routes");
         Check(edges.Any(e => e.Source is AnShaGu && e.Result is BaiShaGu), "missing direct Wisdom finisher");
         foreach (var (source, target) in edges)
         {

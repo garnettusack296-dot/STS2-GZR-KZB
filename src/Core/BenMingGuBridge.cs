@@ -94,6 +94,7 @@ public static class BenMingGuBridge
             ModelDb.Card<HongYunGu>(),
             ModelDb.Card<XiWangGu>(),
             ModelDb.Card<HunGu>(),
+            ModelDb.Card<XiaoJiaZiQiGu>(),
             ModelDb.Card<ShengLianGu>(),
 #if !MY_GUZHENREN
             ModelDb.Card<YuLangGu>(),

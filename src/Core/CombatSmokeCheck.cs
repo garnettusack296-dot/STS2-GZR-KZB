@@ -737,6 +737,18 @@ internal static class CombatSmokeCheck
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;
         }
+        if (filter is "qi" or "qimoves")
+        {
+            if (filter == "qi")
+            {
+                CheckPathPanels(ExpansionDaoTags.QiDao, 11, ModelDb.Power<QiDaoDaoHenPower>(), "Qi");
+                await QiSeaCheck.Run(player, combat, run);
+                await RefiningWaiverCheck.Run(player, run, "qi");
+            }
+            else await QiMoveCheck.Run(player, combat, run);
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter == "rule")
         {
             await RulePathCheck.Run(player, combat, run);
@@ -852,7 +864,7 @@ internal static class CombatSmokeCheck
         var cards = ModelDb.AllCards.OfType<ExtensionShaZhaoCardBase>()
             .Where(c => c.Type == CardType.Attack && (filter == "all" || c.GetType().Name == filter))
             .OrderByDescending(c => c is ChunJian).ToList();
-        if (cards.Count != (filter == "all" ? 17 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
+        if (cards.Count != (filter == "all" ? 20 : 1)) throw new InvalidOperationException($"Attack count: {cards.Count}");
         var blocked = false;
         var context = new ThrowingPlayerChoiceContext();
         if (filter == "all")
@@ -874,6 +886,13 @@ internal static class CombatSmokeCheck
         foreach (var model in cards)
         {
             var card = combat.CreateCard(model, player);
+            if (card is HuAng)
+            {
+                // The general attack sweep bypasses CanPlay. Provide Hu Land
+                // and fuel just as the Luck blade below needs three stacks.
+                if (!HuAng.HasDomain(player)) player.AddRelicInternal(ModelDb.Relic<Relics.HuDi>().ToMutable(), silent: true);
+                await CardPileCmd.Add(combat.CreateCard<StartStoneSkin>(player), PileType.Draw, skipVisuals: true);
+            }
             if (card is NianFuLiQiang)
                 await CardPileCmd.Add(combat.CreateCard<SuiYingToken>(player), PileType.Hand, skipVisuals: true);
             // The attack sweep calls OnPlayWrapper directly. Supply the Blade's

@@ -17,6 +17,7 @@ internal static class ExpansionDaoHeaders
         if (tag == ExpansionDaoTags.LianDao) return Prefix + "REFINEMENT";
         if (tag == ExpansionDaoTags.RenDao) return Prefix + "HUMAN";
         if (tag == ExpansionDaoTags.HunDao) return Prefix + "SOUL";
+        if (tag == ExpansionDaoTags.QiDao) return Prefix + "QI";
 #if !MY_GUZHENREN
         // Wolf Soul Gu and Hundred and Eight Slaves share this path. Kai names its own tag.
         if (tag == ExpansionDaoTags.NuDao) return Prefix + "ENSLAVEMENT";

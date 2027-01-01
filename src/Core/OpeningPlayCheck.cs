@@ -167,6 +167,17 @@ internal static class OpeningPlayCheck
             await Use(card);
         }
         Check(Damage()==15 && me.Block==14,"200% must repeat only the extra effect");
+        await Reset(1);
+        var chosen = state.DrawPile.Cards.Single();
+        var palm = await Put(ModelDb.Card<StartQiPalm>(), PileType.Draw);
+        var inhale = new TestCardSelector();
+        inhale.PrepareToSelect(new[] { chosen });
+        using (CardSelectorStack.SetTestSelector(inhale)) await Play<StartQiBreath>();
+        Check(chosen.Pile == state.Hand && QiSea.Held(player).SequenceEqual([palm]) && Damage() == 2 && me.Block == 3,
+            "Breath must draw the chosen card and trigger the skipped Palm exactly once");
+        await Play<StartQiFist>(); await Play<StartQiGuard>();
+        Check(Damage() == 10 && me.Block == 11, "Qi bonuses after inhaling into a nonempty sea");
+        await QiSea.Release(context, player, [palm]);
         GD.Print("[CombatCheck] Opening plays: core combinations passed");
 
         foreach(var ash in new[]{true,false})
@@ -234,14 +245,14 @@ internal static class OpeningPlayCheck
         foreach (var model in models)
         foreach (var plus in new[]{false,true})
         {
-            await Reset();
+            await Reset(model is StartQiBreath ? 0 : 2);
             var one=await Put(model,plus:plus);
             var desc=one.GetDescriptionForPile(PileType.Hand);
             Check(!string.IsNullOrWhiteSpace(desc) && !desc.Contains('{') && !desc.Contains("GZR_KZB_CARD_"),"text "+model.Id);
             try {await Use(one);}
             catch(Exception e){throw new InvalidOperationException($"starter {model.Id}, plus={plus}",e);}
         }
-        Check(models.Length==80 && player.Deck.Cards.SequenceEqual(original),"all models or deck isolation");
+        Check(models.Length==84 && player.Deck.Cards.SequenceEqual(original),"all models or deck isolation");
         GD.Print($"[CombatCheck] Opening plays: {models.Length} cards × base/upgrade, fuel, pressure, pursuit, fortune passed");
 
         // Keep this last: the growth check replaces the disposable fixture with a real opening.

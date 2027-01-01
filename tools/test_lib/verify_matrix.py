@@ -16,7 +16,7 @@ class MatrixTests(unittest.TestCase):
         self.assertEqual(ALL_FILTERS, tuple(
             'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
             'road tempo wolves crown seal soului act4 future voice time duke party slaves '
-            'refine refinecamp refineevents refinepool refinemoves refinepaths refineroad opening openplay openroad rule theft wind earth bone metal luck roots taste foodoffers light lightmoves retinue retinuebook soulgrowth human humanroute ascend furnace opportunity market pace tribulation parentcards'.split()))
+            'refine refinecamp refineevents refinepool refinemoves refinepaths refineroad opening openplay openroad rule theft wind earth bone metal luck roots taste foodoffers light lightmoves retinue retinuebook soulgrowth human humanroute ascend furnace opportunity market pace tribulation parentcards qi qimoves'.split()))
         for group in ALL_FILTERS:
             self.assertEqual(select(group), (group,))
         for name, groups in FEATURES.items():
@@ -26,6 +26,7 @@ class MatrixTests(unittest.TestCase):
                 self.assertEqual(select(name), groups)
 
     def test_features(self):
+        self.assertLessEqual({'qi','qimoves','ascend','opportunity','refinecamp','all'}, set(select('气道')))
         self.assertEqual(select('灾劫'), ('tribulation', 'ascend', 'opportunity', 'pace'))
         self.assertEqual(select('原版卡牌'), ('parentcards', 'comfort', 'opening', 'openplay', 'openroad', 'balance', 'exhaust'))
         self.assertLessEqual(set(select('升仙,炼蛊,宝黄天')), set(select('问道')))

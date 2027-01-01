@@ -37,6 +37,7 @@ public static class Entry
 
         // Register Godot script bindings (e.g. ResourceFormatLoader) and RitsuLib auto-discovery.
         RitsuLibFramework.EnsureGodotScriptsRegistered(assembly, Logger);
+        QiSea.Initialize();
         ModTypeDiscoveryHub.RegisterModAssembly(ModId, assembly);
 
         // Initialize PCK-free localization injection and external/embedded PNG loader.
@@ -59,6 +60,7 @@ public static class Entry
         RulePricing.Initialize();
         TheftSpoils.Initialize();
         UnravelCast.Initialize();
+        QiPanel.Initialize();
         WoodPreview.Initialize();
         NativeLuck.Initialize();
         BlockLoss.Install();
@@ -132,6 +134,12 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeTuiYiBuHaiKuoTianKong>();
         ExtensionRecipeRegistry.Register<RecipeXinJinHuoChuan>();
         ExtensionRecipeRegistry.Register<RecipeTouDeGuangYin>();
+        ExtensionRecipeRegistry.Register<RecipeQiWall>();
+        ExtensionRecipeRegistry.Register<RecipeQiShear>();
+        ExtensionRecipeRegistry.Register<RecipeYiQiDaQinNa>();
+        ExtensionRecipeRegistry.Register<RecipeWuLiangQiHai>();
+        ExtensionRecipeRegistry.Register<RecipeXiXi>();
+        ExtensionRecipeRegistry.Register<RecipeHuAng>();
         RefiningRestSite.Initialize();
         Events.RefinementEvents.Initialize();
         Ascension.Initialize();

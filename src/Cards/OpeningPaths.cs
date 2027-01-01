@@ -181,6 +181,9 @@ public abstract partial class OpeningCard
                 var attack = hand.FirstOrDefault(c => c.Rarity == CardRarity.Basic && c.Type == CardType.Attack && c.IsUpgradable);
                 if (attack != null) CardCmd.Upgrade(attack);
                 break;
+            case QiOpening:
+                await PlayQi(ctx, play);
+                break;
             default:
                 throw new InvalidOperationException($"Unknown path opening card: {Id}");
         }

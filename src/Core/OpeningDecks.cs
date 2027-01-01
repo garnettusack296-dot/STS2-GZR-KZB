@@ -51,6 +51,11 @@ internal static class OpeningDecks
             C<StartKnock>(), C<StartKnock>(), C<StartRend>(), C<StartRend>(),
             C<StartShield>(), C<StartShield>(), C<StartIronSkin>(), C<StartIronSkin>(), C<StartGather>()
         ],
+        XiaoJiaZiQiGu => // 气道 · 小家子气蛊
+        [
+            C<StartQiFist>(), C<StartQiFist>(), C<StartQiPalm>(), C<StartQiPalm>(),
+            C<StartQiGuard>(), C<StartQiGuard>(), C<StartStoneSkin>(), C<StartStoneSkin>(), C<StartQiBreath>()
+        ],
 #if !MY_GUZHENREN
         YuLangGu => // 奴道 · 驭狼蛊
         [
