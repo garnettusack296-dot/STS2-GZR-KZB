@@ -108,6 +108,7 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeJinDingNiuMao>();
         ExtensionRecipeRegistry.Register<RecipeXueYunJinDao>();
         ExtensionRecipeRegistry.Register<RecipeDaErHuaXiao>();
+        ExtensionRecipeRegistry.Register<RecipeYiRuoShengQiang>();
         ExtensionRecipeRegistry.Register<RecipeGuMuQiuLong>();
         ExtensionRecipeRegistry.Register<RecipeTianJiangSanShan>();
         ExtensionRecipeRegistry.Register<RecipeHuiXuanLongYa>();

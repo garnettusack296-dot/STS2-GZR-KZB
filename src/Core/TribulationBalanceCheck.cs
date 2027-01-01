@@ -203,9 +203,11 @@ internal static class TribulationBalanceCheck
             }
             finally { body.SetCurrentHpInternal(hp); }
             await Clear();
+            await TribulationImprintCheck.Party(player, other);
             GD.Print($"[CombatCheck] Tribulation: pool 7/8/9, {replaced}/64 protected rolls, counters, caps, tooltips and control passed");
         }
         finally { combat.RemoveCreature(other.Creature); }
+        await TribulationImprintCheck.Run();
     }
 }
 #endif

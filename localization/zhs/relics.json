@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_RELIC_TRIBULATION_LEDGER.title": "渡劫道痕",
+  "GZR_KZB_RELIC_TRIBULATION_LEDGER.description": "渡劫成功，留下对应道痕1层，每道至多3层。\n本局每场战斗开始时，获得以下道痕：\n[gold]{Marks}[/gold]。",
+  "GZR_KZB_RELIC_TRIBULATION_LEDGER.flavor": "劫火已熄，窍壁上犹有火纹。",
+  "GZR_KZB_RELIC_RECIPE_YI_RUO_SHENG_QIANG.title": "杀招-以弱胜强",
+  "GZR_KZB_RELIC_RECIPE_YI_RUO_SHENG_QIANG.description": "篝火合炼[gold]以弱胜强[/gold]。\n主材：强蛊。\n辅材：弱蛊。两者均无需升级。",
+  "GZR_KZB_RELIC_RECIPE_YI_RUO_SHENG_QIANG.flavor": "力有穷时，强弱岂有定数？",
   "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.title": "杀招-薪尽火传",
   "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.description": "篝火合炼[gold]薪尽火传[/gold]。\n主材：吞火蛊+。\n辅材：一张六转及以上的炎道常规蛊虫。",
   "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.flavor": "薪有尽时，火种却随风而去。",

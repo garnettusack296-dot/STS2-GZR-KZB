@@ -51,6 +51,7 @@ internal static class TribulationBalance
 
     internal static void Initialize()
     {
+        TribulationImprint.Initialize();
         var harmony = new Harmony(Entry.ModId + ".Tribulations");
         HarmonyMethod Handler(string name) => new(typeof(TribulationBalance), name);
         void Before<T>(string method, string handler) where T : PowerModel

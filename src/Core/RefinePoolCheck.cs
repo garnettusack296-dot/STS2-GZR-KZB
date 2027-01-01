@@ -140,12 +140,17 @@ internal static class RefinePoolCheck
             pool.All(c => c.CanBeGeneratedInCombat && c is GuZhenRenCardTemplate { Rank: >= 1 and <= 9 }
                 and not AbstractGuWuCard and not AbstractXuYingCard and not AbstractShaZhaoCard and not AbstractBenMingGuCard) &&
             pool.SequenceEqual(pool.DistinctBy(c => c.Id).OrderBy(c => c.Id.Entry, StringComparer.Ordinal)), "combat Gu pool");
+        var allowed = SuiXinLianGu.Choices(player);
+        Check(pool.Any(c => c is Gu.ShiBaiGu) && pool.Any(c => c is ChunGu) &&
+            allowed.Any(c => c is ShiYunGu) && allowed.Any(c => c is CaoRenGu) &&
+            !allowed.Any(c => c is Gu.ShiBaiGu or Gu.JiuYeShengJiCao or Gu.ZiLiGengShengGu or Gu.ZhiXueGu
+                or Gu.XueQiGu or ChunGu or FuShangXianGu or MuYunGu), "at-will blacklist or shared pool leak");
         Check(!deck.Any(t => t.c is YiHouXianGu), "Time Gu must not be in our deck");
         var picker = new AscensionCheck.Picker(player, [
             cards => cards.Single(c => c is Gu.HuoGu),
             cards => { Check(cards.Any(c => c is Gu.YuHuo), "Fire list"); return null; },
             cards => cards.Single(c => c is GuangYinGu),
-            cards => cards.Single(c => c is YiHouXianGu),
+            cards => { Check(!cards.Any(c => c is ChunGu), "Spring Gu in time picker"); return cards.Single(c => c is YiHouXianGu); },
             cards => cards.Single(c => c is ChiRenToken),
             cards => null,
             cards => cards.Single(c => c is GuangYinGu),

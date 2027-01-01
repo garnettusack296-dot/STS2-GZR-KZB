@@ -84,9 +84,9 @@ public abstract class ExtensionGuCardBase : GuZhenRenCardTemplate
                 this is FeiQian or BiHuo or NaYun or SanYun or XiaoZai or PoYun or ShanBengDiLie || this is RefiningCard && Rank == 0)
                 yield return CanonTips.Tip("TECHNIQUE");
             // Some sources establish the name or mortal/immortal status only.
-            var original = this is WillGu or SuoHouGu or CangFengGu or NianShouLinGu or NianShouTongGu or BranchGu
+            var original = this is QiangRuoHuanWei or WillGu or SuoHouGu or CangFengGu or NianShouLinGu or NianShouTongGu or BranchGu
                 or CuiHuoGu or WenLuGu or NingCuiGu or RongCaiGu or LengCuiGu or DingHuoGu or FengXiangGu or JingLianGu;
-            var adapted = original || this is ElementLuckCard or ZouYunGu or ShiYunGu or LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
+            var adapted = original || this is QiangGu or RuoGu or ElementLuckCard or ZouYunGu or ShiYunGu or LiangFengGu or FengLiGu or FengHuaGu or DaoQuXianGu
                 or FanRanGu or JianJiaoXianGu or BuGuaGuiXianGu or BaiBaShiNuXianGu
                 or QingTengGu or SanBuFangCaoGu or MuBenGu or ChaGu or HunXiaoGu
                 or LingChiGu or SheHunGu or LongHunGu

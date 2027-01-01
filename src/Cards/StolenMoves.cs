@@ -62,8 +62,8 @@ internal static class Theft
         var repeats = attack == null ? 0 : SnatchedHitPower.Remaining(target, attack.Repeats);
         if (repeats > 0 && attack?.DamageCalc is { } damage)
         {
-            var incoming = Hook.ModifyDamage(player.RunState, combat, body, target, damage(), ValueProp.Move,
-                null, null, ModifyDamageHookType.All, CardPreviewMode.None, out _);
+            var incoming = Core.RuleIntent.ForAttacker(target, () => Hook.ModifyDamage(player.RunState, combat,
+                body, target, damage(), ValueProp.Move, null, null, ModifyDamageHookType.All, CardPreviewMode.None, out _));
             if (target.HasPower<RuleLimitPower>()) incoming = Math.Min(incoming, RuleLimitPower.Cap);
             var counter = combat.CreateCard<StolenStrike>(player);
             counter.DynamicVars.Damage.BaseValue = Math.Clamp(decimal.Truncate(incoming), 4m, 12m);

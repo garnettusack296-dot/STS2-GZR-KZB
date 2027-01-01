@@ -21,12 +21,21 @@ public sealed class SuiXinLianGu() : RefiningCard(3, CardType.Power, CardRarity.
 
     protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
 
+    // Only the deterministic picker can repeatedly order these Gu on demand. Do not
+    // change normal rewards, camp recipes, or the random Flame Endures pool.
+    internal static bool Blacklisted(CardModel card) => card is
+        Gu.ShiBaiGu or Gu.JiuYeShengJiCao or Gu.ZiLiGengShengGu or Gu.XueQiGu or Gu.ZhiXueGu
+        or ChunGu or FuShangXianGu or MuYunGu;
+
+    internal static CardModel[] Choices(MegaCrit.Sts2.Core.Entities.Players.Player player) =>
+        CombatGuPool.Candidates(player).Where(c => !Blacklisted(c)).ToArray();
+
     // The first item is always the actual normal product. Vital Gu are tabs,
     // not possible products. Show miscellaneous Gu without a tab directly.
     internal static async Task<CardModel> Choose(PlayerChoiceContext context, CardModel source, CardModel normal)
     {
         var player = source.Owner;
-        var candidates = CombatGuPool.Candidates(player);
+        var candidates = Choices(player);
         if (candidates.Length == 0) return normal;
 
         var tabs = Pilgrimage.Paths().Select(p => (p.Tag, Cards: candidates
@@ -45,7 +54,7 @@ public sealed class SuiXinLianGu() : RefiningCard(3, CardType.Power, CardRarity.
             }
             // Revalidate after a synchronized selection: another trigger could
             // have created the same Immortal Gu while the grid was open.
-            return CombatGuPool.Candidates(player).FirstOrDefault(c => c.Id == selected.Id) ?? normal;
+            return Choices(player).FirstOrDefault(c => c.Id == selected.Id) ?? normal;
         }
         return normal;
     }

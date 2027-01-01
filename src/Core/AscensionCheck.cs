@@ -175,13 +175,16 @@ internal static class AscensionCheck
         GD.Print("[CombatCheck] Inquiry: Study, branch, owned native and expansion formulas, missing upgraded ingredients passed");
 
         Load(boundary);
-        player.RemoveRelicInternal(Seal(), silent: true); // A pre-update save at rank six.
+        // A real legacy save has neither an Inquiry nor retroactive Tribulation Marks.
+        player.RemoveRelicInternal(Seal(), silent: true);
+        player.RemoveRelicInternal(player.Relics.OfType<TribulationLedger>().Single(), silent: true);
         Add<FeiJian>();
         Add<YangMangBeiHuoYi>();
         Add<BaiHongLueYing>();
         Load(Save());
         await Open();
-        Check(!Seal().InquiryPending && Ascension.Secondary(player) == null, "backfilled inquiry in an old save");
+        Check(!Seal().InquiryPending && Ascension.Secondary(player) == null && player.GetRelic<TribulationLedger>() == null,
+            "backfilled inquiry or marks in an old save");
         await CheckPlays(player, ((CombatRoom)run.CurrentRoom!).CombatState);
 
         player.RemoveRelicInternal(Seal(), silent: true);
@@ -190,7 +193,8 @@ internal static class AscensionCheck
         fetus.CurrentRank = 5;
         fetus.Xp = 4;
         await Win();
-        Check(fetus.CurrentRank == 6 && Seal().InquiryPending, "in-place Sovereign ascent");
+        Check(fetus.CurrentRank == 6 && Seal().InquiryPending && player.GetRelic<TribulationLedger>() == null,
+            "in-place Sovereign ascent without a trial");
         GD.Print("[CombatCheck] Ascension: passive-only old save and Sovereign in-place ascent passed");
     }
 

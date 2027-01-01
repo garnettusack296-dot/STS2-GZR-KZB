@@ -67,6 +67,8 @@ breakthrough = {'Cards/SuiXinLianGu':1, 'Cards/ShanBengDiLie':1,
                 'Powers/SuiXinLianGuPower':1, 'Powers/ShanBengDiLiePower':1,
                 'Powers/XinJinHuoChuanPower':1, 'Recipes/BreakthroughRecipes':2}
 files.update(breakthrough)
+files.update({'Cards/RuleParity':3, 'Powers/RuleParityPowers':3, 'Relics/TribulationLedger':1,
+              'Recipes/RecipeYiRuoShengQiang':1, 'Shazhao/YiRuoShengQiang':1})
 files.update({'Cards/PilgrimageChoices':4, 'Cards/SpentGuMaterial':1, 'Relics/AscensionSeal':1, 'Relics/MarketLetter':1})
 for lang in ('zhs','eng'):
     for table in ('events','rest_site_ui'):
@@ -114,7 +116,7 @@ for path,count in files.items():
         digest=hashlib.sha256(img.tobytes()).digest();assert digest not in hashes,name
         hashes.add(digest)
 
-assert len(ingredient_prompts)==64, 'expected two distinct prompts per recipe'
+assert len(ingredient_prompts)==66, 'expected two distinct prompts per recipe'
 
 # Test fixtures also apply parent-specific powers that aren't shipped by both mods.
 sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') if not p.name.endswith('SmokeCheck.cs'))

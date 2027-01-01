@@ -1,4 +1,10 @@
 {
+  "GZR_KZB_RELIC_TRIBULATION_LEDGER.title": "Tribulation Marks",
+  "GZR_KZB_RELIC_TRIBULATION_LEDGER.description": "Each trial you overcome leaves 1 matching Dao Mark, up to 3 per path.\nAt the start of each combat this run, gain:\n[gold]{Marks}[/gold].",
+  "GZR_KZB_RELIC_TRIBULATION_LEDGER.flavor": "The fire is gone. Its traces remain on the aperture wall.",
+  "GZR_KZB_RELIC_RECIPE_YI_RUO_SHENG_QIANG.title": "Recipe: Against the Odds",
+  "GZR_KZB_RELIC_RECIPE_YI_RUO_SHENG_QIANG.description": "At a Rest Site, combine Strong Gu and Weak Gu to make [gold]Against the Odds[/gold]. Neither needs an upgrade.",
+  "GZR_KZB_RELIC_RECIPE_YI_RUO_SHENG_QIANG.flavor": "Even the mighty tire. Who can say which side is strong?",
   "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.title": "Recipe: The Flame Endures",
   "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.description": "At a Rest Site, combine Swallow Fire Gu+ and a regular rank 6+ Fire Gu to make [gold]The Flame Endures[/gold].",
   "GZR_KZB_RELIC_RECIPE_XIN_JIN_HUO_CHUAN.flavor": "The last log crumbles. The wind carries the sparks away.",

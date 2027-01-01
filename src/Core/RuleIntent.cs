@@ -13,6 +13,23 @@ internal static class RuleIntent
     internal static bool CapReady { get; private set; }
     internal static bool SingleReady { get; private set; }
 
+    // Tag only the synchronous preview, not a direct Damage call with the same flags.
+    [ThreadStatic] private static Creature? _previewOwner;
+    internal static bool Previewing(Creature attacker) => _previewOwner == attacker;
+    private static void BeginPreview(Creature __1, out Creature? __state)
+    {
+        __state = _previewOwner;
+        _previewOwner = __1;
+    }
+    private static void EndPreview(Creature? __state) => _previewOwner = __state;
+
+    internal static decimal ForAttacker(Creature owner, Func<decimal> calculate)
+    {
+        BeginPreview(owner, out var previous);
+        try { return calculate(); }
+        finally { EndPreview(previous); }
+    }
+
     internal static void Initialize()
     {
         var harmony = new Harmony(Entry.ModId + ".RuleIntent");
@@ -22,7 +39,10 @@ internal static class RuleIntent
             if (method is not { IsStatic: false } || method.ReturnType != result)
                 throw new MissingMethodException(type.FullName, name);
             var patch = new HarmonyMethod(typeof(RuleIntent), handler);
-            if (prefix) harmony.Patch(method, prefix: patch);
+            if (handler == nameof(CapDamage))
+                harmony.Patch(method, prefix: new HarmonyMethod(typeof(RuleIntent), nameof(BeginPreview)),
+                    postfix: patch, finalizer: new HarmonyMethod(typeof(RuleIntent), nameof(EndPreview)));
+            else if (prefix) harmony.Patch(method, prefix: patch);
             else harmony.Patch(method, postfix: patch);
         }
 
