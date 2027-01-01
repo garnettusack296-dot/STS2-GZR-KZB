@@ -1,8 +1,8 @@
 {
   "GZR_KZB_CANON_QI_VITAL.title": "气道本命 · 被动",
-  "GZR_KZB_CANON_QI_VITAL.description": "无需打出本命。每个己方回合免费纳气1次。本战每累计有3张牌入海，获得1层气道道痕。",
+  "GZR_KZB_CANON_QI_VITAL.description": "无需打出本命。每个己方回合免费纳气1次。本战每累计5张牌入海，获得1层气道道痕。",
   "GZR_KZB_CANON_QI_VITAL_IMMORTAL.title": "气道本命 · 被动",
-  "GZR_KZB_CANON_QI_VITAL_IMMORTAL.description": "无需打出本命。每个己方回合免费纳气1次。本战每累计有3张牌入海，获得1层气道道痕。每战首次主动吐气后，本回合纳气次数+1。",
+  "GZR_KZB_CANON_QI_VITAL_IMMORTAL.description": "无需打出本命。每个己方回合免费纳气1次。本战每累计5张牌入海，获得1层气道道痕。每战首次主动吐气后，本回合纳气次数+1。",
   "GZR_KZB_CANON_QI_FRAGMENT.title": "残式",
   "GZR_KZB_CANON_QI_FRAGMENT.description": "战斗奖励中的简化招式。不是蛊材，也不算完整杀招。",
   "GZR_KZB_PATH_QI.title": "气道",

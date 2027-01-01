@@ -116,14 +116,9 @@ public sealed class QiJiaGu() : QiCard(1, CardType.Skill, CardRarity.Common, Tar
 {
     public override int Rank => 2;
     public override bool GainsBlock => true;
-    protected override IEnumerable<DynamicVar> CanonicalVars =>
-        [new BlockVar(8, ValueProp.Move), PowerVarWithTip<QiDaoDaoHenPower>(1)];
-    protected override async Task OnPlay(PlayerChoiceContext context, CardPlay play)
-    {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
-        if (MetalForge.Live(play))
-            await PowerCmd.Apply<QiDaoDaoHenPower>(context, Owner.Creature, DynamicVars[nameof(QiDaoDaoHenPower)].BaseValue, Owner.Creature, this);
-    }
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(8, ValueProp.Move)];
+    protected override Task OnPlay(PlayerChoiceContext context, CardPlay play) =>
+        CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, play);
     protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(2);
 }
 

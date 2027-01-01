@@ -24,6 +24,8 @@ namespace GZR_KZB.Core;
 // or a disguised exhaust pile. Keep only the accounting in the per-player ledger.
 internal static class QiSea
 {
+    private const int EntriesPerMark = 5;
+
     private sealed class Ledger
     {
         internal int Turn = -1, Extra, Spent, Inhaled, Vents, Remainder, Healed;
@@ -222,7 +224,7 @@ internal static class QiSea
                 await CreatureCmd.Damage(context, enemy, c.IsUpgraded ? 3 : 2, ValueProp.Unpowered, p.Creature, c, null);
         }
         if (arrived == 0 || !Live(p) || Vital(p) == 0) return;
-        int gained = Math.DivRem(b.Remainder + arrived, 3, out b.Remainder);
+        int gained = Math.DivRem(b.Remainder + arrived, EntriesPerMark, out b.Remainder);
         if (gained > 0) await PowerCmd.Apply<QiDaoDaoHenPower>(context, p.Creature, gained, p.Creature, null);
     }
 

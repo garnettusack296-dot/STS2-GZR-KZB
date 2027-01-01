@@ -37,6 +37,8 @@ internal static class QiSeaCheck
         using var selection = CardSelectorStack.SetTestSelector(picker);
         int Marks() => me.GetPowerAmount<QiDaoDaoHenPower>();
         int Relics() => p.Relics.OfType<TwoMillionQi>().Count();
+        int initialCues = QiMilestoneAudio.Requests;
+        int Cues() => QiMilestoneAudio.Requests - initialCues;
         async Task Clear()
         {
             if (s.AllCards.Any()) await CardPileCmd.RemoveFromCombat(s.AllCards.ToArray(), skipVisuals:true);
@@ -83,7 +85,11 @@ internal static class QiSeaCheck
         Check(me.Block == 0 && !QiSea.CanVent(p), "entry or vent twice");
         await QiSea.Release(ctx, p, [armor]);
         await QiSea.Swallow(ctx, p, [guard]);
-        Check(Marks() == 1, "one mark per three entries");
+        Check(Marks() == 0, "old three-card threshold");
+        await QiSea.Swallow(ctx, p, [await Put<StartStoneSkin>()]);
+        Check(Marks() == 0, "four entries must not award a mark");
+        await QiSea.Swallow(ctx, p, [await Put<StartStoneSkin>()]);
+        Check(Marks() == 1, "one mark per five entries");
         await Clear();
         armor = await Put<QiJiaGu>();
         blast = await Put<BaoQiGu>();
@@ -126,17 +132,29 @@ internal static class QiSeaCheck
         QiSea.Trap(p); // replay cannot reopen the once-per-combat trap
         await CardPileCmd.AddGeneratedCardToCombat(next, PileType.Discard, null);
         Check(QiSea.Held(p).SequenceEqual([wound]) && next.Pile == s.DiscardPile, "trap should capture exactly one status");
+        Check(Marks() == 2, "ten entries should give two marks");
+        CardModel[] four = [await Put<StartStoneSkin>(), await Put<StartStoneSkin>(),
+            await Put<StartStoneSkin>(), await Put<StartStoneSkin>()];
+        await QiSea.Swallow(ctx, p, four);
+        await QiSea.Release(ctx, p, four);
+        Check(Marks() == 2, "four carried entries must not award a mark");
         await CombatSmokeCheck.NextPlayerTurn(p, combat);
         Check(QiSea.Charges(p) == 2 && !QiSea.HasInhaled(p) && QiSea.Held(p).SequenceEqual([wound]),
             "Morning Qi not credited on the new turn or lost sea");
         await Clear();
         await PowerCmd.Remove<QiDaoDaoHenPower>(me);
         await PowerCmd.Apply<QiDaoDaoHenPower>(ctx, me, 29, me, null);
-        Check(Marks() == 29 && Relics() == 0 && QiSea.Depth(p) == 31, "early milestone");
+        Check(Marks() == 29 && Relics() == 0 && Cues() == 0 && QiSea.Depth(p) == 31, "early milestone");
         await Play(await Put<QiJiaGu>(PileType.Hand));
-        Check(Marks() == 30 && Relics() == 1, $"30-stack reward: {Marks()} marks, {Relics()} relics");
+        Check(me.Block == 8 && Marks() == 29 && Relics() == 0, "normal Qi Armor granted a mark or lost Block");
+        var plus = await Put<QiJiaGu>(PileType.Hand, upgraded:true);
+        await Play(plus);
+        Check(me.Block == 18 && Marks() == 29 && Relics() == 0 && Cues() == 0, "upgraded armor reached milestone");
+        await QiSea.Swallow(ctx, p, [plus]);
+        Check(me.Block == 23 && Marks() == 30 && Relics() == 1 && Cues() == 1,
+            $"5th entry across turns: {Marks()} marks, {Relics()} relics, {Cues()} cue(s), {me.Block} Block");
         await PowerCmd.Apply<QiDaoDaoHenPower>(ctx, me, 4, me, null);
-        Check(Relics() == 1 && p.GetRelic<TwoMillionQi>()!.Icon.GetWidth() == 128, "duplicate or missing icon");
+        Check(Relics() == 1 && Cues() == 1 && p.GetRelic<TwoMillionQi>()!.Icon.GetWidth() == 128, "duplicate, replay or missing icon");
         // A new fight no longer has the thirty marks. Seeing a card beyond
         // index 32 proves this is not an accidental consequence of the stacks.
         combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
@@ -148,11 +166,11 @@ internal static class QiSeaCheck
         Check(QiSea.Depth(p) == 37, "full-pile relic depth");
         picker.PrepareToSelect(new[] {36});
         await QiSea.ManualInhale(ctx, p);
-        Check(last.Pile == s.Hand && s.DrawPile.IsEmpty && QiSea.Count(p) == 36 && Marks() == 12, "take last and bank 36");
-        await PowerCmd.Apply<QiDaoDaoHenPower>(ctx, me, 20, me, null);
-        Check(Relics() == 1 && Marks() == 32, "repeat threshold after combat");
+        Check(last.Pile == s.Hand && s.DrawPile.IsEmpty && QiSea.Count(p) == 36 && Marks() == 7, "take last and bank 36");
+        await PowerCmd.Apply<QiDaoDaoHenPower>(ctx, me, 25, me, null);
+        Check(Relics() == 1 && Marks() == 32 && Cues() == 1, "repeat threshold after combat");
         var milestone = p.GetRelic<TwoMillionQi>()!;
-        Check(!milestone.IsAllowedInShops && RelicModel.FromSerializable(milestone.ToSerializable()) is TwoMillionQi,
+        Check(!milestone.IsAllowedInShops && RelicModel.FromSerializable(milestone.ToSerializable()) is TwoMillionQi && Cues() == 1,
             "milestone leaked to stores or failed to deserialize");
         GD.Print("[CombatCheck] Qi Sea: physical pile, cancel, 19/14, skip, full hand, shuffle, rescue, trap, 29/30, 37th pick passed");
 
@@ -160,7 +178,27 @@ internal static class QiSeaCheck
         p.RemoveRelicInternal(milestone, silent:true);
         await PowerCmd.Remove<QiDaoDaoHenPower>(me);
         await PowerCmd.Apply<QiDaoDaoHenPower>(ctx, me, 31, me, null);
-        Check(Relics() == 1 && Marks() == 31, "direct grant above threshold");
+        Check(Relics() == 1 && Marks() == 31 && Cues() == 2, "direct grant above threshold");
+        Check(QiMilestoneAudio.Gain(0, 1) == 0 && QiMilestoneAudio.Gain(1, 0) == 0 &&
+            QiMilestoneAudio.Gain(.5f, .5f) == .25f, "pickup audio volume");
+        Check(QiMilestoneAudio.LoadClip("") == null, "missing clip should be silent");
+        var sample = System.Environment.GetEnvironmentVariable("GZR_KZB_TEST_QI_MP3");
+        using (AudioStream silent = string.IsNullOrEmpty(sample)
+            ? new AudioStreamWav { Format = AudioStreamWav.FormatEnum.Format8Bits, MixRate = 8000, Data = new byte[8000] }
+            : QiMilestoneAudio.LoadClip(sample) ?? throw new InvalidOperationException("invalid MP3 fixture"))
+        {
+            if (silent is AudioStreamMP3 decoded)
+            {
+                Check(!decoded.Loop && decoded.GetLength() > 0, "MP3 decode or loop flag");
+                GD.Print($"[CombatCheck] Qi MP3: decoded {decoded.GetLength():0.00}s, no loop");
+            }
+            var sound = QiMilestoneAudio.Start(((SceneTree)Engine.GetMainLoop()).Root, silent, 0f);
+            Check(sound.IsInsideTree() && sound.Playing, "silent pickup sound did not start");
+            sound.Stop();
+            sound.EmitSignal(AudioStreamPlayer.SignalName.Finished);
+            Check(sound.IsQueuedForDeletion(), "pickup sound not cleaned up");
+        }
+        GD.Print("[CombatCheck] Qi: armor 8/10 without marks, 4+1 across turns, 36 -> 7 marks; pickup cue once, mute and silent player cleanup passed");
         await Clear();
         enemy = combat.Enemies.Single();
         p.AddRelicInternal(ModelDb.Relic<XiDi>().ToMutable(), silent:true);

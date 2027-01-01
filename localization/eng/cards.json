@@ -24,7 +24,7 @@
   "GZR_KZB_CARD_START_QI_BREATH.title": "Steady Breath",
   "GZR_KZB_CARD_START_QI_BREATH.description": "Gain {Block:diff()} Block.\n[gold]Inhale[/gold] once now.",
   "GZR_KZB_CARD_QI_JIA_GU.title": "Qi Armor Gu",
-  "GZR_KZB_CARD_QI_JIA_GU.description": "Gain {Block:diff()} Block and {QiDaoDaoHenPower:diff()} [gold]Qi Path Dao Mark[/gold].\n[gold]On entering the Qi Sea[/gold]: Gain {IfUpgraded:show:5|4} Block.",
+  "GZR_KZB_CARD_QI_JIA_GU.description": "Gain {Block:diff()} Block.\n[gold]On entering the Qi Sea[/gold]: Gain {IfUpgraded:show:5|4} Block.",
   "GZR_KZB_CARD_BAO_QI_GU.title": "Burst Qi Gu",
   "GZR_KZB_CARD_BAO_QI_GU.description": "Detonate {Spend} of your Block (up to 6).\nDeal {CalculatedDamage:diff()} damage ({CalculationBase:diff()} base + {ExtraDamage:diff()} per Block detonated).",
   "GZR_KZB_CARD_YING_QI_GU.title": "Unyielding Qi Gu",

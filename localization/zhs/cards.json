@@ -24,7 +24,7 @@
   "GZR_KZB_CARD_START_QI_BREATH.title": "调息",
   "GZR_KZB_CARD_START_QI_BREATH.description": "获得{Block:diff()}点格挡。\n立即[gold]纳气[/gold]1次。",
   "GZR_KZB_CARD_QI_JIA_GU.title": "气甲蛊",
-  "GZR_KZB_CARD_QI_JIA_GU.description": "获得{Block:diff()}点格挡和{QiDaoDaoHenPower:diff()}层[gold]气道道痕[/gold]。\n[gold]入海[/gold]：获得{IfUpgraded:show:5|4}点格挡。",
+  "GZR_KZB_CARD_QI_JIA_GU.description": "获得{Block:diff()}点格挡。\n[gold]入海[/gold]：获得{IfUpgraded:show:5|4}点格挡。",
   "GZR_KZB_CARD_BAO_QI_GU.title": "爆气蛊",
   "GZR_KZB_CARD_BAO_QI_GU.description": "引爆{Spend}点自身格挡（最多6点）。\n造成{CalculatedDamage:diff()}点伤害（基础{CalculationBase:diff()}，每引爆1点格挡增加{ExtraDamage:diff()}点）。",
   "GZR_KZB_CARD_YING_QI_GU.title": "硬气蛊",
