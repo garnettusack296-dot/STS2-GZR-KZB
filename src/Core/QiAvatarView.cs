@@ -15,6 +15,9 @@ internal sealed partial class QiAvatarView : TextureRect
 {
     private const string FileName = "images/characters/QiSeaAncestor.png";
     private const string Art = ModAssetPaths.ResourcePrefix + FileName;
+    // Landmarks in the uncropped full-body painting, including transparent margins.
+    private static readonly Vector2 PalmLight = new(895f / 1086f, 290f / 1448f);
+    private const float SoleY = 1430f / 1448f;
     private const float PulseSeconds = .42f;
     private readonly List<Rect2> _reserved = [];
     private Player _owner = null!;
@@ -49,8 +52,7 @@ internal sealed partial class QiAvatarView : TextureRect
     private static QiAvatarView? Find(Player owner) => NCombatRoom.Instance?.Ui?.GetNodeOrNull<QiAvatarView>(Key(owner));
     internal static Control? Origin(Player owner) => Find(owner) is { } view && view.IsVisibleInTree() ? view : null;
 
-    // World point of the turquoise orb in the transparent 1008 x 1200 portrait.
-    internal Vector2 Orb => GetGlobalTransform() * (Size * new Vector2(.68f, .435f));
+    internal Vector2 Orb => GetGlobalTransform() * (Size * PalmLight);
 
     internal static void Pulse(Player owner)
     {
@@ -151,7 +153,7 @@ internal sealed partial class QiAvatarView : TextureRect
         {
             var size = new Vector2(aspect, 1) * (height * factor);
             float right = owner.End.X + 2 * gap, left = owner.Position.X - size.X - 2 * gap;
-            float floor = owner.End.Y - size.Y, above = owner.Position.Y - size.Y - 2 * gap;
+            float floor = owner.End.Y - size.Y * SoleY, above = owner.Position.Y - size.Y - 2 * gap;
             void Consider(float x, float y)
             {
                 var point = new Vector2(x, y).Clamp(field.Position, field.End - size);
@@ -189,10 +191,19 @@ internal sealed partial class QiAvatarView : TextureRect
         var view = Create(owner, panel);
         host.AddChild(view);
         view.SetProcess(false);
+        // A headless renderer needn't implement texture readback. Sample the same PNG on CPU.
+        using var image = new Image();
+        var png = System.IO.File.ReadAllBytes(System.IO.Path.Combine(Entry.ModDirectory, "assets", FileName));
+        if (image.LoadPngFromBuffer(png) != Error.Ok || image.DetectAlpha() == Image.AlphaMode.None ||
+            image.GetSize() != new Vector2I(1086, 1448) || !image.GetUsedRect().HasArea())
+            throw new InvalidOperationException("Qi avatar missing transparent full-body art");
         foreach (var size in new[] { new Vector2(800, 450), new Vector2(1440, 1080), new Vector2(2560, 1080) })
         {
             var field = new Rect2(Vector2.Zero, size);
             var body = new Rect2(size * new Vector2(.26f, .40f), size * new Vector2(.105f, .265f));
+            view.SetSlot(field, body, [body]);
+            if (view.Position.X < body.End.X || Math.Abs(view.Position.Y + view.Size.Y * 1430f / 1448f - body.End.Y) > 1)
+                throw new InvalidOperationException($"Qi avatar boots misaligned at {size}");
             var ally = new Rect2(size * new Vector2(.39f, .45f), size * new Vector2(.09f, .21f));
             var intent = new Rect2(size * new Vector2(.36f, .33f), size * new Vector2(.12f, .10f));
             var hud = new Rect2(size * new Vector2(.01f, .18f), size * new Vector2(.21f, .43f));
@@ -202,15 +213,15 @@ internal sealed partial class QiAvatarView : TextureRect
             if (!view.IsVisibleInTree() || view.MouseFilter != MouseFilterEnum.Ignore || !box.HasArea() ||
                 !field.Encloses(box) || box.End.Y > size.Y * .69f || occupied.Any(r => r.Intersects(box)))
                 throw new InvalidOperationException($"Qi avatar placement {box} in {size}");
+            if (view.Texture.GetWidth() != image.GetWidth() || view.Texture.GetHeight() != image.GetHeight())
+                throw new InvalidOperationException("Qi avatar texture dimensions differ from the PNG");
+            var uv = (view.GetGlobalTransform().AffineInverse() * view.Orb) / view.Size;
+            var pixel = uv * (Vector2)image.GetSize();
+            if (pixel.DistanceTo(new Vector2(895, 290)) > 3 ||
+                image.GetPixel(Mathf.RoundToInt(pixel.X), Mathf.RoundToInt(pixel.Y)) is not { R: > .9f, G: > .9f, B: > .9f, A: > .9f })
+                throw new InvalidOperationException($"Qi avatar aim misses the palm light: {pixel} in {size}");
         }
-        // A headless renderer needn't implement texture readback. Check the PNG on
-        // CPU as well as the actual resource dimensions loaded by the battle view.
-        using var image = new Image();
-        var png = System.IO.File.ReadAllBytes(System.IO.Path.Combine(Entry.ModDirectory, "assets", FileName));
-        if (image.LoadPngFromBuffer(png) != Error.Ok || image.DetectAlpha() == Image.AlphaMode.None ||
-            !image.GetUsedRect().HasArea() || view.Texture.GetWidth() != image.GetWidth() ||
-            view.Texture.GetHeight() != image.GetHeight())
-            throw new InvalidOperationException("Qi avatar missing transparent art");
+        GD.Print("[CombatCheck] Qi avatar: 1086x1448 full body, grounded boots and palm aim at 800/1440/2560 passed");
     }
 #endif
 }

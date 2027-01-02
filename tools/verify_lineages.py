@@ -81,9 +81,10 @@ qi = {'Cards/QiCards':16, 'Shazhao/QiMoves':6, 'Recipes/QiRecipes':6, 'Core/QiIn
       'Cards/QiExpansion':9, 'Shazhao/QiLegacyMoves':2, 'Recipes/QiLegacyRecipes':2, 'Core/QiHarvest':2,
       'Powers/QiImmortals':3, 'Powers/BreathlessPower':1, 'Relics/QiHarvest':1, 'Relics/QiHeirlooms':6}
 files.update(qi)
-avatar = png('characters/QiSeaAncestor.png', (1008,1200))
+avatar = png('characters/QiSeaAncestor.png', (1086,1448))
 alpha_min, alpha_max = avatar.getchannel('A').getextrema()
 assert alpha_min == 0 and alpha_max > 0, 'Qi Sea Ancestor needs a transparent background and visible artwork'
+assert min(avatar.getpixel((895, 290))) > 230, 'Qi Sea Ancestor: check palm aim against QiAvatarView.Orb'
 for lang in ('zhs','eng'):
     for table in ('events','rest_site_ui'):
         tables[lang,table]=json.loads(load(f'localization/{lang}/{table}.json').read_text('utf-8-sig'))
