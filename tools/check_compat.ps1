@@ -56,24 +56,30 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
         @{id=$id; source='mods_directory'; is_enabled=$enabled}
     }
     $settings=@{schema_version=8; language=$Language; skip_intro_logo=$true; mod_settings=@{mods_enabled=$true; mod_list=$list}}
+    # No user is present to dismiss the first-run disclaimer in headless loader checks.
+    if (!$Filter) { $settings.seen_ea_disclaimer=$true }
     $settings | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$accountDir\settings.save" -Encoding Ascii
     if ($QuickSl) { $Filter='quicksl' }
     $env:GZR_KZB_CHECK_COMBAT=$Filter
     $env:GZR_KZB_TEST_THINGS=if ($Things) { '1' } else { $null }
     $env:GZR_KZB_CHECK_CARDS=if ($Cards) { $names } else { $null }
     $env:GZR_KZB_CHECK_POWERS=if ($Cards) { $powers } else { $null }
-    $frames=if ($Filter -in 'openroad','quicksl') { 5400 } elseif ($Filter) { 1500 } elseif ($Cards) { 280 } else { 12 }
+    $frames=if ($Filter -in 'openroad','quicksl') { 5400 } elseif ($Filter) { 1500 } elseif ($Cards) { 280 } else { 120 }
     $case=if ($Only) { 'only' } elseif ($Filter) { $Filter } elseif ($First) { 'extension-first' } else { 'parent-first' }
     $log="$stage-$Parent-$case.log"
     Write-Output $log
     $p=Start-Process -FilePath "$stage\SlayTheSpire2.exe" -WorkingDirectory $stage -PassThru -ArgumentList "--headless --audio-driver Dummy --force-steam off --clientId $client --max-fps 60 --quit-after $frames --log-file `"$log`""
     if (!$p.WaitForExit(150000)) { $p.Kill(); $p.WaitForExit(); throw "Timeout: $log" }
-    $lines=(Select-String -LiteralPath $log -Pattern 'Steam initialization skipped|Finished mod initialization|\[ERROR\]|\[CombatCheck\]|\[GZR_KZB\] (Selected |.*Enable exactly one|\[Content\])').Line
+    $lines=(Select-String -LiteralPath $log -Pattern 'Steam initialization skipped|Finished mod initialization|\[ERROR\]|\[CombatCheck\]|\[GZR_KZB\] (Selected |.*Enable exactly one|Parent conflict popup|\[Content\])').Line
     if ($p.ExitCode -or !($lines -match 'Steam initialization skipped') -or ($lines -match '\[ERROR\].*GZR_KZB')) {
         $offline = [bool]($lines -match 'Steam initialization skipped')
         $entered = [bool]($lines -match '\[CombatCheck\] player')
         throw "Startup failed: exit=$($p.ExitCode), offline=$offline, playerSetup=$entered; $log"
     }
+    $notices=@($lines -match '\[GZR_KZB\] Parent conflict popup shown')
+    if ($Parent -eq 'both') {
+        if ($notices.Count -ne 1 -or !$notices[0].Contains("($Language)")) { throw "Expected one $Language parent conflict popup: $log" }
+    } elseif ($notices.Count) { throw "Unexpected parent conflict popup: $log" }
     if ($Parent -in 'both','none') {
         if (!($lines -match 'Enable exactly one') -or ($lines -match '\[GZR_KZB\] (Selected |\[Content\])|Finished mod initialization.*\(GZR_KZB\.')) { throw "Unsafe parent selection: $log" }
         Write-Output "PASS: $Parent -> expansion inactive"
