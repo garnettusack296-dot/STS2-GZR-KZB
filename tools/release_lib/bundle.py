@@ -12,7 +12,8 @@ PARENTS = ('GuZhenRen', 'MyGuZhenRen')
 MANIFESTS = [f'{MOD}.json', *(f'compat/{MOD}.{p}.json' for p in PARENTS)]
 # CardSmokeCheck/LineageSmokeCheck are the normal on-demand registration checks.
 BLOCKED = (b'CombatSmokeCheck', b'BalanceSmokeCheck', b'ComfortSmokeCheck', b'AssemblyLoadContext',
-           b'LoadFromAssemblyPath', b'NativeLibrary', b'DynamicMethod', b'godotsharp_game_main_init')
+           b'LoadFromAssemblyPath', b'NativeLibrary', b'DynamicMethod', b'godotsharp_game_main_init',
+           b'SetRestartOnExit', b'ParentPickerCheck')  # Local-only desktop build and offline test harness.
 
 
 def check_versions():

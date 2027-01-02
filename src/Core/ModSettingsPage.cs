@@ -225,6 +225,7 @@ public static class ModSettingsPage
 
         RitsuLibFramework.RegisterModSettings(Entry.ModId, page =>
         {
+            ParentPicker.AddSettings(page);
             page
                 .WithTitle(ModSettingsText.Dynamic(GetPageTitle))
                 .WithModDisplayName(ModSettingsText.Dynamic(GetPageTitle))

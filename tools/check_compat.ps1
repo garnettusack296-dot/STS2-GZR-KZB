@@ -7,11 +7,13 @@ param(
     [switch]$IncludeRoutes,
     [ValidateSet('before','after')][string]$QuickSl,
     [switch]$Things,
+    [switch]$ParentPicker,
     [switch]$ReportCases
 )
 # Run the real loader in a disposable game copy. Never switch Workshop mods or
 # player settings. Only the per-case logs under obj/ survive the test.
 $ErrorActionPreference='Stop'
+if ($ParentPicker -and ($Combat -or $CombatOnly -or $IncludeRoutes -or $Things -or $QuickSl)) { throw 'Run -ParentPicker separately.' }
 if ($IncludeRoutes -and (!$Combat -or $CombatOnly)) { throw '-IncludeRoutes requires -Combat without -CombatOnly.' }
 if ($QuickSl -and ($CombatOnly.Count -ne 1 -or $CombatOnly[0] -ne 'act4')) { throw 'Use -QuickSl before|after only with -CombatOnly act4.' }
 if ($QuickSl) {
@@ -37,8 +39,9 @@ $oldPowers=$env:GZR_KZB_CHECK_POWERS
 $oldCombat=$env:GZR_KZB_CHECK_COMBAT
 $oldThings=$env:GZR_KZB_TEST_THINGS
 
-function Build-Expansion([switch]$WithTests) {
+function Build-Expansion([switch]$WithTests, [switch]$WithPicker) {
     $flags=@()
+    if ($WithPicker) { $flags += @('-p:PickerCheck=true','-p:LocalRestart=true') }
     if ($WithTests) { $flags += '-p:DefineConstants=COMBAT_CHECK' }
     dotnet build GZR_KZB.csproj -c Release --no-restore "-p:Sts2Dir=$Game" "-p:WorkshopDir=$Workshop" "-p:ModDeployDir=$dest" -v:q @flags
     if ($LASTEXITCODE) { throw 'Build failed' }
@@ -57,14 +60,17 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     }
     $settings=@{schema_version=8; language=$Language; skip_intro_logo=$true; mod_settings=@{mods_enabled=$true; mod_list=$list}}
     # No user is present to dismiss the first-run disclaimer in headless loader checks.
-    if (!$Filter) { $settings.seen_ea_disclaimer=$true }
-    $settings | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$accountDir\settings.save" -Encoding Ascii
+    if (!$Filter -and !$ParentPicker) { $settings.seen_ea_disclaimer=$true }
+    # Only seed the first launch. Further launches must read what the game actually saved.
+    if (!$ParentPicker -or $Parent -eq 'both') {
+        $settings | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath "$accountDir\settings.save" -Encoding Ascii
+    }
     if ($QuickSl) { $Filter='quicksl' }
     $env:GZR_KZB_CHECK_COMBAT=$Filter
     $env:GZR_KZB_TEST_THINGS=if ($Things) { '1' } else { $null }
     $env:GZR_KZB_CHECK_CARDS=if ($Cards) { $names } else { $null }
     $env:GZR_KZB_CHECK_POWERS=if ($Cards) { $powers } else { $null }
-    $frames=if ($Filter -in 'openroad','quicksl') { 5400 } elseif ($Filter) { 1500 } elseif ($Cards) { 280 } else { 120 }
+    $frames=if ($Filter -in 'openroad','quicksl') { 5400 } elseif ($Filter) { 1500 } elseif ($Cards -or $ParentPicker) { 280 } else { 120 }
     $case=if ($Only) { 'only' } elseif ($Filter) { $Filter } elseif ($First) { 'extension-first' } else { 'parent-first' }
     $log="$stage-$Parent-$case.log"
     Write-Output $log
@@ -77,8 +83,11 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
         throw "Startup failed: exit=$($p.ExitCode), offline=$offline, playerSetup=$entered; $log"
     }
     $notices=@($lines -match '\[GZR_KZB\] Parent conflict popup shown')
+    if ($ParentPicker -and !(Select-String -LiteralPath $log -SimpleMatch "[ParentPickerCheck] PASS $Parent")) { throw "Picker check failed: $log" }
     if ($Parent -eq 'both') {
-        if ($notices.Count -ne 1 -or !$notices[0].Contains("($Language)")) { throw "Expected one $Language parent conflict popup: $log" }
+        # The picker smoke test explicitly presents the modal a second time after cancel.
+        $expected=if ($ParentPicker) { 2 } else { 1 }
+        if ($notices.Count -ne $expected -or !$notices[0].Contains("($Language)")) { throw "Expected $expected $Language parent conflict popup(s): $log" }
     } elseif ($notices.Count) { throw "Unexpected parent conflict popup: $log" }
     if ($Parent -in 'both','none') {
         if (!($lines -match 'Enable exactly one') -or ($lines -match '\[GZR_KZB\] (Selected |\[Content\])|Finished mod initialization.*\(GZR_KZB\.')) { throw "Unsafe parent selection: $log" }
@@ -129,6 +138,16 @@ try {
     Copy-Item -LiteralPath "$Workshop\3747602295" -Destination "$stage\mods\3747602295" -Recurse
     if ($QuickSl) { Copy-Item -LiteralPath $slPath -Destination "$stage\mods\QuickSlAndRerollStart" -Recurse }
     if ($Things) { Copy-Item -LiteralPath $thingsPath -Destination "$stage\mods\STS2_Things" -Recurse }
+    if ($ParentPicker) {
+        try {
+            Build-Expansion -WithPicker
+            foreach ($id in '3781723792','3841944180') { Copy-Item -LiteralPath "$Workshop\$id" -Destination "$stage\mods\$id" -Recurse }
+            Test-Load both -First
+            Test-Load GuZhenRen -First
+            Test-Load MyGuZhenRen -First
+        } finally { Build-Expansion }
+        return
+    }
     Build-Expansion
     # Confirm the absent parent really is absent, not only disabled in settings.
     foreach ($parent in 'MyGuZhenRen','GuZhenRen') {

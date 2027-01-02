@@ -41,7 +41,18 @@
        both parent references out of it, including card base types and attributes. -->
   <ItemGroup Condition="'$(ParentMod)' == ''">
     <Compile Include="loader\Bootstrap.cs" />
+    <Compile Include="loader\ParentPickerCheck.cs" Condition="'$(PickerCheck)' == 'true'" />
   </ItemGroup>
+  <PropertyGroup Condition="'$(PickerCheck)' == 'true'">
+    <DefineConstants>$(DefineConstants);GZR_PICKER_CHECK</DefineConstants>
+  </PropertyGroup>
+  <!-- Shared source, no character assembly dependency in the bootstrapper. -->
+  <ItemGroup>
+    <Compile Include="loader\ParentPicker.cs" />
+  </ItemGroup>
+  <PropertyGroup Condition="'$(LocalRestart)' == 'true'">
+    <DefineConstants>$(DefineConstants);GZR_LOCAL_RESTART</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(ParentMod)' != ''">
     <AssemblyName>$(ModId).$(ParentMod)</AssemblyName>
     <IntermediateOutputPath>obj\$(Configuration)\$(ParentMod)\</IntermediateOutputPath>
