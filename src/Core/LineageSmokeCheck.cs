@@ -6,6 +6,7 @@ using GZR_KZB.Recipes;
 using GZR_KZB.Relics;
 using GZR_KZB.Shazhao;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
@@ -328,7 +329,15 @@ internal static class LineageSmokeCheck
         var foundation = ModelDb.Relic<ShiDaoDiYun>();
         Require(foundation.Rarity == MegaCrit.Sts2.Core.Entities.Relics.RelicRarity.Event && !foundation.IsAllowedInShops,
             "Food Path Foundation must not be a normal drop");
-        foreach (var relic in heirlooms.Cast<RelicModel>().Concat(added).Append(foundation))
+        var wonders = ModelDb.AllRelics.Where(r => r is FieldRelic or RealmRelic).ToArray();
+        Require(wonders.Length == 78 && wonders.OfType<FieldRelic>().Count() == 66 &&
+            wonders.OfType<RealmRelic>().All(r => !r.IsAllowedInShops && r.Rarity == RelicRarity.Event) &&
+            wonders.OfType<FieldRelic>().All(r => r.Rarity is RelicRarity.Common or RelicRarity.Uncommon or RelicRarity.Rare or RelicRarity.Shop),
+            "wrong number of field/realm relics or event pool leak");
+        var pictures = wonders.Cast<ExtensionRelicBase>().Select(r => r.AssetProfile.IconPath).ToHashSet();
+        Require(pictures.SetEquals(Enumerable.Range(1, 78).Select(i => ModAssetPaths.RelicIcon($"Wonder{i:00}"))),
+            "missing, duplicated or fallback wonder art");
+        foreach (var relic in heirlooms.Cast<RelicModel>().Concat(added).Append(foundation).Concat(wonders))
         {
             var text = relic.DynamicDescription.GetFormattedText();
             Require(!string.IsNullOrEmpty(relic.Title.GetFormattedText()) && !string.IsNullOrEmpty(text) && !text.Contains('{') &&
@@ -367,12 +376,13 @@ internal static class LineageSmokeCheck
             Require(missing.Length == 0, "Unregistered power targets: " + string.Join(",", missing));
             Entry.Logger.Info($"[Lineage] {powers.Split(',').Length} concrete power targets passed.");
         }
-        Entry.Logger.Info("[Lineage] 53 relics, linked luck and renewal passed.");
+        Entry.Logger.Info("[Lineage] 53 legacy + 66 field + 12 realm relics, linked luck and renewal passed.");
         foreach (var tag in tags)
         {
             var eligible = MainDaoResonanceSystem.WithHeirlooms(_ => true, [tag]);
             var blocked = MainDaoResonanceSystem.WithHeirlooms(_ => false, [tag]);
             Require(heirlooms.All(r => eligible(r) == (r.PathTag == tag) && !blocked(r)) &&
+                wonders.OfType<FieldRelic>().All(r => eligible(r) && !blocked(r)) &&
                 eligible(recipes[0]) && !blocked(recipes[0]), "heirloom filter " + tag);
         }
         var immortal = ModelDb.Card<DaDaoXianGu>();

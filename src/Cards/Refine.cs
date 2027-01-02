@@ -50,6 +50,9 @@ internal static class Refine
             int before = fire.Amount;
             int left = await PowerCmd.ModifyAmount(context, fire, -Threshold, body, source);
             if (before - left < Threshold || Furnace(source) != body || body.CombatState != combat) return;
+            // Credit the ember through the existing loop so overflow can complete another furnace.
+            if (owner.GetRelic<Relics.HairyManBellows>()?.KeepEmber() == true) amount++;
+            bool twin = owner.GetRelic<Relics.LongHairLid>()?.SecondProduct() == true;
 
             CardModel model = source.Type == CardType.Attack ? ModelDb.Card<ChiRenToken>() : ModelDb.Card<YuYiToken>();
             if (body.HasPower<SuiXinLianGuPower>())
@@ -60,6 +63,12 @@ internal static class Refine
             var product = combat.CreateCard(model, owner);
             // Native generation records the creator and redirects a full hand to Discard.
             await CardPileCmd.AddGeneratedCardToCombat(product, PileType.Hand, owner);
+            if (twin && Furnace(source) == body && body.CombatState == combat)
+            {
+                // A custom recipe keeps its selected product and receives the missing basic token(s).
+                if (product is not ChiRenToken) await CardPileCmd.AddGeneratedCardToCombat(combat.CreateCard<ChiRenToken>(owner), PileType.Hand, owner);
+                if (product is not YuYiToken && Furnace(source) == body) await CardPileCmd.AddGeneratedCardToCombat(combat.CreateCard<YuYiToken>(owner), PileType.Hand, owner);
+            }
         }
     }
 }

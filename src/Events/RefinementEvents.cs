@@ -48,7 +48,7 @@ internal static class RefinementEvents
         int act = __0.Acts.Take(3).ToList().IndexOf(__instance);
         if (act < 0) return;
         var rooms = __instance.GetRoomsDebug();
-        if (rooms.eventsVisited != 0 || rooms.events.Count == 0 || rooms.events.Any(e => e is RefinementEvent or PathEvent)) return;
+        if (rooms.eventsVisited != 0 || rooms.events.Count == 0 || rooms.events.Any(e => e is RefinementEvent or PathEvent or RealmEvent or TrailEvent)) return;
 
         var rng = new Rng(__0.Rng.Seed, $"GZR_KZB.refinement.{act}");
         var pair = Pair(act);
@@ -56,6 +56,7 @@ internal static class RefinementEvents
         // different stream; no UpFront or Rewards rolls and no replacement of rooms.
         var slot = rng.NextInt(Math.Min(8, rooms.events.Count + 1));
         EncounterPaths.Insert(rooms, __0, act);
+        JourneyDeck.Insert(rooms, __0, act);
         rooms.events.Insert(slot, pair[rng.NextInt(2)]);
     }
 

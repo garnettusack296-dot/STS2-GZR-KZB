@@ -283,6 +283,7 @@ public sealed class LiuNianBuLiDelayPower : ModPowerTemplate, IZhouDaoDelayPower
     public override PowerInstanceType InstanceType => PowerInstanceType.Instanced;
     public bool IsUpgradedEffect { get; set; }
     public override PowerType Type => PowerType.Debuff;
+    internal bool ResolvingStage { get; private set; }
     public override PowerStackType StackType => PowerStackType.Counter;
     public override bool AllowNegative => false;
     public bool IsEnemyDelay => true;
@@ -300,6 +301,7 @@ public sealed class LiuNianBuLiDelayPower : ModPowerTemplate, IZhouDaoDelayPower
         for (var i = 0; i < steps && Owner.IsAlive && Amount > 0; i++)
         {
             var stage = Amount;
+            ResolvingStage = true;
             Flash();
             if (stage >= 3)
             {
@@ -324,6 +326,7 @@ public sealed class LiuNianBuLiDelayPower : ModPowerTemplate, IZhouDaoDelayPower
                 break;
             }
 
+            ResolvingStage = false;
             await PowerCmd.ModifyAmount(choiceContext, this, -1m, Owner, null);
         }
     }

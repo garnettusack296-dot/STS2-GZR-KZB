@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.38.0";
+    public const string Version = "0.39.0";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -53,6 +53,7 @@ public static class Entry
 
         // Register in-game Mod settings page (RitsuLib).
         ModSettingsPage.Register();
+        DukeLifeRule.Initialize();
         RankVoiceBridge.Initialize();
         HeavenRouteLog.Initialize();
         CourtChallenge.Initialize();
@@ -153,6 +154,8 @@ public static class Entry
         Events.RefinementEvents.Initialize();
         Ascension.Initialize();
         MarketRumors.Initialize();
+        YellowMarket.Initialize();
+        WildBHooks.Initialize();
         MarketPanel.Initialize();
 
         Logger.Info($"{ModId} v{Version} initialized (dir: {ModDirectory}).");

@@ -104,7 +104,7 @@ internal static class QiSea
     {
         if (p.GetRelic<TwoMillionQi>() is { IsMelted:false } && p.PlayerCombatState is { } s)
             return s.DrawPile.IsEmpty ? s.DiscardPile.Cards.Count : s.DrawPile.Cards.Count;
-        return 2 + p.Creature.GetPowerAmount<QiDaoDaoHenPower>() + QiEntry.BonusDepth(p);
+        return 2 + p.Creature.GetPowerAmount<QiDaoDaoHenPower>() + QiEntry.BonusDepth(p) + (p.GetRelic<HollowGourd>()?.Depth ?? 0);
     }
 
     internal static int Charges(Player p)
@@ -148,7 +148,7 @@ internal static class QiSea
         return "元气";
     }
 
-    internal static int VentDamage(Player p) => Damage(Held(p), Hu(p));
+    internal static int VentDamage(Player p) => Damage(Held(p), Hu(p)) + (p.GetRelic<AgarwoodStopper>()?.Damage(Count(p), false) ?? 0);
     private static int Damage(IReadOnlyList<CardModel> cards, bool hu) =>
         3 * cards.Count + (hu && cards.Any(c => Flavor(c) == "剑气") ? 4 : 0);
 
@@ -196,6 +196,7 @@ internal static class QiSea
         var b = Book(p);
         if (manual) b.Spent++;
         b.Inhaled++;
+        p.GetRelic<HollowGourd>()?.Take();
         QiEntry.BeforeTake(p);
         int swallowed = await Swallow(context, p, before.Where(c => c != keep));
         if (!Live(p) || pick.Pile != s.DrawPile) return;
@@ -207,10 +208,10 @@ internal static class QiSea
         if (b.Inhaled == 1 && p.Creature.GetPower<DaQiPower>() is { Amount: > 0 } ocean && Live(p))
         {
             int damage = ocean.Amount * Kinds(p);
-            if (damage <= 0) return;
-            await CreatureCmd.Damage(context, p.Creature.CombatState!.HittableEnemies.ToArray(), damage,
+            if (damage > 0) await CreatureCmd.Damage(context, p.Creature.CombatState!.HittableEnemies.ToArray(), damage,
                 ValueProp.Unpowered, p.Creature);
         }
+        if (b.Inhaled == 1 && Live(p) && p.GetRelic<PrimordialBreath>() is { } breath) await breath.Inhaled(context);
     }
 
     private static bool Movable(Player p, CardModel card) => card.Owner == p &&
@@ -281,7 +282,8 @@ internal static class QiSea
         }
         if (!CanVent(p) || b != Book(p) || hu != Hu(p) || cards.Length == 0 || cards.Any(c => c.Pile != Sea(p)) ||
             !QiAction.Targets(p).Contains(target) || keep && !CanKeep(p)) return;
-        int damage = Damage(cards, hu);
+        int damage = Damage(cards, hu) + (p.GetRelic<AgarwoodStopper>()?.Damage(cards.Length, true) ?? 0);
+        p.GetRelic<PrimordialBreath>()?.Exhale(cards);
         var kinds = hu ? cards.Select(Flavor).ToLookup(f => f) : null;
         b.Vents++;
         b.FirstVentSpent = true;

@@ -72,6 +72,8 @@ internal static class Retinue
         // Spawn before escape: after removing the last primary enemy, commands
         // may be skipped by the engine. A captured enemy is never a Fatal kill.
         if (!await Deploy(player, combat, record)) return;
+        if (player.GetRelic<Relics.WolfKingOrder>() is { } order && Team(player).FirstOrDefault(c => !team.Contains(c)) is { } recruit)
+            await order.Recruit(recruit);
         for (var i = 0; i < retiring; i++) await CreatureCmd.Escape(team[i]);
         await DominionBurden.Sync(player, Team(player));
         await CreatureCmd.Escape(target);

@@ -4,14 +4,21 @@ using GZR_KZB.Cards;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.Entities.Multiplayer;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Encounters.Mocks;
 using MegaCrit.Sts2.Core.Models.Monsters;
+using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Multiplayer.Replay;
+using MegaCrit.Sts2.Core.Multiplayer.Serialization;
 using MegaCrit.Sts2.Core.Rewards;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.TestSupport;
+using MegaCrit.Sts2.Core.Unlocks;
 using MegaCrit.Sts2.Core.ValueProps;
 
 namespace GZR_KZB.Core;
@@ -117,13 +124,116 @@ internal static class StealLifeCheck
 
     internal static async Task Duke(Player player, RunState run)
     {
+        Check(TestMode.IsOn && !RunManager.Instance.ShouldSave, "isolated Duke check only");
+        var toggle = STS2RitsuLib.Settings.ModSettingsRegistry.GetPages().Where(p => p.ModId == Entry.ModId)
+            .SelectMany(p => p.Sections).Single(s => s.Id == "heavenly_court").Entries
+            .OfType<STS2RitsuLib.Settings.ToggleModSettingsEntryDefinition>().Single(e => e.Id == "enable_steal_life_duke");
+        var binding = toggle.Binding;
+        var saved = binding.Read();
+        Check(new GzrKzbSettings().EnableStealLifeDuke && toggle.Label.Resolve().Contains("偷生仙蛊"), "Duke setting or default");
+        try
+        {
+            await Choices(binding.Write);
+            binding.Write(false);
+            Check(!binding.Read(), "cannot turn off Duke exception");
+            await OrdinaryDuke(player, run);
+
+            binding.Write(true);
+            var combat = await CombatSmokeCheck.EnterEncounter<Parent.Encounters.LongGongEncounter>(run);
+            var duke = combat.Enemies.Single(e => e.Monster is Parent.Monsters.LongGong);
+            var spell = combat.CreateCard<TouShengXianGu>(player);
+            await Use(player, spell);
+            await CombatManager.Instance.CheckWinCondition();
+            Check(duke.IsDead && !CombatManager.Instance.IsInProgress, "first-phase Duke revived or wall remained");
+            GD.Print("[CombatCheck] Steal Life encounter exception passed");
+        }
+        finally { binding.Write(saved); }
+    }
+
+    private static async Task OrdinaryDuke(Player player, RunState run)
+    {
         var combat = await CombatSmokeCheck.EnterEncounter<Parent.Encounters.LongGongEncounter>(run);
         var duke = combat.Enemies.Single(e => e.Monster is Parent.Monsters.LongGong);
+        var dragon = (Parent.Monsters.LongGong)duke.Monster!;
+        var wall = combat.Enemies.Single(e => e != duke);
         var spell = combat.CreateCard<TouShengXianGu>(player);
+        int mine = player.Creature.MaxHp, cap = wall.MaxHp;
         await Use(player, spell);
-        await CombatManager.Instance.CheckWinCondition();
-        Check(duke.IsDead && !CombatManager.Instance.IsInProgress, "first-phase Duke revived or wall remained");
-        GD.Print("[CombatCheck] Steal Life encounter exception passed");
+        Check(duke.IsAlive && wall.IsAlive && wall.MaxHp == cap - 25 && spell.Remaining == 2 &&
+              player.Creature.MaxHp == mine + 25, "off: force kill, wall drain or first charge");
+
+        // Wound the unguarded boss so the max-HP clamp cannot masquerade as a hit.
+        await CreatureCmd.Kill(wall, true);
+        cap = duke.MaxHp;
+        await CreatureCmd.SetCurrentHp(duke, cap - 80);
+        var hp = duke.CurrentHp;
+        await Use(player, spell);
+        Check(duke.IsAlive && duke.MaxHp == cap - 25 && duke.CurrentHp < hp && spell.Remaining == 1 &&
+              player.Creature.MaxHp == mine + 50, "off: ordinary damage or boss max HP");
+
+        await CreatureCmd.SetCurrentHp(duke, 1);
+        await Use(player, spell);
+        Check(duke.IsAlive && !dragon.IsInSecondPhase && !dragon.ShouldAllowHitting(duke) &&
+              spell.Pile == null && player.Creature.MaxHp == mine + 75, "off: lethal hit skipped phase or third charge");
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        Check(duke.IsAlive && dragon.IsInSecondPhase && duke.CurrentHp == duke.MaxHp, "off: no native second phase");
+        GD.Print("[StealLifeDuke] off: wall intact, normal drain, three charges, lethal hit and native phase change passed");
+    }
+
+    private sealed class Peer(ulong id, NetGameType type) : NetReplayGameService(id), INetGameService
+    {
+        NetGameType INetGameService.Type => type;
+        private event Action<NetErrorInfo>? Lost;
+        event Action<NetErrorInfo>? INetGameService.Disconnected { add => Lost += value; remove => Lost -= value; }
+        internal void Drop() => Lost?.Invoke(default);
+    }
+
+    private static async Task Choices(Action<bool> configure)
+    {
+        // Non-host casts, host deliberately not in slot zero. Round-trip real
+        // choice bytes and try both arrival orders without a Steam connection.
+        var caster = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 41);
+        var owner = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 83);
+        var run = RunState.CreateForTest([caster, owner], seed: "DUKE-LIFE");
+        var host = new Peer(owner.NetId, NetGameType.Host);
+        var client = new Peer(caster.NetId, NetGameType.Client);
+        var view = new NetReplayGameService(caster.NetId);
+        using var send = new PlayerChoiceSynchronizer(host, run);
+        using var receive = new PlayerChoiceSynchronizer(client, run);
+        using var replay = new PlayerChoiceSynchronizer(view, run);
+        var events = new List<CombatReplayEvent>();
+        send.PlayerChoiceReceived += (player, id, result) =>
+        {
+            var writer = new PacketWriter();
+            writer.Write(result);
+            var reader = new PacketReader();
+            reader.Reset(writer.Buffer[..writer.BytePosition]);
+            events.Add(new CombatReplayEvent { eventType = CombatReplayEventType.PlayerChoice, playerId = player.NetId,
+                choiceId = id, playerChoiceResult = reader.Read<NetPlayerChoiceResult>() });
+        };
+        foreach (var on in new[] { false, true })
+        {
+            configure(on);
+            Check(await DukeLifeRule.Resolve(caster, host, send, null) == on, "host ignored setting");
+            var entry = events.Last();
+            Check(entry.playerId == owner.NetId && send.ChoiceIds[0] == 0, "cast spent the guest's choice");
+            void Deliver() => receive.ReceiveReplayChoice(owner, entry.choiceId!.Value, entry.playerChoiceResult!.Value);
+            configure(!on);
+            if (on) Deliver();
+            var decision = DukeLifeRule.Resolve(caster, client, receive, owner.NetId);
+            if (!on) { Check(!decision.IsCompleted, "guest read local toggle"); Deliver(); }
+            Check(await decision.WaitAsync(TimeSpan.FromSeconds(2)) == on && send.ChoiceIds.SequenceEqual(receive.ChoiceIds),
+                "guest did not follow the host");
+        }
+        Check(await DukeLifeRule.Resolve(caster, view, replay, null) && replay.ChoiceIds.Count == 0, "legacy replay spent a choice");
+        DukeLifeRule.Remember(replay, events);
+        Check(!await DukeLifeRule.Resolve(caster, view, replay, null) && await DukeLifeRule.Resolve(caster, view, replay, null) &&
+              send.ChoiceIds.SequenceEqual(replay.ChoiceIds), "recorded choices ignored");
+        var interrupted = DukeLifeRule.Resolve(caster, client, receive, owner.NetId);
+        client.Drop();
+        try { await interrupted.WaitAsync(TimeSpan.FromSeconds(2)); Check(false, "disconnect invented a choice"); }
+        catch (OperationCanceledException) { }
+        GD.Print("[StealLifeDuke] host/guest settings opposed, early/late packets, replay and disconnect passed (offline)");
     }
 }
 #endif

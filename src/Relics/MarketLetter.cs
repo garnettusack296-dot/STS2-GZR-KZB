@@ -1,5 +1,7 @@
 using GZR_KZB.Core;
 using GZR_KZB.Events;
+using MegaCrit.Sts2.Core.Entities.Merchant;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
@@ -24,12 +26,14 @@ public sealed class MarketLetter : ExtensionRelicBase
     [SavedProperty] public string Target { get; set; } = "";
     [SavedProperty] public string Formula { get; set; } = "";
     [SavedProperty] public bool Upgraded { get; set; }
+    [SavedProperty] public int ExtraTrailFlags { get; set; }
+    [SavedProperty] public int TrailCount { get; set; }
     protected override IEnumerable<DynamicVar> CanonicalVars => [new ContractVar()];
 
     private sealed class ContractVar() : DynamicVar("Contract", 0)
     {
-        public override string ToString() => _owner is MarketLetter { IsMutable:true, Kind: > 0 } letter
-            ? "\n" + MarketRumors.Describe(letter) : "";
+        public override string ToString() => _owner is MarketLetter { IsMutable:true } letter
+            ? (letter.Kind > 0 ? "\n" + MarketRumors.Describe(letter) : "") + TrailPacts.Describe(letter) : "";
     }
 
     internal void Settle()
@@ -50,5 +54,13 @@ public sealed class MarketLetter : ExtensionRelicBase
         ? EncounterPaths.ForRumor(Owner) : currentEvent;
 
     public override Task AfterRoomEntered(AbstractRoom room) => MarketRumors.OnEntry(this, room);
-    public override Task AfterCombatVictory(CombatRoom room) => MarketRumors.OnVictory(this, room);
+    public override decimal ModifyMerchantPrice(Player player, MerchantEntry entry, decimal originalPrice) =>
+        player == Owner && !IsMelted && ExtraTrailFlags != 0 && Pilgrimage.Solo(player)
+            ? TrailPacts.Discount(this, originalPrice) : originalPrice;
+
+    public override async Task AfterCombatVictory(CombatRoom room)
+    {
+        await MarketRumors.OnVictory(this, room);
+        if (!IsMelted && ExtraTrailFlags != 0 && Pilgrimage.Solo(Owner)) await TrailPacts.Victory(this);
+    }
 }

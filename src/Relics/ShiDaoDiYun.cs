@@ -83,9 +83,10 @@ public sealed class ShiDaoDiYun : ExtensionRelicBase
     internal async Task Nourish(int meals, int maxHpPerMeal, bool strength, bool dexterity)
     {
         if (meals <= 0 || IsMelted) return;
+        int extra = Owner.GetRelic<GluttonFeast>()?.ExtraPart() ?? 0;
         (int points, int parts) Accrue(int points, int parts)
         {
-            var (earned, remainder) = Math.DivRem(parts + meals, PartsPerPoint);
+            var (earned, remainder) = Math.DivRem(parts + meals + extra, PartsPerPoint);
             return (points + earned, remainder);
         }
         if (strength) (Might, MightParts) = Accrue(Might, MightParts);

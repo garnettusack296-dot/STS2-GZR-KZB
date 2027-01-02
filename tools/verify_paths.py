@@ -138,7 +138,7 @@ if args.log:
                   '19 Human Path cards and 7 Refinement Path moves passed.',
                   f'{vital_count} vital cards x 9 ranks and {path_count * 16} drafts passed.',
                   '30 recipes and moves passed; 59 extension recipes in workshop pool.',
-                  '53 relics, linked luck and renewal passed.',
+                  '53 legacy + 66 field + 12 realm relics, linked luck and renewal passed.',
                   f'{path_count} heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check
 if args.names: print(','.join(names))

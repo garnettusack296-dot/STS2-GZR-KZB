@@ -604,6 +604,9 @@ internal static class CombatSmokeCheck
         if (filter == "furnace") { await FurnaceCheck.Run(); return; }
         if (filter == "opportunity") { await EncounterPathsCheck.Run(); return; }
         if (filter == "market") { await MarketCheck.Run(); return; }
+        if (filter == "trade") { await YellowMarketCheck.Run(); return; }
+        if (filter == "journey") { await RealmJourneyCheck.Run(); return; }
+        if (filter == "trails") { await Events.TrailEventCheck.Run(); return; }
         if (filter == "pace") { await CultivationPaceCheck.Run(); return; }
         if (filter is "refine" or "refinecamp" or "refineevents" or "refinepool" or "refinemoves" or "refinepaths" or "refineroad")
         {
@@ -708,6 +711,8 @@ internal static class CombatSmokeCheck
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;
         }
+        if (filter == "wilda") { await WildACombatCheck.Run(player, combat, run); return; }
+        if (filter == "wildb") { await Relics.WildBCheck.Run(player, combat); return; }
         if (filter == "bone")
         {
             var deck = player.Deck.Cards.ToArray();

@@ -40,6 +40,11 @@ internal static class WoodGrowth
         }
     }
 
+    internal static void GrowRings(CardModel card)
+    {
+        if (IsRooted(card) && CanGrow(card)) Roots.GetOrCreateValue(card).Growth += 2;
+    }
+
     internal static void Grow(CardModel card, CardPlay play)
     {
         if (card == play.Card || card.Owner != play.Player || !card.Owner.Creature.IsAlive) return;

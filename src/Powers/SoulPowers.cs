@@ -65,7 +65,8 @@ public sealed class SoulPower : SoulMeterPower
     // costs, increase raw-Soul Block or fuel an extra summon until returned.
     internal static int Reserved(Creature owner) => owner.HasPower<HumanSoulPower>() && owner.HasPower<SoulRefinePower>() ? 3 : 0;
     internal static int Weight(Creature owner) => Current(owner) + Reserved(owner);
-    internal static bool Pressure(Creature owner, int bonus = 0) => Weight(owner) + bonus >= Threshold(owner);
+    internal static bool Pressure(Creature owner, int bonus = 0) => Weight(owner) + bonus >= Threshold(owner) ||
+        owner.Player?.GetRelic<MyriadSoulLamp>()?.Lit == true;
 
     // Temporary army weight can unlock a card's Pressure effect, never Soul Crush.
     // Actual attacks read live Soul. Only previews project deterministic changes
@@ -100,7 +101,7 @@ public sealed class SoulPower : SoulMeterPower
             await PowerCmd.Apply<SoulPower>(context, owner, gain, owner, card);
     }
 
-    internal static Task<bool> SpendThree(PlayerChoiceContext context, CardModel card) => Spend(context, card, 3);
+    internal static Task<bool> SpendThree(PlayerChoiceContext context, CardModel card) => Spend(context, card.Owner.Creature, 3, card);
 
     // Only irrevocable, paid costs count. Deferring 3 Soul for cultivation and
     // checking an affordability preview must never notify Desolate Soul.
@@ -111,8 +112,15 @@ public sealed class SoulPower : SoulMeterPower
         return true;
     }
 
-    internal static Task<bool> Spend(PlayerChoiceContext context, CardModel card, int amount) =>
-        Spend(context, card.Owner.Creature, amount, card);
+    // Active card costs only: a cultivation deposit or automatic burst is not a burn.
+    internal static async Task<bool> Spend(PlayerChoiceContext context, CardModel card, int amount)
+    {
+        var body = card.Owner.Creature;
+        int before = Weight(body);
+        if (!await Spend(context, body, amount, card)) return false;
+        card.Owner.GetRelic<MyriadSoulLamp>()?.Paid(before);
+        return true;
+    }
 
     internal static async Task<bool> Spend(PlayerChoiceContext context, Creature owner, int amount, CardModel? card = null)
     {

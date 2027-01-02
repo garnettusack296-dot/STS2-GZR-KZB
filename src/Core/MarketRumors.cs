@@ -106,30 +106,57 @@ internal static class MarketRumors
             !owned.Contains(c.Id) && c.Tags.Any(tags.Contains));
     }
 
-    internal static IReadOnlyList<MarketOffer> Offers(Player p)
+    // Check eligibility again after a native picker. The broker and the rug
+    // share the old letter format, but never each other's payment channels.
+    private static bool FreeLetter(Player p) => p.GetRelic<MarketLetter>() is not { } note ||
+        !note.IsMelted && note.Kind == 0 && !AtSameShop(p, note);
+
+    internal static bool CanBuyMap(Player p) => Visible(p) && FreeLetter(p) &&
+        Ahead(p.RunState.CurrentMapPoint).Any(OpenQuestion);
+
+    internal static Task<bool> GrantPaidMap(Player p) => CanBuyMap(p)
+        ? Accept(p, Inheritance, prepaid: true) : Task.FromResult(false);
+
+    internal static bool CanAskOutside(Player p, int kind) => kind is GuLead or Ingredient &&
+        Offers(p, outside: true).Any(o => o.Kind == kind && o.Available);
+
+    internal static Task<bool> AskOutside(Player p, int kind) => CanAskOutside(p, kind)
+        ? Accept(p, kind, outside: true) : Task.FromResult(false);
+
+    internal static IReadOnlyList<MarketOffer> Offers(Player p, bool outside = false)
     {
-        if (!Visible(p) || p.GetRelic<MarketLetter>() is { } letter &&
-            (letter.IsMelted || letter.Kind != 0 || AtSameShop(p, letter))) return [];
+        if (!FreeLetter(p)) return [];
+        if (outside)
+        {
+            if (!Pilgrimage.Solo(p) || !p.Creature.IsAlive || p.RunState.CurrentActIndex is < 0 or >= 3 ||
+                p.RunState.CurrentRoom is not EventRoom) return [];
+        }
+        else if (!Visible(p)) return [];
         var future = Ahead(p.RunState.CurrentMapPoint).ToArray();
         var offers = new List<MarketOffer>();
         void Offer(int kind, string key) => offers.Add(new(kind, Text(key), Text(key + "_DETAIL"), Price(kind), p.Gold >= Price(kind)));
         // No guessed stock when the map is absent, or only a boss (rare-only
         // rewards) remains. Await the same rarity; never create a rare slot.
         if (future.Any(c => c.PointType is MapPointType.Monster or MapPointType.Elite) && Searchable(p).Any()) Offer(GuLead,"GU");
-        if (future.Any(OpenQuestion)) Offer(Inheritance,"MAP");
+        if (!outside && future.Any(OpenQuestion)) Offer(Inheritance,"MAP");
         if (future.Any(Battle) && Pilgrimage.Missing(p).Any()) Offer(Ingredient,"MAT");
         return offers;
     }
 
-    internal static async Task<bool> Buy(Player p, MarketOffer offer)
+    internal static Task<bool> Buy(Player p, MarketOffer offer) => offer.Available && Offers(p).Contains(offer)
+        ? Accept(p, offer.Kind) : Task.FromResult(false);
+
+    private static async Task<bool> Accept(Player p, int kind, bool prepaid = false, bool outside = false)
     {
-        if (!offer.Available || !Offers(p).Contains(offer) || !Buying.Add(p)) return false;
+        if (!Buying.Add(p)) return false;
         try
         {
             var room = p.RunState.CurrentRoom;
+            bool Valid() => p.RunState.CurrentRoom == room && (prepaid ? kind == Inheritance && CanBuyMap(p) :
+                Offers(p, outside).Any(o => o.Kind == kind && o.Available));
             var context = new BlockingPlayerChoiceContext();
             CardModel? target = null, move = null;
-            if (offer.Kind == GuLead)
+            if (kind == GuLead)
             {
                 var pool = Searchable(p).ToArray();
                 var tags = Pilgrimage.Primary(p);
@@ -142,7 +169,7 @@ internal static class MarketRumors
                 target = await Pilgrimage.Pick(context, p, pool.Where(c => c.Tags.Contains(path.Tag)), "GZR_KZB_MARKET_PICK");
                 if (target == null || !Searchable(p).Any(c => c.Id == target.Id)) return false;
             }
-            else if (offer.Kind == Ingredient)
+            else if (kind == Ingredient)
             {
                 var missing = Pilgrimage.Missing(p).ToArray();
                 move = await Pilgrimage.Pick(context, p, missing.Select(m => m.Move).DistinctBy(c => c.Id), "GZR_KZB_INQUIRY_FORMULA");
@@ -152,19 +179,21 @@ internal static class MarketRumors
                 if (target == null || !Pilgrimage.Missing(p).Any(m => m.Move.Id == move.Id && m.Material.Id == target.Id &&
                     m.Material.IsUpgraded == target.IsUpgraded)) return false;
             }
-            if (p.RunState.CurrentRoom != room || !Offers(p).Contains(offer)) return false;
+            if (!Valid()) return false;
             var letter = p.GetRelic<MarketLetter>() ?? await RelicCmd.Obtain<MarketLetter>(p);
-            if (letter == null || letter.IsMelted || letter != p.GetRelic<MarketLetter>() ||
-                p.RunState.CurrentRoom != room || !Offers(p).Contains(offer)) return false;
-            int gold = p.Gold;
-            await PlayerCmd.LoseGold(offer.Cost, p);
-            if (p.Gold == gold) return false;
+            if (letter == null || letter.IsMelted || letter != p.GetRelic<MarketLetter>() || !Valid()) return false;
+            if (!prepaid)
+            {
+                int gold = p.Gold;
+                await PlayerCmd.LoseGold(Price(kind), p);
+                if (p.Gold == gold) return false;
+            }
             letter.Act = p.RunState.CurrentActIndex;
             letter.Floor = p.RunState.ActFloor;
             letter.Target = target?.Id.Entry ?? "";
             letter.Formula = move?.Id.Entry ?? "";
             letter.Upgraded = target?.IsUpgraded ?? false;
-            letter.Kind = offer.Kind;
+            letter.Kind = kind;
             letter.Flash();
             return true;
         }
@@ -229,10 +258,12 @@ internal static class MarketRumors
         note.Settle();
     }
 
-    private static async Task Refund(MarketLetter note)
+    private static Task Refund(MarketLetter note)
     {
         var gold = Price(note.Kind);
         note.Settle();
-        if (gold > 0) await PlayerCmd.GainGold(gold,note.Owner);
+        // A reimbursement is not income (notably for Dragon Fruit).
+        if (gold > 0) note.Owner.Gold += gold;
+        return Task.CompletedTask;
     }
 }

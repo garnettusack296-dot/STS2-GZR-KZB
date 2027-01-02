@@ -39,6 +39,8 @@ public sealed class BoneShellPower : ModPowerTemplate
         return duplicate;
     }
 
+    internal void Collect(int count) => Store(Math.Min(DisplayAmount + count, BoneArms.Capacity));
+
     private void Store(int amount)
     {
         DynamicVars["Shards"].BaseValue = amount;
@@ -62,7 +64,7 @@ public sealed class BoneShellPower : ModPowerTemplate
             shards += hit.TotalDamage >= 10 ? 2 : 1;
             if (shards >= BoneArms.Capacity) break;
         }
-        if (shards > DisplayAmount) Store(Math.Min(shards, BoneArms.Capacity));
+        if (shards > DisplayAmount) Collect(shards - DisplayAmount);
         return Task.CompletedTask;
     }
 

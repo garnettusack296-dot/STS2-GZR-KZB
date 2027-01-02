@@ -113,6 +113,7 @@ internal static class LuckRoll
         // just the extra fraction must never count as a failure or reroute it.
         int times = total >= 100m ? RollTotal(play.Player, total) :
             ProbabilitySystem.Roll(card, input + Stock(play.Player) * StoredLuckPower.PointsPerStack) ? 1 : 0;
+        await Relics.WildBHooks.Rolled(context, play.Player, times);
         if (!manual)
         {
             if (card is LianYunGu) RefreshHand(play.Player);

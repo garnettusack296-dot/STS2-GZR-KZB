@@ -543,6 +543,7 @@ public sealed class PinChang : ExtensionGuCardBase
             await RefiningMaterials.ExhaustOne(context, this, Edible, new LocString("card_selection", "GZR_KZB_SELECT_TASTE"));
         if (!WindFlow.Live(this)) return;
         var draw = DynamicVars.Cards.IntValue;
+        if (food != null) draw += Owner.GetRelic<Relics.GreasyChopsticks>()?.ExtraDraw() ?? 0;
         switch (food?.Type)
         {
             case CardType.Attack:

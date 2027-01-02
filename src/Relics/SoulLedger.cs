@@ -87,7 +87,8 @@ public sealed class SoulLedger : ExtensionRelicBase
         if (!Inherited)
         {
             var available = ExtensionRecipeRegistry.ResolveAll().OfType<ExtensionRecipeRelicBase>()
-                .Where(r => r.RewardCard.Tags.Contains(ExpansionDaoTags.HunDao) && !Owner.Relics.Any(old => old.Id == r.Id))
+                .Where(r => r.RewardCard.Tags.Contains(ExpansionDaoTags.HunDao) && !Owner.Relics.Any(old => old.Id == r.Id) &&
+                    !Core.YellowMarket.IsSpent(Owner, r))
                 .OrderByDescending(r => ExtensionRecipeCraftSystem.CanMatchIngredients(r.Ingredients, Owner.Deck.Cards.ToList(), 0))
                 .ThenByDescending(r => Owner.Deck.Cards.Any(r.Ingredients[0].Matches)).ToArray();
             ExtensionRecipeRelicBase? chosen = null;

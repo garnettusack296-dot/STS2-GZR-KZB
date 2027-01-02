@@ -13,12 +13,14 @@ def check(log, parent=None):
     selected = re.findall(r'\[GZR_KZB\] Selected ((?:My)?GuZhenRen) ', log)
     assert len(selected) == 1 and (not parent or selected == [parent]), f'expected {parent or "one parent"}, got {selected}'
     parent = selected[0]
+    interrupted = [line for line in log.splitlines() if '[CardCheck] interrupted:' in line]
+    assert not interrupted, interrupted[0]
     assert f'({parent}).' in log, f'{parent} did not initialize'
     loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
-    cards, relics = CARD_COUNTS[parent], 94
-    powers, tags = (101, 5) if original else (98, 4)
+    cards, relics = CARD_COUNTS[parent], 94 + 66 + 12
+    powers, tags = (103, 5) if original else (100, 4)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', relics, 'RelicPool'), ('power', powers, '')]:
@@ -68,6 +70,7 @@ def check(log, parent=None):
         assert re.search(rf'Registered (?:card|power): {name} \(', log), name
     for name in ('StartWatch','StartSpare','StartSnare'):
         assert (f'Registered card: {name} (' in log) == (not original), name
+    assert ('[MyGuZhenRen] [Content] Registered power: NuYiPower (id=MY_GU_ZHEN_REN_POWER_NU_YI_POWER)' in log) == (not original), 'Kai-only capture mark'
     for name in ('YuLangGu','LangGuGu','LangHaoGu','LangYanGu','WolfPackPower','BindMarkPower','RetainerPower','StartHunt','StartPack','StartWhistle'):
         assert bool(re.search(rf'\[GZR_KZB\] \[Content\] Registered (card|power): {name} \(', log)) == original, name
     print(f'PASS: {parent}: {cards} cards, {relics} relics, {powers} powers, unique IDs and correct path isolation')

@@ -26,6 +26,7 @@ public sealed class GzrKzbSettings
     public bool EnableTimeMaterials { get; set; } = true;
     public bool EnableRankNineVoice { get; set; } = true;
     public bool UseCustomDukePortrait { get; set; } = true;
+    public bool EnableStealLifeDuke { get; set; } = true;
     public string CourtDifficulty { get; set; } = "normal";
 }
 
@@ -193,6 +194,16 @@ public static class ModSettingsPage
             DukePortrait.Refresh(value);
         }, Save);
 
+    internal static bool EnableStealLifeDuke()
+    {
+        try { return ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>(DataKey).EnableStealLifeDuke; }
+        catch (InvalidOperationException) { return true; }
+    }
+
+    private static readonly ModSettingsCallbackValueBinding<bool> StealLifeDukeBinding = new(
+        Entry.ModId, DataKey, SaveScope.Global, EnableStealLifeDuke,
+        value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.EnableStealLifeDuke = value; }), Save);
+
     private static bool IsChinese =>
         string.Equals(LocManager.Instance?.Language, "zhs", StringComparison.Ordinal);
 
@@ -266,6 +277,12 @@ public static class ModSettingsPage
                             }, ModSettingsText.Dynamic(() => IsChinese
                                 ? "下次进入龙公战生效，不开启天庭。二档每回合手打2张牌破阵，三档需3张并有宿命倒计时。联机维持本体规则。"
                                 : "Applies on entering the battle. Does not unlock the act. Play 2 cards manually each turn in II, or 3 plus a countdown in III. Multiplayer unchanged."))
+                        .AddToggle("enable_steal_life_duke",
+                            ModSettingsText.Dynamic(() => IsChinese ? "偷生仙蛊 · 龙公寿尽" : "Steal Life Immortal Gu · Duke Long’s Last Breath"),
+                            StealLifeDukeBinding,
+                            ModSettingsText.Dynamic(() => IsChinese
+                                ? "开启时，偷生仙蛊可令龙公直接寿尽，跳过转阶。关闭时，按牌面正常结算。联机以房主的设置为准。"
+                                : "On: Steal Life Immortal Gu defeats Duke Long outright, skipping his phase change. Off: apply the normal card effects. In multiplayer, the host decides."))
                         .AddToggle("use_custom_duke_portrait",
                             ModSettingsText.Dynamic(() => IsChinese ? "使用扩展版龙公立绘" : "Use alternate Duke Long artwork"),
                             DukePortraitBinding,

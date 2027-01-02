@@ -12,6 +12,7 @@ ALL_FILTERS: tuple[str, ...] = (
     'light', 'lightmoves', 'retinue', 'retinuebook', 'soulgrowth', 'human', 'humanroute',
     'ascend', 'furnace', 'opportunity', 'market', 'pace', 'tribulation', 'parentcards', 'qi', 'qimoves',
     'qiarts', 'qifruit', 'qigu', 'qilegacy', 'qiitems', 'qiduke', 'sanqi',
+    'wilda', 'wildb', 'journey', 'trails', 'trade',
 )
 _PARENTS = ('MyGuZhenRen', 'GuZhenRen')
 _YAMA = ('court', 'moves', 'arts', 'realm', 'exhaust')
@@ -29,9 +30,10 @@ FEATURES: dict[str, tuple[str, ...]] = {
     '炎道': ('exhaust', 'future', 'openplay', 'refinepool'),
     '灾劫': ('tribulation', 'ascend', 'opportunity', 'pace'),
     '原版卡牌': ('parentcards', 'comfort', 'opening', 'openplay', 'openroad', 'balance', 'exhaust'),
-    '问道': ('ascend', 'furnace', 'opportunity', 'market', 'pace', 'refineevents', 'refinecamp', 'refinepool',
+    '五域奇珍': ('trade', 'market', 'wilda', 'wildb', 'journey', 'trails', 'opportunity', 'refineevents', 'duke', 'qiduke'),
+    '问道': ('ascend', 'furnace', 'opportunity', 'market', 'trade', 'trails', 'pace', 'refineevents', 'refinecamp', 'refinepool',
            'opening', 'exhaust', 'time', 'humanroute', 'soulgrowth', 'retinuebook', 'slaves', 'act4', 'party', 'all'),
-    '宝黄天': ('market', 'opportunity', 'exhaust'),
+    '宝黄天': ('market', 'trade', 'trails', 'opportunity', 'exhaust'),
     '升仙': ('ascend', 'pace', 'opportunity', 'act4'),
     '炼蛊': ('furnace', 'refinecamp', 'refineevents', 'opportunity'),
     '人道': ('human', 'humanroute', 'openplay', 'balance', 'canon', 'exhaust', 'opening', 'openroad', 'rule', 'refine', 'refinecamp', 'refinepool', 'refinepaths', 'all'),

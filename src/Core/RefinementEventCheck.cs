@@ -51,11 +51,12 @@ internal static class RefinementEventCheck
                         rooms.events.IndexOf(inserted[0]) < 8, $"act {i} insertion");
                     Check(RoomSet.FromSave(rooms.ToSave()).events.SequenceEqual(rooms.events), "event save/restore");
                 }
-                else Check(inserted.Length == 0 && !catalog.Any(e => e.IsAllowed(state)), "other character or party");
+                else Check(inserted.Length == 0 && !catalog.Any(e => e.IsAllowed(state)) &&
+                    !rooms.events.Any(e => e is RealmEvent or TrailEvent), "other character or party");
             }
             var source = run.Act.GetRoomsDebug();
             var control = other.Act.GetRoomsDebug();
-            Check(source.events.Where(e => e is not (RefinementEvent or PathEvent)).SequenceEqual(control.events) &&
+            Check(source.events.Where(e => e is not (RefinementEvent or PathEvent or RealmEvent or TrailEvent)).SequenceEqual(control.events) &&
                 source.normalEncounters.SequenceEqual(control.normalEncounters) && source.Boss.Id == control.Boss.Id,
                 "changed original event order or room RNG");
         }

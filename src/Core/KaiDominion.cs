@@ -105,6 +105,10 @@ internal static class KaiDominion
         return _lookup.Invoke(_byCombat, args) is true ? (IList)args[1]! : null;
     }
 
+    internal static MonsterModel? RetainerModel(string name) => _find?.Invoke(name);
+    internal static IEnumerable<Creature> Retainers(Player owner) => _lookup != null && owner.Creature.CombatState is { } combat
+        ? Team(Registry(combat), owner).Select(member => member.Slave) : [];
+
     private static IEnumerable<Member> Team(IList? list, Player owner)
     {
         if (list == null) yield break;
@@ -209,6 +213,8 @@ internal static class KaiDominion
         try
         {
             if (!await conversion) return false;
+            if (swap.Owner.GetRelic<Relics.WolfKingOrder>() is { } order && Retainers(swap.Owner).LastOrDefault() is { } recruit)
+                await order.Recruit(recruit);
             // Native ConvertAsync has now registered the replacement. A failed
             // conversion never dismissed the old team, even if several were due.
             foreach (var member in swap.Outgoing)

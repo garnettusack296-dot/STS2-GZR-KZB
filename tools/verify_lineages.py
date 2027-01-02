@@ -104,7 +104,43 @@ events={k for k in tables['zhs','events'] if k.startswith('GZR_KZB_EVENT_')}
 assert events == {k for k in tables['eng','events'] if k.startswith('GZR_KZB_EVENT_')}
 event_titles = {k for k in events if k.endswith('.title') and '.pages.' not in k}
 assert {'GZR_KZB_EVENT_QI_TIDE.title', 'GZR_KZB_EVENT_QI_ECHO.title', 'GZR_KZB_EVENT_QI_HARVEST.title'} <= event_titles
-assert len([k for k in events if not k.startswith('GZR_KZB_EVENT_QI_')])>66 and len(event_titles)==13
+assert len([k for k in events if not k.startswith('GZR_KZB_EVENT_QI_')])>66 and len(event_titles)==13+16+16
+portraits=set()
+for family,start in [('Realms',1),('Trails',17)]:
+    body='\n'.join(p.read_text('utf-8-sig') for p in (root/'src/Events'/family).glob('*.cs'))
+    entries=re.findall(r'public sealed class GzrKzbEvent(\w+)\(\)\s*:\s*(?:Trail|Realm)Event\((\d+)\)',body)
+    assert sorted(int(i) for _,i in entries)==list(range(start,start+16)),(family,entries)
+    for name,scene in entries:
+        key='GZR_KZB_EVENT_'+stem(name)
+        assert key+'.title' in event_titles and key+'.pages.INITIAL.description' in events,key
+        portrait=png(f'events/Journey{int(scene):02d}.png',(750,570),True)
+        portraits.add(hashlib.sha256(portrait.tobytes()).digest())
+assert len(portraits)==32,'event illustration reused'
+for key in tables['zhs','events']:
+    if key.startswith('GZR_KZB_TRAIL_'):check('events',key)
+
+# Every new relic has a distinct silhouette. Check both the originals and the
+# staged mod; a fallback resource with the right dimensions is not a pass.
+silhouettes=set()
+for idx in range(1,79):
+    file=f'Wonder{idx:02d}.png'
+    icon=png('relics/'+file,(128,128))
+    outline=png('relics/outline/'+file,(128,128))
+    alpha=icon.getchannel('A').tobytes()
+    assert alpha == outline.getchannel('A').tobytes() and alpha not in silhouettes,file
+    assert outline.convert('RGB').getextrema()==((255,255),)*3,file
+    silhouettes.add(alpha)
+for obj in ('Portal','Purse','Scale','Map','Cash','Brush','Aether'):
+    dim={'Brush':(448,134),'Aether':(1920,1080)}.get(obj,(256,256))
+    png('market/'+obj+'.png',dim)
+for family in ('Relics/WildA','Relics/WildB','Events/Realms'):
+    body='\n'.join(path.read_text('utf-8-sig') for path in (root/'src'/family).glob('*.cs'))
+    names=re.findall(r'\[RegisterRelic\(typeof\(GuZhenRenRelicPool\)\)\]\s*public sealed class (\w+)',body)
+    assert len(names)=={'Relics/WildA':30,'Relics/WildB':36,'Events/Realms':12}[family],(family,len(names))
+    for name in names:
+        key='GZR_KZB_RELIC_'+stem(name)
+        for part in ('title','description','flavor'): check('relics',key+'.'+part)
+        if args.log: assert f'{name} (id={key})' in log,name
 harvest = 'GZR_KZB_EVENT_QI_HARVEST.pages.'
 assert harvest+'INITIAL.description' in events
 for option in ('TAKE','FEED','LEAVE'):
@@ -175,7 +211,10 @@ for name in ('BindMarkPower','RetainerPower'):
     key='GZR_KZB_POWER_'+stem(name)
     for field in ('title','description','smartDescription'): check('powers',key+'.'+field)
     png('powers/'+name+'.png',(88,88));png('powers/'+name+'_p.png',(32,32))
-powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower','WolfPackPower','BindMarkPower','RetainerPower'})  # parent-specific, checked by verify_parent.py
+# WildBCheck exercises Kai's own capture mark under #if MY_GUZHENREN.
+# Check parent-specific registrations separately, not in the common target list.
+parent_powers={'WolfPackPower','BindMarkPower','RetainerPower','NuYiPower'}
+powers=sorted(set(re.findall(r'(?:PowerCmd\.Apply|Grant|Give|Afflict)<(\w+Power)>',sources))-{'TPower'}-parent_powers)
 if args.log:assert f'[Lineage] {len(powers)} concrete power targets passed.' in log
 if args.powers: print(','.join(powers))
 else: print(f'PASS: {sum(files.values())} models, {len(hashes)} unique main images, bilingual text, {len(event_titles)} events and {len(ingredient_prompts)} ingredient prompts')

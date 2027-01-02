@@ -56,7 +56,13 @@ public sealed class TouShengXianGu() : ExtensionGuCardBase(3, CardType.Attack, C
     {
         var me = play.Player.Creature;
         if (me.CombatState is not { } combat || Remaining <= 0 || !me.IsAlive) return;
-        var enemies = combat.Enemies.Where(e => e.IsAlive && (e.IsHittable || e.Monster is Parent.Monsters.LongGong)).ToArray();
+        var instant = false;
+        if (combat.Enemies.Any(e => e.IsAlive && e.Monster is Parent.Monsters.LongGong))
+        {
+            if (await DukeLifeRule.Enabled(play.Player) is not bool enabled || me.CombatState != combat || !me.IsAlive) return;
+            instant = enabled;
+        }
+        var enemies = combat.Enemies.Where(e => e.IsAlive && (e.IsHittable || instant && e.Monster is Parent.Monsters.LongGong)).ToArray();
         if (enemies.Length == 0) return;
         var source = Root;
         source.Uses++;
@@ -70,7 +76,7 @@ public sealed class TouShengXianGu() : ExtensionGuCardBase(3, CardType.Attack, C
         await CrimsonReturn.Cast(me, enemies);
         // Once per activation, even if a lethal hit immediately ends combat.
         await CreatureCmd.GainMaxHp(me, Drain);
-        var ordinary = enemies.Where(e => e.Monster is not Parent.Monsters.LongGong && e.IsAlive).ToArray();
+        var ordinary = enemies.Where(e => e.IsAlive && (!instant || e.Monster is not Parent.Monsters.LongGong)).ToArray();
         if (ordinary.Length > 0)
         {
             await CreatureCmd.Damage(context, ordinary, Drain, ValueProp.Unpowered | ValueProp.Unblockable, me, this, play);
@@ -78,6 +84,7 @@ public sealed class TouShengXianGu() : ExtensionGuCardBase(3, CardType.Attack, C
                 if (enemy.IsAlive && enemy.CombatState == combat)
                     await CreatureCmd.SetMaxHp(enemy, Math.Max(1, enemy.MaxHp - Drain));
         }
+        if (!instant) return;
         foreach (var duke in enemies.Where(e => e.Monster is Parent.Monsters.LongGong && e.IsAlive))
         {
             // Never touch the phase code for ordinary attacks. Forced death bypasses

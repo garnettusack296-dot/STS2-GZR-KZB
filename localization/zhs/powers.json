@@ -292,5 +292,9 @@
   "GZR_KZB_POWER_DONG_QIU_POWER.title": "冬裘",
   "GZR_KZB_POWER_DONG_QIU_POWER.description": "每回合结束获得[blue]12[/blue]点格挡（每层）；受攻击时给予攻击者1层虚弱。",
   "GZR_KZB_POWER_QIU_HAO_POWER.title": "秋毫",
-  "GZR_KZB_POWER_QIU_HAO_POWER.description": "每回合开始给予所有敌人[blue]{Amount}[/blue]层易伤并抽1张牌。"
+  "GZR_KZB_POWER_QIU_HAO_POWER.description": "每回合开始给予所有敌人[blue]{Amount}[/blue]层易伤并抽1张牌。",
+  "GZR_KZB_POWER_OX_HORN_POWER.title": "青牛角",
+  "GZR_KZB_POWER_OX_HORN_POWER.description": "本回合结束时，失去[blue]{Amount}[/blue]点力量。",
+  "GZR_KZB_POWER_BEAST_STRAND_POWER.title": "兽骨项链",
+  "GZR_KZB_POWER_BEAST_STRAND_POWER.description": "敌方回合结束时，失去[blue]{Amount}[/blue]层荆棘。"
 }

@@ -80,6 +80,7 @@ public abstract class ElementLuckPower : ModPowerTemplate
             if (!Owner.IsAlive || Owner.GetPower(Id) != this || CombatManager.Instance.IsOverOrEnding || !CanTrigger) break;
             if (rolls[i].Turn == _lastTurn) continue;
             int count = LuckRoll.Count(player, rolls[i].BaseChance);
+            await Relics.WildBHooks.Rolled(context, player, count);
             if (count <= 0) continue;
             Flash();
             await Trigger(context, player, count);

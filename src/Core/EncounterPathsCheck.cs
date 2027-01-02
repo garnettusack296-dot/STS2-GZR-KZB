@@ -63,6 +63,21 @@ internal static class EncounterPathsCheck
         var other = RunState.CreateForTest([Player.CreateForNewRun<Ironclad>(UnlockState.all, 1)], seed: "LANDSPIRIT");
         var custom = RunState.CreateForTest([Fang()], isCustomGame: true, seed: "LANDSPIRIT");
         var models = Enumerable.Range(0, 3).SelectMany(EncounterPaths.Candidates).DistinctBy(e => e.Id).ToArray();
+        var all = Enumerable.Range(0, 3).SelectMany(i => JourneyDeck.Pool(i, true).Concat(JourneyDeck.Pool(i, false)))
+            .DistinctBy(e => e.Id).ToList();
+        Check(all.Count == 32 && all.OfType<RealmEvent>().Select(e => e.Scene).Order().SequenceEqual(Enumerable.Range(1, 16)) &&
+            all.OfType<TrailEvent>().Select(e => e.Scene).Order().SequenceEqual(Enumerable.Range(17, 16)) &&
+            !JourneyDeck.Pool(3, true).Any() && !JourneyDeck.Pool(3, false).Any() &&
+            !ModelDb.AllSharedEvents.Any(e => e is RealmEvent or TrailEvent), "journey catalog / global pool leak");
+        // A direct event unit test can verify a trade that is impossible on a
+        // real map. Both soil sources need a distinct, later firefly visit.
+        static bool InAct(int act, int scene) => JourneyDeck.Pool(act, scene <= 16).Any(e => e switch
+        {
+            RealmEvent realm => realm.Scene == scene, TrailEvent trail => trail.Scene == scene, _ => false
+        });
+        foreach (var (from, to) in new[] { (2, 4), (10, 4), (2, 31), (24, 1), (26, 30) })
+            Check(Enumerable.Range(0, 2).Any(a => InAct(a, from) && Enumerable.Range(a + 1, 2 - a).Any(b => InAct(b, to))),
+                $"unreachable cross-act follow-up {from} -> {to}");
         Check(models.Length == 6 && models.OfType<QiEncounter>().Count() == 2 && models.OfType<GzrKzbEventQiHarvest>().Count() == 1 &&
             !models.Contains(EncounterPaths.ForRumor(p)) && !EncounterPaths.Candidates(3).Any() &&
             !ModelDb.AllSharedEvents.OfType<PathEvent>().Any(), "wrong catalog / global or final-act leak");
@@ -77,11 +92,15 @@ internal static class EncounterPathsCheck
             var vanilla = other.Act.GetRoomsDebug();
             var paths = rooms.events.OfType<PathEvent>().ToList();
             Check(paths.Count == new[] { 3, 5, 4 }[act] && EncounterPaths.Candidates(act).All(paths.Contains) &&
-                paths.All(e => rooms.events.IndexOf(e) < 6) && rooms.events.OfType<RefinementEvent>().Count() == 1,
+                paths.All(e => rooms.events.IndexOf(e) < 9) && rooms.events.OfType<RefinementEvent>().Count() == 1,
                 "wrong per-act order " + act);
-            Check(!custom.Act.GetRoomsDebug().events.Any(e => e is PathEvent or RefinementEvent) &&
+            var fresh = rooms.events.Where(e => e is RealmEvent or TrailEvent).ToList();
+            Check(fresh.Distinct().Count() == 2 && fresh.Count == 2 && fresh.Count(e => e is RealmEvent) <= 1 &&
+                fresh.All(e => rooms.events.IndexOf(e) < 7 && JourneyDeck.Pool(act, e is RealmEvent).Contains(e)) &&
+                rooms.events.Take(4).Contains(vanilla.events.First()), "new content crowded out the original queue");
+            Check(!custom.Act.GetRoomsDebug().events.Any(e => e is PathEvent or RefinementEvent or RealmEvent or TrailEvent) &&
                 rooms.events.SequenceEqual(replay.Act.GetRoomsDebug().events) &&
-                rooms.events.Where(e => e is not (PathEvent or RefinementEvent)).SequenceEqual(vanilla.events) &&
+                rooms.events.Where(e => e is not (PathEvent or RefinementEvent or RealmEvent or TrailEvent)).SequenceEqual(vanilla.events) &&
                 rooms.normalEncounters.SequenceEqual(vanilla.normalEncounters) && rooms.eliteEncounters.SequenceEqual(vanilla.eliteEncounters) &&
                 rooms.Boss.Id == vanilla.Boss.Id, "custom leak or changed seeded room streams");
             var saved = rooms.ToSave();
@@ -124,7 +143,7 @@ internal static class EncounterPathsCheck
 
             EventModel PullQi()
             {
-                for (var i = 0; i < 6; ++i)
+                for (var i = 0; i < 9; ++i)
                 {
                     var pulled = run.Act.PullNextEvent(run);
                     run.Act.MarkRoomVisited(RoomType.Event);

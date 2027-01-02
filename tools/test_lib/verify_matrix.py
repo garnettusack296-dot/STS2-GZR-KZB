@@ -17,7 +17,7 @@ class MatrixTests(unittest.TestCase):
             'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
             'road tempo wolves crown seal soului act4 future voice time duke party slaves '
             'refine refinecamp refineevents refinepool refinemoves refinepaths refineroad opening openplay openroad rule theft wind earth bone metal luck roots taste foodoffers light lightmoves retinue retinuebook soulgrowth human humanroute ascend furnace opportunity market pace tribulation parentcards qi qimoves '
-            'qiarts qifruit qigu qilegacy qiitems qiduke sanqi'.split()))
+            'qiarts qifruit qigu qilegacy qiitems qiduke sanqi wilda wildb journey trails trade'.split()))
         for group in ALL_FILTERS:
             self.assertEqual(select(group), (group,))
         for name, groups in FEATURES.items():

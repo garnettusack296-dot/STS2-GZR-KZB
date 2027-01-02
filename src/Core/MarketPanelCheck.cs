@@ -1,195 +1,136 @@
 #if COMBAT_CHECK
 using Godot;
 using HarmonyLib;
-using MegaCrit.Sts2.Core.ControllerInput;
-using MegaCrit.Sts2.Core.Entities.CardRewardAlternatives;
-using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Merchant;
 using MegaCrit.Sts2.Core.Entities.Players;
-using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes;
+using MegaCrit.Sts2.Core.Nodes.Cards;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.Relics;
 using MegaCrit.Sts2.Core.Nodes.Screens.Map;
 using MegaCrit.Sts2.Core.Nodes.Screens.Shops;
-using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 
 namespace GZR_KZB.Core;
 
 internal static class MarketPanelCheck
 {
-    // Keep the grid pending for one interaction, rather than auto-cancelling
-    // synchronously and missing a modal left on top of the real picker.
-    private sealed class CancelPicker : ICardSelector
-    {
-        internal readonly TaskCompletionSource<IEnumerable<CardModel>> Choice = new();
-        internal int Calls;
-
-        public Task<IEnumerable<CardModel>> GetSelectedCards(IEnumerable<CardModel> options, int minSelect, int maxSelect)
-        {
-            if (minSelect == 0 && maxSelect == 1 && options.Any()) Calls++;
-            return Choice.Task;
-        }
-
-        public CardRewardSelection GetSelectedCardReward(IReadOnlyList<CardCreationResult> options,
-            IReadOnlyList<CardRewardAlternative> alternatives) => throw new NotSupportedException();
-    }
-
     internal static async Task Run(Player player)
     {
         static void Check(bool ok, string detail)
         {
-            if (!ok) throw new InvalidOperationException("Market panel: " + detail);
+            if (!ok) throw new InvalidOperationException("Market rug: " + detail);
         }
         foreach (var type in new[] { typeof(NMerchantInventory), typeof(NMapScreen) })
             Check(Harmony.GetPatchInfo(AccessTools.DeclaredMethod(type, "Open"))?.Postfixes
                 .Any(p => p.PatchMethod.DeclaringType == typeof(MarketPanel)) == true, type.Name + " hook");
-
-        // SetUpTest has a merchant model but no NRun. Supply just the rug's
-        // parent Control; use actual game buttons, modal, hotkeys and selector.
+        Check(Harmony.GetPatchInfo(AccessTools.DeclaredMethod(typeof(NMerchantInventory), "Close"))?.Prefixes
+            .Any(p => p.PatchMethod.DeclaringType == typeof(MarketPanel)) == true, "merchant back binding");
         Check(TestMode.IsOn && DisplayServer.GetName() == "headless" && NRun.Instance == null, "requires isolated test run");
+        // Inspect the installed PackedScene, not a reconstruction of node names.
+        // Do not enter the room: its _Ready needs a live NRun and runs a tutorial.
+        var original = ResourceLoader.Load<PackedScene>(MegaCrit.Sts2.Core.Nodes.Rooms.NStandardMerchantRoom.AssetPaths.Single()).Instantiate();
+        try
+        {
+            var rug = original.GetNode<NMerchantInventory>("%Inventory");
+            foreach (var key in new[] { "%CharacterCards", "%ColorlessCards", "%Relics", "%Potions", "%MerchantCardRemoval", "%InputBlocker" })
+                Check(rug.GetNodeOrNull<Control>(key) != null, "missing actual shelf " + key);
+            var blocker = rug.GetNode<Control>("%InputBlocker");
+            var firstCard = rug.GetNode<Control>("%CharacterCards").GetChild<NMerchantCard>(0);
+            var removal = rug.GetNode<Control>("%MerchantCardRemoval");
+            var slots = rug.GetNode<Control>("%SlotsContainer");
+            rug.Size = new Vector2(1920, 1080);
+            slots.Position = new Vector2(slots.Position.X, 80);
+            GD.Print($"[MarketRug] Layout: slots={slots.Position}, removal={removal.GetGlobalRect()}, " +
+                string.Join(';', removal.FindChildren("*", "Control", owned:false).OfType<Control>()
+                    .Where(t => t.MouseFilter == Control.MouseFilterEnum.Stop).Select(t => t.Name + "=" + t.GetGlobalRect())));
+            Check(!MarketPanel.Blocked(rug), "installed default blocked");
+            GD.Print($"[MarketRug] Scene: size={rug.Size}, blocker={blocker.MouseFilter}, visible={blocker.Visible}, " +
+                $"slots={rug.GetNode<Control>("%SlotsContainer").Size}, first card={firstCard.Position}, " +
+                $"removal={rug.GetNode<Control>("%MerchantCardRemoval").Position}, " +
+                string.Join(';', firstCard.FindChildren("*", "TextureRect", owned:false).OfType<TextureRect>().Select(t => t.Name + "=" + t.Texture?.ResourcePath)));
+            blocker.MouseFilter = Control.MouseFilterEnum.Stop;
+            Check(MarketPanel.Blocked(rug), "blocked merchant enabled");
+            blocker.MouseFilter = Control.MouseFilterEnum.Ignore;
+            Check(!MarketPanel.Blocked(rug), "ordinary merchant blocked");
+        }
+        finally { original.Free(); }
         var tree = (SceneTree)Engine.GetMainLoop();
         var native = NModalContainer.Instance ?? throw new InvalidOperationException("No native modal container");
         var startup = native.OpenModal;
-        var eligible = MarketRumors.Visible(player);
-        GD.Print($"[CombatCheck] Market context: eligible={eligible}, startup={startup?.GetType().Name ?? "none"}, " +
-            $"visibleInTree={(startup is CanvasItem item && GodotObject.IsInstanceValid(item) && item.IsVisibleInTree())}");
-        Check(eligible, "merchant not eligible");
         var modal = native;
         var setHost = AccessTools.PropertySetter(typeof(NModalContainer), nameof(NModalContainer.Instance));
         var host = new Control { Size = new Vector2(1600, 900) };
         var stock = new MerchantInventory(player);
         var gold = player.Gold;
+        var balance = YellowMarket.Balance(player);
         var previous = TestMode.IsOn;
         try
         {
-            player.Gold = 0;
+            Check(MarketRumors.Visible(player) && YellowMarket.Ready, "merchant not eligible");
             tree.Root.AddChild(host);
-            var active = startup != null;
-            var entry = MarketPanel.AddEntry(host, stock, () => active);
+            var shelves = Enumerable.Range(0, 5).Select(i => new Control { Name = "Shelf" + i, Visible = i != 4 }).ToArray();
+            foreach (var node in shelves) host.AddChild(node);
+            var active = true;
+            var face = MarketPanel.Attach(host, stock, () => active, shelves);
+            NButton Button(string name) => face.GetNode<NButton>("Wares/" + name);
             if (startup != null)
             {
-                // The menu can already own a startup prompt. Verify the real
-                // gate, then borrow a separate native host without clearing it.
-                entry.ForceClick();
-                Check(native.OpenModal == startup, "replaced startup modal");
+                Button("Portal").ForceClick();
+                Check(native.OpenModal == startup && shelves[0].Visible, "replaced startup modal");
                 modal = new NModalContainer { Size = host.Size };
                 modal.AddChild(new ColorRect { Name = "Backstop", Size = host.Size });
-                setHost.Invoke(null, [null]); // _Ready installs the singleton itself.
+                setHost.Invoke(null, [null]);
                 tree.Root.AddChild(modal);
-                Check(NModalContainer.Instance == modal && modal.OpenModal == null, "isolated host not ready");
             }
             TestMode.IsOn = false;
             active = false;
-            entry.ForceClick();
-            Check(modal.OpenModal == null, "inactive rug accepted a click");
+            Button("Portal").ForceClick();
+            Check(shelves[0].Visible, "inactive rug opened");
             active = true;
-            MarketPanel Open()
-            {
-                entry.ForceClick();
-                var panel = modal.OpenModal as MarketPanel ?? throw new InvalidOperationException("Market did not open");
-                entry.ForceClick();
-                Check(panel == modal.OpenModal && panel.IsVisibleInTree(), "duplicate or invisible modal");
-                return panel;
-            }
-            async Task Settle()
-            {
-                // Let the containers assign widths, then let wrapped labels report heights.
-                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            }
-            var poor = Open();
-            poor.Size = host.Size;
-            await Settle();
-            var buys = poor.FindChildren("Buy", owned: false).OfType<NButton>().ToArray();
-            var labels = poor.FindChildren("*", "Label", owned: false).OfType<Label>().Select(l => l.Text).ToList();
-            var offers = MarketRumors.Offers(player);
-            Check(offers.Count == buys.Length && offers.All(o => labels.Contains(o.Title) && labels.Contains(o.Description)
-                && labels.Any(s => s.Contains(o.Cost.ToString()))) && labels.All(s => !s.Contains("GZR_KZB_MARKET_")),
-                "missing offer, description, price or translation");
-            Check(buys.Length > 0 && buys.All(b => !b.IsEnabled) && poor.DefaultFocusedControl.Name == "Back",
-                "empty wallet did not leave an accessible exit");
-            ScrollContainer CheckLayout(MarketPanel dialog, Vector2 area)
-            {
-                var sheet = dialog.GetNode<Control>("Sheet");
-                Check(dialog.Size.IsEqualApprox(area) && sheet.Scale.IsEqualApprox(Vector2.One) &&
-                    sheet.Size.X >= Mathf.Min(1000f, area.X * 0.9f) && new Rect2(Vector2.Zero, area).Encloses(sheet.GetRect()),
-                    $"sheet at {area}: host={dialog.Size}, rect={sheet.GetRect()}, scale={sheet.Scale}");
-                var scroll = sheet.FindChildren("Messages", owned: false).OfType<ScrollContainer>().Single();
-                var back = sheet.FindChildren("Back", owned: false).OfType<NButton>().Single();
-                Check(scroll.Size.Y >= 150 && !scroll.GetHScrollBar().Visible &&
-                    sheet.GetGlobalRect().Encloses(back.GetGlobalRect()) && back.GlobalPosition.Y >= scroll.GetGlobalRect().End.Y,
-                    $"clipped list or exit at {area}: list={scroll.GetGlobalRect()}, back={back.GetGlobalRect()}");
-                var descriptions = scroll.FindChildren("*", "Label", owned: false).OfType<Label>()
-                    .Where(l => offers.Any(o => o.Description == l.Text)).ToArray();
-                Check(descriptions.Length == 3, "expected all three descriptions in the scrolling list");
-                foreach (var label in descriptions)
-                {
-                    var fontSize = label.GetThemeFontSize("font_size") * label.GetGlobalTransform().Scale.Y;
-                    var lines = label.GetLineCount();
-                    Check(fontSize >= 22 && label.Size.X >= sheet.Size.X * 0.5f && lines is >= 1 and <= 5 &&
-                        label.GetVisibleLineCount() == lines && label.Size.Y <= 240,
-                        $"unreadable at {area}: font={fontSize}, size={label.Size}, lines={label.GetVisibleLineCount()}/{lines}");
-                }
-                GD.Print($"[CombatCheck] Market layout: host={area}, sheet={sheet.Size}, list={scroll.Size}, " +
-                    $"text={descriptions[0].Size}, lines={descriptions.Max(l => l.GetLineCount())}, scroll={scroll.GetVScrollBar().Visible}");
-                return scroll;
-            }
-            CheckLayout(poor, host.Size);
-            var cancel = NHotkeyManager.Instance?.GetFiringReleasedBinding(MegaInput.cancel);
-            Check(cancel != null, "missing native back action");
-            cancel!();
-            Check(modal.OpenModal == null && player.Gold == 0, "back action changed gold or blocked the shop");
-
-            player.Gold = 150;
-            var panel = Open();
-            var first = (NButton)panel.DefaultFocusedControl;
-            Check(first.IsEnabled && first.Name == "Buy" && first.GetParent().GetParent().Name == "Offer" + MarketRumors.GuLead,
-                "first offer unavailable after reopening");
-            var last = panel.FindChildren("Buy", owned: false).OfType<NButton>().Last();
-            var backButton = first.GetNode<NButton>(first.FocusNeighborTop);
-            Check(backButton.Name == "Back" && last.GetNode<NButton>(last.FocusNeighborBottom) == backButton,
-                "exit is not reachable from the offer list");
-            foreach (var area in new[] { new Vector2(960, 540), new Vector2(800, 450) })
-            {
-                panel.Size = area;
-                await Settle();
-                var scroll = CheckLayout(panel, area);
-                Check(scroll.GetVScrollBar().Visible, $"no overflow scrollbar at {area}");
-                var fixedExit = backButton.GlobalPosition;
-                last.GrabFocus();
-                await Settle();
-                var bottom = scroll.ScrollVertical;
-                Check(bottom > 0 && scroll.GetGlobalRect().Grow(1).Encloses(last.GetGlobalRect()),
-                    $"last offer out of view at {area}: offset={bottom}");
-                first.GrabFocus();
-                await Settle();
-                Check(scroll.ScrollVertical < bottom && scroll.GetGlobalRect().Grow(1).Encloses(first.GetGlobalRect()) &&
-                    backButton.GlobalPosition.IsEqualApprox(fixedExit), $"focus did not scroll back or exit moved at {area}");
-            }
-            panel.Size = host.Size;
-            await Settle();
-            CheckLayout(panel, host.Size);
-            var picker = new CancelPicker();
-            using (RunManager.Instance.CardSelectorStack.PushSelector(player, picker))
-            {
-                try
-                {
-                    first.ForceClick();
-                    Check(picker.Calls == 1 && modal.OpenModal == null && !entry.IsEnabled && !stock.TryBeginPurchase(),
-                        "picker covered or inventory unlocked");
-                    entry.ForceClick();
-                    Check(modal.OpenModal == null, "reentrant purchase");
-                }
-                finally { picker.Choice.TrySetResult([]); }
-                for (var i = 0; i < 12 && !entry.IsEnabled; i++) await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-            }
-            Check(player.Gold == 150 && entry.IsEnabled && stock.TryBeginPurchase(), "picker cancel charged or retained lock");
+            Check(stock.TryBeginPurchase(), "could not take purchase lock");
+            Button("Portal").ForceClick();
+            Check(shelves[0].Visible, "opened while paying");
             stock.EndPurchase();
-            var again = Open();
-            again.FindChildren("Back", owned: false).OfType<NButton>().Single().ForceClick();
-            Check(modal.OpenModal == null && entry.IsEnabled, "back button did not restore shopping");
+            var goods = YellowMarket.Stock(player);
+            Check(goods.Count == 10, "not ten wares");
+            Button("Portal").ForceClick();
+            Check(shelves.All(s => !s.Visible) && modal.OpenModal == null && face.IsVisibleInTree(), "not on merchant rug");
+            Check(face.FindChildren("*", owned: false).OfType<NCard>().Count() == goods.Count(g => g.Card != null) &&
+                face.FindChildren("*", owned: false).OfType<NRelic>().Count() == goods.Count(g => g.Relic != null), "native wares missing");
+            var card = face.FindChildren("*", owned: false).OfType<NCard>().First();
+            GD.Print($"[MarketRug] Card: root={card.Size}, pivot={card.PivotOffset}, pos={card.Position}, body={card.Body.Position} size={card.Body.Size}");
+            foreach (var size in new Vector2[] { new(1600,900), new(960,540), new(800,600), new(1920,1080) })
+            {
+                host.Size = size;
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                var cells = face.FindChildren("*", owned: false).OfType<NButton>().ToList();
+                Check(cells.Count == 13 && cells.All(b => host.GetGlobalRect().Encloses(b.GetGlobalRect())), "hitbox bounds " + size);
+                foreach (var b in cells)
+                {
+                    Check(cells.All(c => c == b || !c.GetGlobalRect().Intersects(b.GetGlobalRect())), "overlap " + b.Name);
+                    foreach (var neighbor in new[] { b.FocusNeighborLeft, b.FocusNeighborRight, b.FocusNeighborTop, b.FocusNeighborBottom })
+                        Check(cells.Contains(b.GetNode<NButton>(neighbor)), "stale directional link");
+                }
+            }
+            Button("Scales").ForceClick();
+            Button("Item0").ForceClick();
+            Check(Button("Keep").IsEnabled && Button("Cash").IsEnabled, "no actionable quote");
+            Button("Back").ForceClick();
+            Check(Button("Item0").IsEnabled && YellowMarket.Sellable(player).Count > 0, "back sold the recipe");
+            Button("Back").ForceClick();
+            Button("Wallet").ForceClick();
+            Check(Button("Store10").IsEnabled && !Button("Fetch10").IsEnabled, "wallet availability");
+            Button("Store10").ForceClick();
+            Check(player.Gold == gold - 10 && YellowMarket.Balance(player) == balance + 10, "wallet deposit");
+            Button("Fetch0").ForceClick();
+            Check(player.Gold == gold && YellowMarket.Balance(player) == balance, "wallet withdrawal");
+            Button("Back").ForceClick();
+            Button("Back").ForceClick();
+            Check(shelves.Take(4).All(s => s.Visible) && !shelves[4].Visible && modal.OpenModal == null, "merchant state lost");
+            Check(YellowMarket.Stock(player).SequenceEqual(goods) && stock.TryBeginPurchase(), "stale lock or reroll");
+            stock.EndPurchase();
             var point = new Control { Size = new Vector2(80, 80) };
             host.AddChild(point);
             MarketPanel.SetMark(point, true);
@@ -198,10 +139,10 @@ internal static class MarketPanelCheck
             Check(ring.Visible && ring.MouseFilter == Control.MouseFilterEnum.Ignore, "map mark steals clicks");
             MarketPanel.SetMark(point, false);
             Check(!ring.Visible && point.Modulate == Colors.White, "stale mark or changed map color");
-            Open();
+            Button("Portal").ForceClick();
             tree.Root.RemoveChild(host);
-            Check(modal.OpenModal == null, "left a modal on room exit");
-            GD.Print($"[CombatCheck] Market panel: {buys.Length} offers, wallet, modal, hotkey, picker cancel, lock, map ring, room exit");
+            Check(modal.OpenModal == null && shelves[0].Visible, "room exit did not clean up");
+            GD.Print($"[MarketRug] Native cards={goods.Count(g => g.Card != null)}, relics={goods.Count(g => g.Relic != null)}, four sizes, controller links, cancel, deposit, return, room exit");
         }
         finally
         {

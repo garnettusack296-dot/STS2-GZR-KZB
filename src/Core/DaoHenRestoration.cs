@@ -54,6 +54,7 @@ internal static class DaoHenRestoration
             Dispose();
             var layers = Converted.GetOrCreateValue(mark);
             layers.Amount = Math.Min(mark.Amount, layers.Amount + amount);
+            _owner.Player?.GetRelic<Relics.RecklessTotem>()?.Observe(mark);
         }
 
         public void Dispose() => _owner.PowerIncreased -= OnIncrease;

@@ -36,6 +36,7 @@ internal static class Theft
         await CreatureCmd.LoseBlock(context, target, cap, owner);
         var taken = Math.Clamp(before - target.Block, 0, cap);
         if (taken > 0 && owner.IsAlive) await CreatureCmd.GainBlock(owner, taken, ValueProp.Unpowered, play);
+        if (taken > 0 && play.Player.GetRelic<Relics.CutpurseGlove>() is { } glove) await glove.AfterTheft();
         return taken;
     }
 
