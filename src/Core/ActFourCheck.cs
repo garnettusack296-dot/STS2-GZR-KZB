@@ -8,12 +8,15 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
+using MegaCrit.Sts2.Core.Models.Cards;
 using MegaCrit.Sts2.Core.Models.Characters;
 using MegaCrit.Sts2.Core.Models.Events;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Multiplayer.Game.Lobby;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
+using MegaCrit.Sts2.Core.Nodes.Screens.Dread;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
@@ -60,25 +63,27 @@ internal static class ActFourCheck
                 await QuickRestartCheck.Run(unlocks, open => enabled.SetValue(null, open));
                 return;
             }
-            var route = SelectActs(fang, unlocks, "COURT-COOP");
+            var dread = DreadSelection(selection, unlocks);
             foreach (var mode in new[] { GameMode.Standard, GameMode.Dread })
             {
+                var route = mode == GameMode.Dread ? dread : SelectActs(fang, unlocks, "COURT-COOP");
                 var first = await PairedBosses(route, mode, 1);
                 Expect(first == await PairedBosses(route, mode, 2), "party view changed second boss or RNG");
                 GD.Print($"[CourtPair] {mode} N10 both views match, earlier save repaired before map, no extra run RNG");
             }
-            foreach (var (open, ascension, seed, reload) in new[]
-                     { (true, 10, "GATE1", false), (false, 10, "GATE1", false),
-                       (true, 10, "GATE1", true), (true, 9, "GATE2", false) })
+            foreach (var (mode, open, ascension, seed, reload) in new[]
+                     { (GameMode.Dread, true, 10, "COURT-COOP", false),
+                       (GameMode.Standard, true, 10, "GATE1", false), (GameMode.Standard, false, 10, "GATE1", false),
+                       (GameMode.Standard, true, 10, "GATE1", true), (GameMode.Standard, true, 9, "GATE2", false) })
             {
                 enabled.SetValue(null, open);
-                GD.Print($"[CombatCheck] Act4: {ParentMod.Id} A{ascension} open={open} seed={seed} reload={reload}");
-                var acts = SelectActs(fang, unlocks, seed);
+                GD.Print($"[CombatCheck] Act4: {ParentMod.Id} A{ascension} open={open} seed={seed} reload={reload} mode={mode}");
+                var acts = mode == GameMode.Dread ? dread : SelectActs(fang, unlocks, seed);
                 Expect(acts.Count == (open ? 4 : 3), $"BeginRun produced {string.Join(',', acts.Select(a => a.Id.Entry))}");
                 var player = Player.CreateForNewRun<FangYuanCharacter>(unlocks, 1);
                 LocalContext.NetId = player.NetId;
                 var run = RunState.CreateForNewRun([player], acts.Select(a => a.ToMutable()).ToList(), [],
-                    GameMode.Standard, false, ascension, seed);
+                    mode, false, ascension, seed);
                 try { await PlayThirdAct(run, open, reload); }
                 finally { RunManager.Instance.CleanUp(); }
             }
@@ -89,6 +94,122 @@ internal static class ActFourCheck
             loaded.SetValue(null, wasLoaded);
             probe.Unpatch(begin, HarmonyPatchType.Prefix, probe.Id);
             probe.Unpatch(progress, HarmonyPatchType.Prefix, probe.Id);
+        }
+    }
+
+    // The real host's NetId getter requires a live connection, even when only
+    // constructing the lobby's input synchronizer. Keep the real message bus.
+    private sealed class Host() : NetHostGameService(new NetSingleplayerGameService().LocalVersion), INetGameService
+    {
+        ulong INetGameService.NetId => 1;
+    }
+
+    private sealed class Client() : NetReplayGameService(2), INetGameService
+    {
+        NetGameType INetGameService.Type => NetGameType.Client;
+    }
+
+    // Only suppress the surrounding menu, disk writes and actual embark. Run the
+    // installed screen hooks, the parent's real toggle and its lobby receiver.
+    private static List<ActModel> DreadSelection(Type selection, UnlockState unlocks)
+    {
+        var probe = new Harmony("GZR_KZB.Test.DreadSelection");
+        var skip = new HarmonyMethod(typeof(ActFourCheck), nameof(SkipUi)) { priority = Priority.Last };
+        var network = AccessTools.Field(selection, "_networkEnabled");
+        var previous = network.GetValue(null);
+        try
+        {
+            probe.Patch(AccessTools.DeclaredMethod(selection, "Save"), prefix: skip);
+            foreach (var name in new[] { nameof(NDreadScreen._Ready), nameof(NDreadScreen.InitializeSingleplayer),
+                nameof(NDreadScreen.InitializeMultiplayerAsHost), nameof(NDreadScreen.InitializeMultiplayerAsClient),
+                nameof(NDreadScreen.PlayerChanged), nameof(NDreadScreen.RemotePlayerDisconnected),
+                nameof(NDreadScreen.BeginRun), nameof(NDreadScreen.OnSubmenuClosed) })
+                probe.Patch(AccessTools.DeclaredMethod(typeof(NDreadScreen), name), prefix: skip);
+
+            var route = Exercise(new NetSingleplayerGameService());
+            Expect(Exercise(new Host()).SequenceEqual(route) &&
+                   Exercise(new Client()).SequenceEqual(route), "Dread lobby routes diverged");
+            GD.Print("[DreadCourt] solo toggle, non-Fang, mixed host/client, host settings and disconnect passed");
+            return route;
+        }
+        finally
+        {
+            probe.UnpatchAll(probe.Id);
+            network.SetValue(null, previous);
+        }
+
+        List<ActModel> Exercise(INetGameService service)
+        {
+            var screen = new NDreadScreen { Size = new Vector2(1920, 1080), ProcessMode = Node.ProcessModeEnum.Disabled };
+            var lobby = new StartRunLobby(GameMode.Dread, false, service, screen, 2);
+            var solo = service.Type == NetGameType.Singleplayer;
+            var client = service.Type == NetGameType.Client;
+            const string seed = "COURT-COOP";
+            var acts = ActModel.GetRandomList(new Rng(StringHelper.GetDeterministicHashCode(seed), "act_selection"), unlocks, false).ToList();
+            var original = acts.ToArray();
+            void Embark(bool open)
+            {
+                screen.BeginRun(seed, acts, []);
+                Expect(acts.Take(3).SequenceEqual(original) && acts.Count == (open ? 4 : 3) &&
+                       (!open || acts[3].GetType() == ParentMod.FindType($"Acts.{ParentMod.Id}FinalAct")),
+                    $"Dread {service.Type} open={open} wrong route");
+            }
+            try
+            {
+                ((SceneTree)Engine.GetMainLoop()).Root.AddChild(screen);
+                AccessTools.Field(typeof(NDreadScreen), "_lobby").SetValue(screen, lobby);
+                lobby.Players.Add(new() { id = solo ? service.NetId : 1, character = ModelDb.Character<Ironclad>() });
+                if (solo) screen.InitializeSingleplayer();
+                else if (client) screen.InitializeMultiplayerAsClient(service, default);
+                else screen.InitializeMultiplayerAsHost(service, 2);
+                var panel = screen.GetNodeOrNull<Control>(ParentMod.Id + "LongGongAct4Option");
+                Expect(panel != null && !panel.Visible, $"Dread {service.Type} panel missing or shown for Ironclad");
+                Embark(false);
+                if (solo) lobby.SetLocalCharacter(ModelDb.Character<FangYuanCharacter>());
+                else
+                {
+                    lobby.Players.Add(new() { id = 2, character = ModelDb.Character<FangYuanCharacter>() });
+                    screen.PlayerChanged(lobby.Players[1]);
+                }
+                var toggle = panel!.FindChildren("*", "Button", true, false).OfType<Button>().Single();
+                Expect(toggle.IsVisibleInTree() && toggle.Disabled == client && toggle.ButtonPressed, $"Dread {service.Type} toggle");
+                Embark(true);
+                if (solo)
+                {
+                    toggle.ButtonPressed = false;
+                    Embark(false);
+                    toggle.ButtonPressed = true;
+                    Embark(true);
+                    lobby.SetLocalCharacter(ModelDb.Character<Ironclad>());
+                }
+                else
+                {
+                    if (client)
+                    {
+                        var binding = panel.GetNode<Node>("LobbyBinding");
+                        var receive = AccessTools.DeclaredMethod(binding.GetType(), "HandleState");
+                        var state = Activator.CreateInstance(receive.GetParameters()[0].ParameterType)!;
+                        foreach (bool open in new[] { false, true })
+                        {
+                            AccessTools.Field(state.GetType(), "Enabled").SetValue(state, open);
+                            receive.Invoke(binding, [state, 1UL]);
+                            Expect(toggle.ButtonPressed == open && toggle.Disabled, "host state not applied");
+                            Embark(open);
+                        }
+                    }
+                    var departed = lobby.Players[1];
+                    lobby.Players.RemoveAt(1);
+                    screen.RemotePlayerDisconnected(departed);
+                }
+                Expect(!panel.Visible, "Dread panel remained without Fang");
+                screen.OnSubmenuClosed();
+                return acts;
+            }
+            finally
+            {
+                screen.Free();
+                lobby.CleanUp(disconnectSession: false);
+            }
         }
     }
 
@@ -156,6 +277,8 @@ internal static class ActFourCheck
         var manager = RunManager.Instance;
         await manager.EnterAct(2, doTransition: false);
         if (reload) run = await Reload(run);
+        if (run.GameMode == GameMode.Dread)
+            Expect(run.Dominion != null, "Dread third act lost its dominion");
         var second = run.Act.SecondBossEncounter;
         var needsDouble = run.AscensionLevel == 10;
         Expect((second != null) == needsDouble && (run.Map.SecondBossMapPoint != null) == needsDouble,
@@ -169,6 +292,7 @@ internal static class ActFourCheck
             await manager.ProceedFromTerminalRewardsScreenAsync();
             await DefeatBoss(run, run.Map.SecondBossMapPoint!, second);
         }
+        int banes = run.Players.Single().Deck.Cards.OfType<AscendersBane>().Count();
         await manager.EnterNextAct();
         if (open)
         {
@@ -176,6 +300,10 @@ internal static class ActFourCheck
                    run.CurrentRoom is MapRoom && run.Act.BossEncounter is Parent.Encounters.LongGongEncounter &&
                    !run.Act.HasSecondBoss && run.Map.SecondBossMapPoint == null,
                 $"expected Heavenly Court, got {run.Act.Id} / {run.CurrentRoom?.ModelId}");
+            if (run.GameMode == GameMode.Dread)
+                Expect(run.Dominion?.Id == run.Act.DominionBossEncounter.GetDominion()?.Id &&
+                       run.Players.Single().Deck.Cards.OfType<AscendersBane>().Count() == banes + 1,
+                    "Dread fourth-act dominion or curse mismatch");
         }
         else
             Expect(run.CurrentRoom is EventRoom { CanonicalEvent: TheArchitect }, "disabled option did not lead to The Architect");

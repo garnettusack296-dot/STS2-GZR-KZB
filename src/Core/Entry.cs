@@ -56,6 +56,7 @@ public static class Entry
         DukeLifeRule.Initialize();
         RankVoiceBridge.Initialize();
         HeavenRouteLog.Initialize();
+        DreadCourt.Initialize();
         CourtChallenge.Initialize();
         QiDuke.Initialize();
         ThreeQiEffects.Initialize();

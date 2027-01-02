@@ -4,6 +4,7 @@ using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Ascension;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.Models.Dread;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
@@ -47,6 +48,14 @@ internal static class CourtChallenge
         catch (Exception ex) { Entry.Logger.Warn($"Court epoch guard unavailable: {ex.Message}"); }
         try
         {
+            var apply = AccessTools.DeclaredMethod(typeof(DreadRunModel), "ApplyCurrentDominion", Type.EmptyTypes);
+            if (apply?.ReturnType == typeof(void))
+                new Harmony(Entry.ModId + ".CourtDominion").Patch(apply,
+                    prefix: new HarmonyMethod(typeof(CourtChallenge), nameof(ApplyBossDominion)));
+        }
+        catch (Exception ex) { Entry.Logger.Warn($"Court dominion guard unavailable: {ex.Message}"); }
+        try
+        {
             var added = AccessTools.DeclaredMethod(typeof(Parent.Monsters.LongGong), "AfterAddedToRoom", Type.EmptyTypes);
             if (added?.ReturnType != typeof(Task))
             {
@@ -61,6 +70,17 @@ internal static class CourtChallenge
 
     private static bool HasCharacterEpoch(Player __0, int __1) => __1 != 3 ||
         __0.RunState is not { CurrentActIndex: 3, Act: Court };
+
+    // Dread assumes every boss supplies a dominion, including on reload. Long
+    // Gong has none: explicitly clear the previous one, not the other act hooks.
+    private static bool ApplyBossDominion(RunState ____runState)
+    {
+        if (____runState is not { GameMode: GameMode.Dread, CurrentActIndex: 3,
+                Act: Court { DominionBossEncounter: Parent.Encounters.LongGongEncounter boss } } ||
+            boss.GetDominion() != null) return true;
+        ____runState.SetDominion(null);
+        return false;
+    }
 
     // An older save may have rolled the rooms but not entered Act 3. Once
     // the player has a map, never splice a node into it or rewrite history.

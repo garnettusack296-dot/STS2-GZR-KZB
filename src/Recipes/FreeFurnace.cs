@@ -232,6 +232,22 @@ internal static class FreeFurnace
         return new Rng(run.Rng.Seed, $"GZR_KZB.furnace.{(camp ? "camp" : "event")}.{run.TotalFloor}.{spent}{owner}");
     }
 
+    private static bool AcceptedResult(Player player, CardModel source, CardModel reward, CardPileAddResult result)
+    {
+        var added = result.cardAdded;
+        if (reward is not SpentGuMaterial)
+            return added.Id == reward.Id && Ordinary(added) && Fits(source, added) &&
+                (!Immortal(added) || player.Deck.Cards.Count(c => c.Id == added.Id) == 1);
+        if (added is SpentGuMaterial) return added.IsRemovable;
+
+        // A failed roll still spends the core when Feng Xiong Hua Ji turns the
+        // curse into a random card. Trust the actual replacement chain, not mere
+        // possession of the relic. An egg may upgrade the replacement afterwards.
+        return result.modifyingModels is [Parent.Relics.FengXiongHuaJi luck, ..] && luck.Owner == player &&
+            result.modifyingModels.Skip(1).All(m => m is MoltenEgg or ToxicEgg or FrozenEgg) &&
+            Tier(added) > 0 && player.Character.CardPool.AllCards.Contains(added.CanonicalInstance);
+    }
+
     internal static async Task<bool> Commit(Player player, Batch batch, bool camp)
     {
         if (!camp && !Pilgrimage.Solo(player)) return false;
@@ -253,9 +269,7 @@ internal static class FreeFurnace
             bool valid = (camp ? RefiningRestSite.CanOfferFurnace(player) : Pilgrimage.Solo(player)) &&
                 player.Creature.IsAlive && Material(player, source) &&
                 source.CurrentUpgradeLevel == current.Level && player.RunState.TotalFloor == current.Floor &&
-                added.Owner == player && added.Id == reward.Id && player.Deck.Cards.Contains(added) &&
-                (reward is SpentGuMaterial ? added is SpentGuMaterial && added.IsRemovable :
-                    Ordinary(added) && Fits(source, added) && (!Immortal(added) || player.Deck.Cards.Count(c => c.Id == added.Id) == 1));
+                added.Owner == player && player.Deck.Cards.Contains(added) && AcceptedResult(player, source, reward, result);
             if (valid) await ExtensionRecipeCraftSystem.ConsumeIngredients([source]);
             if (!valid || player.Deck.Cards.Contains(source))
             {

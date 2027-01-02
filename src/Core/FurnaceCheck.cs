@@ -2,11 +2,13 @@
 using Godot;
 using GZR_KZB.Cards;
 using GZR_KZB.Recipes;
+using HarmonyLib;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Characters;
@@ -79,11 +81,20 @@ internal static class FurnaceCheck
         Verify(true, true, true, false, 95, 0, 5);
     }
 
+    // Simulate a veto before the real relic gets a chance to replace the curse.
+    private static bool RefuseSlag(CardModel __1, ref AbstractModel __2, ref bool __result)
+    {
+        if (__1 is not SpentGuMaterial) return true;
+        __2 = __1;
+        __result = false;
+        return false;
+    }
+
     private static async Task Exercise(Player player, RunState run)
     {
         var deck = player.Deck;
         var path = ExpansionDaoTags.LianDao;
-        var target = ModelDb.Card<WenLuGu>();
+        CardModel target = ModelDb.Card<WenLuGu>();
         CardModel Add(CardModel canonical)
         {
             var card = run.CreateCard(canonical, player);
@@ -108,7 +119,7 @@ internal static class FurnaceCheck
         var source = Add(ModelDb.Card<CuiHuoGu>());
         await FurnacePathCheck.Solo(player, source);
         FreeFurnace.Batch Plan(bool boost = false) => FreeFurnace.Plan(player, source, path, target, boost)
-            ?? throw new InvalidOperationException("Free furnace: missing Common Refinement route");
+            ?? throw new InvalidOperationException($"Free furnace: missing route {source.Id} -> {target.Id}");
         var normal = Plan();
         Intervals(normal);
         Check(normal.Chances == new FreeFurnace.Odds(60, 25, 15) && Plan(true).Chances.Hit == 75 &&
@@ -156,10 +167,9 @@ internal static class FurnaceCheck
         using var scope = CardSelectorStack.SetTestSelector(selector);
         void Prepare(int steps, bool backtrack = false)
         {
-            var products = FreeFurnace.Targets(player, source);
-            var paths = Pilgrimage.Paths().Where(p => products.Any(c => GuZhenRenTagRules.HasEffectiveTag(c, p.Tag))).ToList();
-            int route = paths.FindIndex(p => p.Tag == path);
-            int named = products.Where(c => GuZhenRenTagRules.HasEffectiveTag(c, path)).ToList().IndexOf(target);
+            var paths = FreeFurnace.Menu(FreeFurnace.Targets(player, source));
+            int route = Array.FindIndex(paths, p => p.Tag == path);
+            int named = route < 0 ? -1 : Array.IndexOf(paths[route].Products, target);
             Check(route >= 0 && named >= 0, "missing picker entries");
             if (backtrack)
             {
@@ -249,6 +259,62 @@ internal static class FurnaceCheck
         await RelicCmd.Obtain<ToxicEgg>(player);
         Check(pending != null && !await FreeFurnace.Commit(player, pending, false) && deck.Cards.Contains(source) &&
             !FreeFurnace.Targets(player, source).Contains(luck), "egg crossed the mortal boundary");
+
+        await RelicCmd.Obtain<Parent.Relics.FengXiongHuaJi>(player);
+        path = GuZhenRenTags.GuangDao;
+        target = ModelDb.Card<BaoYueGuangWangGu>();
+        var twin = Add(ModelDb.Card<MuMeiGu>());
+        foreach (bool fail in new[] { false, true })
+        {
+            source = Add(twin.CanonicalInstance);
+            Floor(true, fail ? 95 : 0, fail ? 100 : 60);
+            var batch = Plan();
+            Check(batch.Draw(FreeFurnace.Stream(player, true)) == (fail ? ModelDb.Card<SpentGuMaterial>() : target),
+                "unexpected Light furnace roll");
+            sync.BeginRestSite();
+            index = sync.GetOptionsForPlayer(player).ToList().FindIndex(o => o is FurnaceRestSiteOption);
+            actions = run.CurrentMapPointHistoryEntry!.GetEntry(player.NetId).RestSiteChoices;
+            before = deck.Cards.ToArray();
+            var rng = new Rng(run.Rng.UpFront.ToSerializable());
+            string trial = $"Feng Xiong Hua Ji ({ParentMod.Id}, failedRoll={fail})";
+            CardModel expected = target;
+            if (fail)
+            {
+                var veto = new Harmony(Entry.ModId + ".FurnaceVetoCheck");
+                try
+                {
+                    veto.Patch(AccessTools.DeclaredMethod(typeof(Hook), nameof(Hook.ShouldAddToDeck)),
+                        prefix: new HarmonyMethod(typeof(FurnaceCheck), nameof(RefuseSlag)));
+                    Prepare(4);
+                    bool accepted = await sync.ChooseLocalOption(index);
+                    Check(!accepted && actions.Count == 0 && deck.Cards.SequenceEqual(before),
+                        $"{trial} veto: accepted={accepted}, actions={actions.Count}, intact={deck.Cards.SequenceEqual(before)}");
+                }
+                finally { veto.UnpatchAll(veto.Id); }
+                // Predict the parent's one roll on a copy, independent of the furnace pool.
+                expected = rng.NextItem(player.Character.CardPool.GetUnlockedCards(player.UnlockState, player.RunState.CardMultiplayerConstraint)
+                    .Where(c => c.Rarity is CardRarity.Common or CardRarity.Uncommon or CardRarity.Rare))!;
+            }
+            Prepare(4);
+            bool committed = await sync.ChooseLocalOption(index);
+            Check(committed && actions.SequenceEqual([FurnaceRestSiteOption.Id]),
+                $"{trial} committed={committed}, actions=[{string.Join(',', actions)}]");
+            // RemoveFromDeck marks the card as removed, but keeps it in RunState._allCards.
+            Check(source.HasBeenRemovedFromState && source.Pile == null && !deck.Cards.Contains(source),
+                $"{trial} core removed={source.HasBeenRemovedFromState}, pile={source.Pile?.Type}, inDeck={deck.Cards.Contains(source)}");
+            var missing = before.Where(c => c != source && !deck.Cards.Contains(c)).ToArray();
+            Check(deck.Cards.Count == before.Length && deck.Cards.Contains(twin) && missing.Length == 0,
+                $"{trial} deck={before.Length}->{deck.Cards.Count}, twin={deck.Cards.Contains(twin)}, lost={string.Join(',', missing.Select(c => c.Id.Entry))}");
+            Check(!await FreeFurnace.Commit(player, batch, true), $"{trial} replay accepted for a spent core");
+            var gained = deck.Cards.Except(before).Single();
+            Check(gained.Id == expected.Id && gained.Owner == player && run.ContainsCard(gained) && player.DiscoveredCards.Contains(gained.Id),
+                $"{trial} actual={gained.Id}, expected={expected.Id}, owner={gained.Owner.NetId}, inRun={run.ContainsCard(gained)}, seen={player.DiscoveredCards.Contains(gained.Id)}");
+            var next = new Rng(run.Rng.UpFront.ToSerializable()).NextFloat();
+            var predicted = rng.NextFloat();
+            Check(next == predicted, $"{trial} next UpFront={next}, predicted={predicted}");
+            GD.Print($"[FurnaceLuck] {ParentMod.Id} {target.Id.Entry}, failedRoll={fail}, kept={gained.Id.Entry}, spent=1");
+            sync.BeforeLocalRestSiteExited();
+        }
     }
 }
 #endif

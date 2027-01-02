@@ -112,6 +112,9 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     if ($Filter -eq 'duke' -and ($lines -match '\[ERROR\].*(Act 4 is not yet implemented|EpochModel was not found)')) {
         throw "Court victory attempted unavailable character unlock: $log"
     }
+    if ($Filter -eq 'act4' -and ($lines -match '\[ERROR\].*LONG_GONG_ENCOUNTER.*doesn''t have any dominion set')) {
+        throw "Dread tried to apply a missing Long Gong dominion: $log"
+    }
     if ($Things) {
         if (!($lines -match 'Finished mod initialization.*\(STS2_Things\)') -or !(Select-String -LiteralPath $log -SimpleMatch '[ThingsCapture]')) { throw "Missing STS2_Things capture evidence: $log" }
         (Select-String -LiteralPath $log -SimpleMatch '[ThingsCapture]').Line
