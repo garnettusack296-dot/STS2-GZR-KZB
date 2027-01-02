@@ -47,11 +47,66 @@ internal static class DominionSwapCheck
         RunManager.Instance.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
         try { await CheckSwaps(player, run); }
         finally { RunManager.Instance.CleanUp(); }
+        var host = await SharedTarget(previous, 1);
+        if (host != await SharedTarget(previous, 2)) throw new InvalidOperationException("Party swap diverged by local player");
+        GD.Print($"[PartySwap] {ParentMod.Id} two marks, only P2 replaces elite, packet rebuild + next battle matched");
         SampleTraining();
         if (TestThings) await ThingsParty(previous);
     }
 
     private static bool TestThings => System.Environment.GetEnvironmentVariable("GZR_KZB_TEST_THINGS") == "1";
+
+    // Both players mark the same elite. The first mark is not strong enough;
+    // the second owner starts full enough that their old elite must retire.
+    private static async Task<string> SharedTarget(Player previous, ulong viewer)
+    {
+        var a = Player.CreateForNewRun<FangYuanCharacter>(previous.UnlockState, 1);
+        var b = Player.CreateForNewRun<FangYuanCharacter>(previous.UnlockState, 2);
+        var run = RunState.CreateForTest([a, b], [ModelDb.Act<Overgrowth>()], seed: "PARTY-SWAP");
+        LocalContext.NetId = viewer;
+        RunManager.Instance.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
+        try
+        {
+            LocalContext.NetId = viewer;
+            foreach (var p in run.Players) p.Deck.AddInternal(run.CreateCard<Book>(p), silent: true);
+            static Book Vital(Player p) => p.Deck.Cards.OfType<Book>().Single();
+#if MY_GUZHENREN
+            Vital(b).SlaveRosterData = "Byrdonis:5:";
+#else
+            Vital(b).SaveRoster([new RetainerRecord(ModelDb.Monster<Byrdonis>().Id, 5, 50, 9)]);
+#endif
+            PartyWireCheck.RebuildRemote(run, viewer);
+            var combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+            Creature Front() => combat.Allies.Single(c => c.IsAlive && c.HasPower<Ally>());
+            void Expect(bool ok, string stage)
+            {
+                if (!ok) throw new InvalidOperationException($"Party swap {viewer}: {stage}");
+            }
+            Expect(Front().PetOwner == b && Front().Monster is Byrdonis && Front().CurrentHp == 5, "roster before swap");
+            var ctx = new ThrowingPlayerChoiceContext();
+            var target = await CreatureCmd.Add<TerrorEel>(combat);
+            await CreatureCmd.SetCurrentHp(target, 3);
+            await PowerCmd.Apply<Mark>(ctx, target, 1, a.Creature, Vital(a));
+            await PowerCmd.Apply<Mark>(ctx, target, 2, b.Creature, Vital(b));
+            await PowerCmd.Apply<Mark>(ctx, target, 1, b.Creature, Vital(b));
+            var marks = target.Powers.OfType<Mark>().ToArray();
+            Expect(marks.Length == 2 && marks[0].Applier == a.Creature && marks[0].Amount == 1 &&
+                marks[1].Applier == b.Creature && marks[1].Amount == 3, "shared marks: " +
+                string.Join(',', marks.Select(m => $"{m.Applier?.Player?.NetId}={m.Amount}")));
+            await CombatSmokeCheck.NextPlayerTurn(a, combat);
+            void Replaced() => Expect(Front().PetOwner == b && Front().Monster is TerrorEel && Front().CurrentHp == 8 &&
+                a.Creature.GetPowerAmount<StrengthPower>() == 0 && b.Creature.GetPowerAmount<StrengthPower>() == -2, "wrong survivor, donation or penalty");
+            Replaced();
+            var state = PartyWireCheck.Snapshot(run);
+            await CreatureCmd.Kill(combat.Enemies.Single());
+            await CombatManager.Instance.CheckWinCondition().WaitAsync(TimeSpan.FromSeconds(5));
+            PartyWireCheck.RebuildRemote(run, viewer);
+            combat = await CombatSmokeCheck.EnterEncounter<MockMonsterEncounter>(run);
+            Replaced();
+            return state + "/" + PartyWireCheck.Snapshot(run);
+        }
+        finally { RunManager.Instance.CleanUp(); }
+    }
 
     // Require the installed implementation, not a dummy model or the bootstrap DLL.
     private static MonsterModel Things(string name) => ModelDb.All.OfType<MonsterModel>().SingleOrDefault(m =>

@@ -232,6 +232,7 @@ internal static class RetinueCheck
             "over-budget roster or oldest large recruit");
         GD.Print($"[CombatCheck] Retinue: command 3/4/5, first-only HP, boss 45->31+transfer={inheritedHp}, 3 survivors dealt {expected}");
         RunManager.Instance.CleanUp();
+        await RetinueHiveCheck.Run();
         await DominionSwapCheck.Run(player);
     }
 }

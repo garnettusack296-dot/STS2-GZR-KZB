@@ -35,13 +35,31 @@ public sealed class QianJieSealPower : ModPowerTemplate
     public override PowerAssetProfile AssetProfile => new(
         ModAssetPaths.PowerIcon(nameof(QianJieSealPower)), ModAssetPaths.PowerIcon("QianJieSealPower_p"));
 
-    // Arm a particular announced action, not the entire enemy side or a permanent silence.
-    private sealed record Seal(Creature Foe, CounterIntent Effects, QianJieSealPower Bearer);
+    // One execution per announced move, but every caster keeps their own protection.
+    // Resolve shared effects through the first still-active caster, never once per player.
+    private sealed class Seal(Creature foe)
+    {
+        internal Creature Foe { get; } = foe;
+        internal Dictionary<QianJieSealPower, CounterIntent> Casters { get; } = [];
+        internal List<Creature>? Reinforcements;
+
+        internal bool Stops(CounterIntent kind, QianJieSealPower? requester = null)
+        {
+            foreach (var (power, effects) in Casters)
+            {
+                if (power._acting != this || !effects.HasFlag(kind) || !power.Owner.IsAlive ||
+                    power.Owner.CombatState != Foe.CombatState) continue;
+                if (requester == null || requester == power) return true;
+                if (kind is not (CounterIntent.Afflict or CounterIntent.Status)) return false;
+            }
+            return false;
+        }
+    }
+
     private static readonly ConditionalWeakTable<MoveState, Seal> Pending = new();
     private HashSet<MoveState>? _moves;
     private HashSet<MoveState> Moves => _moves ??= [];
     private Seal? _acting;
-    private List<Creature>? _reinforcements;
     private static bool _installed;
 
     internal static CounterIntent Read(Creature foe)
@@ -93,11 +111,10 @@ public sealed class QianJieSealPower : ModPowerTemplate
         var effects = Read(foe) & ~CounterIntent.Attack;
         var block = BlockFor(foe, me);
         if (block > 0) await CreatureCmd.GainBlock(me, block, ValueProp.Unpowered, play);
-        if (effects == CounterIntent.None || !me.IsAlive || !foe.IsAlive || move != foe.Monster.NextMove ||
-            Pending.TryGetValue(move, out _)) return;
+        if (effects == CounterIntent.None || !me.IsAlive || !foe.IsAlive || move != foe.Monster.NextMove) return;
         var power = me.GetPower<QianJieSealPower>() ?? await PowerCmd.Apply<QianJieSealPower>(context, me, 1, me, play.Card);
-        if (power != null && me.Powers.Contains(power) && Pending.TryAdd(move, new Seal(foe, effects, power)))
-            power.Moves.Add(move);
+        if (power != null && me.Powers.Contains(power) && power.Moves.Add(move))
+            Pending.GetValue(move, _ => new Seal(foe)).Casters.Add(power, effects);
     }
 
     internal static void Install()
@@ -125,17 +142,22 @@ public sealed class QianJieSealPower : ModPowerTemplate
     {
         __state = null;
         if (!Pending.TryGetValue(__instance, out var seal) || seal.Foe.Monster?.NextMove != __instance ||
-            !seal.Foe.IsAlive || !seal.Bearer.Owner.IsAlive || !seal.Bearer.Owner.Powers.Contains(seal.Bearer) ||
-            seal.Foe.CombatState != seal.Bearer.Owner.CombatState || seal.Bearer._acting != null) return true;
+            !seal.Foe.IsAlive) return true;
         Pending.Remove(__instance);
-        seal.Bearer.Moves.Remove(__instance);
-        seal.Bearer._acting = __state = seal;
-        seal.Bearer.Flash();
+        foreach (var power in seal.Casters.Keys)
+        {
+            power.Moves.Remove(__instance);
+            if (!power.Owner.IsAlive || !power.Owner.Powers.Contains(power) ||
+                seal.Foe.CombatState != power.Owner.CombatState || power._acting != null) continue;
+            power._acting = __state = seal;
+            power.Flash();
+        }
+        if (__state == null) return true;
         // A pure ordinary summon/escape has no other effect to keep. Still let the monster
         // advance its own move machine. Never skip an attack, a hidden move or a boss transition.
         if (__instance.Intents.Count == 0 || !__instance.Intents.All(i =>
-            i.IntentType == IntentType.Summon && seal.Effects.HasFlag(CounterIntent.Summon) ||
-            i.IntentType == IntentType.Escape && seal.Effects.HasFlag(CounterIntent.Escape))) return true;
+            i.IntentType == IntentType.Summon && seal.Stops(CounterIntent.Summon) ||
+            i.IntentType == IntentType.Escape && seal.Stops(CounterIntent.Escape))) return true;
         ____performedAtLeastOnce = true;
         __result = Task.CompletedTask;
         return false;
@@ -143,29 +165,32 @@ public sealed class QianJieSealPower : ModPowerTemplate
 
     private static void End(Seal? __state, ref Task __result)
     {
-        if (__state != null) __result = __state.Bearer.Finish(__result);
+        if (__state != null) __result = Finish(__state, __result);
     }
 
-    private async Task Finish(Task move)
+    private static async Task Finish(Seal seal, Task move)
     {
         try { await move; }
-        finally { _acting = null; }
+        finally
+        {
+            foreach (var power in seal.Casters.Keys)
+                if (power._acting == seal) power._acting = null;
+        }
         // A compound summon can also deal damage. Keep that action and dismiss only
         // the ordinary reinforcements it actually added, without killing them for rewards.
-        if (_reinforcements != null)
+        if (seal.Reinforcements != null)
         {
-            var added = _reinforcements;
-            _reinforcements = null;
-            foreach (var creature in added)
-                if (creature.IsAlive && creature.IsEnemy && creature.CombatState == Owner.CombatState &&
+            foreach (var creature in seal.Reinforcements)
+                if (creature.IsAlive && creature.IsEnemy && creature.CombatState == seal.Foe.CombatState &&
                     creature.Monster is { } model && !model.ShouldStopCombatFromEnding())
                     await CreatureCmd.Escape(creature);
         }
-        if (Moves.Count == 0 && Owner.Powers.Contains(this)) await PowerCmd.Remove(this);
+        foreach (var power in seal.Casters.Keys)
+            if (power._acting == null && power.Moves.Count == 0 && power.Owner.Powers.Contains(power))
+                await PowerCmd.Remove(power);
     }
 
-    private bool Stops(CounterIntent kind) => _acting is { } seal && seal.Effects.HasFlag(kind) &&
-        Owner.IsAlive && seal.Foe.CombatState == Owner.CombatState;
+    private bool Stops(CounterIntent kind) => _acting?.Stops(kind, this) == true;
 
     public override bool TryModifyPowerAmountReceived(PowerModel power, Creature target, decimal amount,
         Creature? applier, out decimal modifiedAmount)
@@ -195,7 +220,7 @@ public sealed class QianJieSealPower : ModPowerTemplate
     public override Task AfterCreatureAddedToCombat(Creature creature)
     {
         if (Stops(CounterIntent.Summon) && creature.IsEnemy && creature != _acting!.Foe)
-            (_reinforcements ??= []).Add(creature);
+            (_acting.Reinforcements ??= []).Add(creature);
         return Task.CompletedTask;
     }
 
@@ -221,10 +246,10 @@ public sealed class QianJieSealPower : ModPowerTemplate
     public override Task AfterRemoved(Creature oldOwner)
     {
         foreach (var move in Moves)
-            if (Pending.TryGetValue(move, out var pending) && pending.Bearer == this) Pending.Remove(move);
+            if (Pending.TryGetValue(move, out var pending) && pending.Casters.Remove(this) && pending.Casters.Count == 0)
+                Pending.Remove(move);
         Moves.Clear();
         _acting = null;
-        _reinforcements = null;
         return Task.CompletedTask;
     }
 }

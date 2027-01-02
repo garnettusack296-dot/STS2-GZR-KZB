@@ -1,9 +1,16 @@
 using GZR_KZB.Powers;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Commands;
+using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
 using MegaCrit.Sts2.Core.Runs;
+using MegaCrit.Sts2.Core.Saves.Managers;
+#if MY_GUZHENREN
+using Court = MyGuZhenRen.Acts.MyGuZhenRenFinalAct;
+#else
+using Court = GuZhenRen.Acts.GuZhenRenFinalAct;
+#endif
 
 namespace GZR_KZB.Core;
 
@@ -12,6 +19,17 @@ internal static class CourtChallenge
 {
     internal static void Initialize()
     {
+        // 0.115 has a fourth switch arm with no unlock, just two errors. Leave
+        // the rest of UpdateAfterCombatWon (stats, milestones, kills) intact.
+        try
+        {
+            var unlock = AccessTools.DeclaredMethod(typeof(ProgressSaveManager), "ObtainCharUnlockEpoch", [typeof(Player), typeof(int)]);
+            if (unlock?.ReturnType == typeof(void) && PatchProcessor.GetOriginalInstructions(unlock)
+                .Any(i => i.operand is string text && text.Contains("is not yet implemented.", StringComparison.Ordinal)))
+                new Harmony(Entry.ModId + ".CourtEpoch").Patch(unlock,
+                    prefix: new HarmonyMethod(typeof(CourtChallenge), nameof(HasCharacterEpoch)));
+        }
+        catch (Exception ex) { Entry.Logger.Warn($"Court epoch guard unavailable: {ex.Message}"); }
         try
         {
             var added = AccessTools.DeclaredMethod(typeof(Parent.Monsters.LongGong), "AfterAddedToRoom", Type.EmptyTypes);
@@ -25,6 +43,9 @@ internal static class CourtChallenge
         }
         catch (Exception ex) { Entry.Logger.Warn($"Court challenge unavailable: {ex.Message}"); }
     }
+
+    private static bool HasCharacterEpoch(Player __0, int __1) => __1 != 3 ||
+        __0.RunState is not { CurrentActIndex: 3, Act: Court };
 
     internal static int Resolve(string tier, NetGameType mode, int players) =>
         mode != NetGameType.Singleplayer || players != 1 ? 0 : tier switch { "guard" => 2, "fate" => 3, _ => 0 };

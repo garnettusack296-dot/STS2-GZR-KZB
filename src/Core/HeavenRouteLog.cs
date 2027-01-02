@@ -14,6 +14,8 @@ internal static class HeavenRouteLog
         {
             foreach (var method in new[] { nameof(RunManager.SetUpNewSingleplayer), nameof(RunManager.SetUpSavedSingleplayer) })
                 harmony.Patch(AccessTools.Method(typeof(RunManager), method), postfix: new HarmonyMethod(typeof(HeavenRouteLog), nameof(ReportSetup)));
+            foreach (var method in new[] { nameof(RunManager.SetUpNewMultiplayer), nameof(RunManager.SetUpSavedMultiplayer) })
+                harmony.Patch(AccessTools.Method(typeof(RunManager), method), prefix: new HarmonyMethod(typeof(HeavenRouteLog), nameof(ReportParty)));
             harmony.Patch(AccessTools.Method(typeof(RunManager), nameof(RunManager.EnterNextAct)),
                 prefix: new HarmonyMethod(typeof(HeavenRouteLog), nameof(ReportExit)));
         }
@@ -34,7 +36,27 @@ internal static class HeavenRouteLog
 
     private static void ReportExit(RunManager __instance)
     {
-        if (__instance.DebugOnlyGetState() is { CurrentActIndex: 2 } run) Report(run, "leaving-act-3");
+        if (__instance.DebugOnlyGetState() is not { CurrentActIndex: 2 } run) return;
+        if (run.Players.Count > 1) Party(run, "leaving-act-3");
+        else Report(run, "leaving-act-3");
+    }
+
+    private static void ReportParty(RunState __0, System.Reflection.MethodBase __originalMethod) => Party(__0, __originalMethod.Name);
+
+    // Log the incoming route even if loading later fails. No Steam IDs, seed,
+    // deck contents, extra random draws or network messages. Never gate entry.
+    private static void Party(RunState run, string step)
+    {
+        try
+        {
+            if (!run.Players.Any(p => p.Character is FangYuanCharacter)) return;
+            bool icon = Godot.ResourceLoader.Exists($"res://{ParentMod.Id}/scenes/fang_yuan_icon.tscn");
+            bool bg = Godot.ResourceLoader.Exists($"res://{ParentMod.Id}/scenes/fang_yuan_bg.tscn");
+            Entry.Logger.Info($"[PartyRoute] {step} v{Entry.Version} {ParentMod.Id} players={run.Players.Count} " +
+                $"act={run.CurrentActIndex + 1}/{run.Acts.Count} icon={icon} bg={bg} " +
+                $"selection={run.Rng.CombatCardSelection.ToSerializable().counter} targets={run.Rng.CombatTargets.ToSerializable().counter}");
+        }
+        catch (Exception ex) { Entry.Logger.Warn($"[PartyRoute] Diagnostic skipped: {ex.GetType().Name}"); }
     }
 
     private static void Report(RunState run, string reason)

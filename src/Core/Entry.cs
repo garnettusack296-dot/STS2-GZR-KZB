@@ -15,7 +15,7 @@ namespace GZR_KZB.Core;
 public static class Entry
 {
     public const string ModId = "GZR_KZB";
-    public const string Version = "0.36.0";
+    public const string Version = "0.37.0";
 
     public static readonly Logger Logger = RitsuLibFramework.CreateLogger(ModId);
 
@@ -76,6 +76,7 @@ public static class Entry
         KaiDominion.Initialize();
 #endif
 #if !MY_GUZHENREN
+        RetinueHive.Initialize();
         // Kai's LongLinGu already upgrades Block by 1.
         LongLinGuPatch.Initialize();
         ParentCardBalance.Initialize();

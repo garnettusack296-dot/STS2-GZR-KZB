@@ -9,12 +9,13 @@ using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
-using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Multiplayer;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Random;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.Unlocks;
 using MegaCrit.Sts2.Core.ValueProps;
@@ -50,7 +51,7 @@ internal static class CourtChallengeSmokeCheck
                 var host = await TwoPlayers(1);
                 var guest = await TwoPlayers(2);
                 Check(host == guest, "different Long Gong phase state by local player");
-                GD.Print("[DukeParty] both local viewpoints: two players, phase change, HP and RNG agree (offline)");
+                GD.Print("[DukeParty] both local viewpoints: remote packet rebuild, start, first move and phase change match in full combat checksums and RNG (offline)");
             }
             else await CourtPartySmokeCheck.Run(player, combat, run, filter);
             if (filter == "party") await DominionCourtCheck.Run();
@@ -64,25 +65,78 @@ internal static class CourtChallengeSmokeCheck
     {
         var party = new[] { Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1),
             Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 2) };
-        var run = RunState.CreateForTest(party, [ModelDb.Act<Overgrowth>()], seed: "COURT-PAIR");
+        var acts = ActModel.GetRandomList(new Rng(312UL), UnlockState.all, false)
+            .Take(3).Select(a => a.ToMutable()).ToList();
+#if MY_GUZHENREN
+        acts.Add(ModelDb.Act<Parent.Acts.MyGuZhenRenFinalAct>().ToMutable());
+#else
+        acts.Add(ModelDb.Act<Parent.Acts.GuZhenRenFinalAct>().ToMutable());
+#endif
+        var run = RunState.CreateForNewRun(party, acts, [], GameMode.Standard, false, 0, "COURT-PAIR");
         LocalContext.NetId = viewer;
         RunManager.Instance.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
         try
         {
             LocalContext.NetId = viewer;
+            RunManager.Instance.GenerateRooms();
+            await RunManager.Instance.EnterAct(3, doTransition: false);
+            PartyWireCheck.RebuildRemote(run, viewer);
             var combat = await CombatSmokeCheck.EnterEncounter<Parent.Encounters.LongGongEncounter>(run);
             var boss = combat.Enemies.Single(c => c.Monster is Parent.Monsters.LongGong);
             Check(combat.Players.Count == 2 && !boss.HasPower<CourtWardPower>() && !boss.HasPower<FateClockPower>(), "party difficulty");
+            var start = PartyWireCheck.Snapshot(run);
+            await CombatSmokeCheck.NextPlayerTurn(party[0], combat);
+            var first = PartyWireCheck.Snapshot(run);
+            PartyWireCheck.CheckRejoin(run);
+            await CheckConfusion(combat, party[1], boss, run);
             await CreatureCmd.Kill(combat.Enemies.Single(c => c != boss), true);
             await CreatureCmd.Kill(boss);
             await CombatSmokeCheck.NextPlayerTurn(party[0], combat);
             Check(boss.Monster is Parent.Monsters.LongGong { IsInSecondPhase: true } && boss.IsAlive, "party transition");
-            var state = $"{boss.CurrentHp}:{party[0].Creature.CurrentHp}:{party[1].Creature.CurrentHp}:{OpeningDeckCheck.StreamState(run)}";
+            var state = $"{start}/{first}/{PartyWireCheck.Snapshot(run)}";
             await CreatureCmd.Kill(boss);
             await CombatManager.Instance.CheckWinCondition();
             return state;
         }
         finally { RunManager.Instance.CleanUp(); }
+    }
+
+    private static async Task CheckConfusion(CombatState combat, Player owner, Creature boss, RunState run)
+    {
+        // Begin with the real Yi Luan from the opening attack, whether it was drawn or not.
+        var state = owner.PlayerCombatState!;
+        var status = state.AllCards.OfType<YiLuan>().First();
+        if (status.Pile != state.Hand) await CardPileCmd.Add(status, PileType.Hand, skipVisuals: true);
+        var attack = combat.CreateCard<Shazhao.HuiXuanLongYa>(owner);
+        await CardPileCmd.Add(attack, PileType.Hand, skipVisuals: true);
+        var action = new PlayCardAction(attack, boss);
+        var rng = run.Rng.CombatCardSelection;
+        var before = rng.ToSerializable().counter;
+        int hp = owner.Creature.CurrentHp;
+        await CardPileCmd.Add(attack, PileType.Discard, skipVisuals: true);
+        bool blocked = YiLuan.TryBlockManualPlay(action, out var resolution);
+        await resolution;
+        Check(!blocked && rng.ToSerializable().counter == before && owner.Creature.CurrentHp == hp,
+            $"discarded queued attack triggered Yi Luan: RNG {before}->{rng.ToSerializable().counter}, HP {hp}->{owner.Creature.CurrentHp}");
+        await CardPileCmd.Add(attack, PileType.Hand, skipVisuals: true);
+        Check(attack.CanPlayTargeting(boss), "missing control attack");
+        var noTarget = new PlayCardAction(attack, null);
+        blocked = YiLuan.TryBlockManualPlay(noTarget, out resolution);
+        await resolution;
+        Check(!blocked && rng.ToSerializable().counter == before && owner.Creature.CurrentHp == hp,
+            "missing target triggered Yi Luan");
+        int energy = state.Energy;
+        await PlayerCmd.LoseEnergy(energy, owner);
+        blocked = YiLuan.TryBlockManualPlay(action, out resolution);
+        await resolution;
+        Check(!blocked && rng.ToSerializable().counter == before && owner.Creature.CurrentHp == hp,
+            "unaffordable queued attack triggered Yi Luan");
+        await PlayerCmd.GainEnergy(energy, owner);
+        blocked = YiLuan.TryBlockManualPlay(action, out resolution);
+        await resolution;
+        Check(rng.ToSerializable().counter == before + 1 && owner.Creature.CurrentHp == hp - (blocked ? 6 : 0),
+            "legal attack should still roll Yi Luan exactly once");
+        GD.Print($"[DukeConfusion] discarded/no target/unaffordable 0 rolls, valid 1 roll, blocked={blocked}");
     }
 
     private static async Task CheckRules(Player player, RunState run)

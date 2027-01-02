@@ -5,9 +5,11 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.Powers;
 using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
+using MegaCrit.Sts2.Core.Runs;
 
 namespace GZR_KZB.Core;
 
@@ -19,6 +21,7 @@ internal static class KaiDominion
     private sealed record Swap(Player Owner, ICombatState Combat, IList? List, Member[] Outgoing, object Donations);
     private static readonly Dictionary<Player, Swap> Pending = new();
     private static Type _vital = null!;
+    private static Type? _mark;
     private static PropertyInfo _roster = null!, _slave = null!, _card = null!;
     private static object _byCombat = null!;
     private static MethodInfo _lookup = null!;
@@ -60,6 +63,7 @@ internal static class KaiDominion
                 postfix: new HarmonyMethod(typeof(KaiDominion), nameof(After)));
             harmony.Patch(AccessTools.PropertyGetter(typeof(CardModel), nameof(CardModel.HoverTips)),
                 postfix: new HarmonyMethod(typeof(KaiDominion), nameof(Tips)));
+            InstallPersonalMarks();
             InstallBurden(system, vital);
         }
         catch (Exception ex)
@@ -67,6 +71,32 @@ internal static class KaiDominion
             harmony.UnpatchAll(harmony.Id);
             Entry.Logger.Warn($"[KaiDominion] Keeping native enslavement: {ex.Message}");
         }
+    }
+
+    // Kai's native mark inherits the default stack policy. If two players apply it,
+    // the first keeps all stacks and becomes the owner of the other player's capture.
+    // Let the engine handle the same per-applier instances as the original variant.
+    private static void InstallPersonalMarks()
+    {
+        _mark = ParentMod.FindType("Powers.NuYiPower");
+        if (_mark == null) return;
+        try
+        {
+            var getter = AccessTools.DeclaredPropertyGetter(typeof(PowerModel), nameof(PowerModel.InstanceType));
+            if (getter?.ReturnType != typeof(PowerInstanceType) ||
+                AccessTools.PropertyGetter(_mark, nameof(PowerModel.InstanceType))?.DeclaringType != typeof(PowerModel))
+                throw new MissingMemberException("NuYiPower.InstanceType");
+            new Harmony(Entry.ModId + ".KaiMarks").Patch(getter,
+                postfix: new HarmonyMethod(typeof(KaiDominion), nameof(PersonalMarks)));
+        }
+        catch (Exception ex) { Entry.Logger.Warn($"[KaiDominion] Personal marks unavailable: {ex.Message}"); }
+    }
+
+    private static void PersonalMarks(PowerModel __instance, ref PowerInstanceType __result)
+    {
+        if (__instance.GetType() == _mark && __result == PowerInstanceType.None &&
+            RunManager.Instance.DebugOnlyGetState()?.Players.Count > 1)
+            __result = PowerInstanceType.InstancedPerApplier;
     }
 
     private static IList? Registry(ICombatState combat)

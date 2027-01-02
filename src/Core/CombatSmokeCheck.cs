@@ -765,6 +765,7 @@ internal static class CombatSmokeCheck
         if (filter == "rule")
         {
             await RulePathCheck.Run(player, combat, run);
+            await PartySealCheck.Run();
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;
         }

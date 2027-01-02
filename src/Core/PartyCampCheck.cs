@@ -6,6 +6,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Players;
+using MegaCrit.Sts2.Core.Entities.RestSite;
 using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.Map;
 using MegaCrit.Sts2.Core.Models;
@@ -138,7 +139,41 @@ internal static class PartyCampCheck
             Check(brewer.Deck.Cards.Contains(twin) && !brewer.Deck.Cards.Contains(core) && brewer.Deck.Cards.Count == before[brewer].Length &&
                 brewer.Deck.Cards.Except(before[brewer]).Single().Id == reward.Id && Actions(brewer).SequenceEqual([FurnaceRestSiteOption.Id]), "wager");
             Check(!Actions(other).Any() && other.Deck.Cards.SequenceEqual(before[other]) && sync.GetOptionsForPlayer(other).Count > 0, "bystander changed");
-            return $"{order}:{route}:{named}:" + string.Join("/", run.Players.Select(p => string.Join(',', p.Deck.Cards.Select(c => c.Id.Entry))));
+            sync.BeforeLocalRestSiteExited();
+            run.AppendToMapPointHistory(MapPointType.RestSite, RoomType.RestSite, null);
+            // The same two physical cards (not just two equal IDs) must upgrade on both peers.
+            var inches = ModelDb.Relic<Parent.Relics.CunGuangYin>().ToMutable();
+            smith.AddRelicInternal(inches, silent: true);
+            smith.AddRelicInternal(ModelDb.Relic<Parent.Relics.XianGuCanHai>().ToMutable(), silent: true);
+            var charge = smith.GetRelic<Parent.Relics.XianGuCanHai>()!;
+            charge.Counter = 1;
+            var selected = smith.Deck.Cards.Where(c => c.IsUpgradable).Take(3).ToArray();
+            Check(selected.Length == 3, "need three smith targets");
+            sync.BeginRestSite();
+            async Task<bool> Smith(params CardModel[] pick)
+            {
+                var index = sync.GetOptionsForPlayer(smith).ToList().FindIndex(o => o is SmithRestSiteOption && o.IsEnabled);
+                Check(index >= 0, "missing smith action");
+                if (smith == me)
+                {
+                    var selector = new TestCardSelector();
+                    using var scope = CardSelectorStack.SetTestSelector(selector);
+                    selector.PrepareToSelect(pick);
+                    return await sync.ChooseLocalOption(index);
+                }
+                var slot = run.GetPlayerSlotIndex(smith);
+                uint id = choices.ChoiceIds.ElementAtOrDefault(slot);
+                choices.ReceiveReplayChoice(smith, id, PlayerChoiceResult.FromMutableDeckCards(pick).ToNetData());
+                bool ok = await receive(smith, index).WaitAsync(TimeSpan.FromSeconds(3));
+                Check(choices.ChoiceIds[slot] == id + 1, "unconsumed remote smith choice");
+                return ok;
+            }
+            Check(!await Smith() && charge.Counter == 1 && !Actions(smith).Any(), "cancel consumed a charge");
+            Check(await Smith(selected[2], selected[0]) && charge.Counter == 0 && selected[0].IsUpgraded && !selected[1].IsUpgraded &&
+                selected[2].IsUpgraded && Actions(smith).SequenceEqual(["SMITH"]) && !Actions(brewer).Any() && !Actions(other).Any() &&
+                sync.GetOptionsForPlayer(smith).OfType<SmithRestSiteOption>().Any(o => o.IsEnabled), "party double upgrade or charge");
+            GD.Print($"[PartySmith] {side} {mode}: cancel, two upgrades, 1->0, one action remains passed");
+            return $"{order}:{route}:{named}:" + string.Join("/", run.Players.Select(p => string.Join(',', p.Deck.Cards.Select(c => $"{c.Id.Entry}+{c.CurrentUpgradeLevel}"))));
         }
         finally { manager.CleanUp(); }
     }

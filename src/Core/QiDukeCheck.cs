@@ -135,6 +135,7 @@ internal static class QiDukeCheck
                 Add<TianQiXianGu>(a); Add<DiQiXianGu>(a); Add<RenQiXianGu>(a);
                 Add<GuiHaiQiZong>(b); Add<RenQiXianGu>(b);
             }
+            PartyWireCheck.RebuildRemote(run, viewer);
             var combat = await CombatSmokeCheck.EnterEncounter<Parent.Encounters.LongGongEncounter>(run);
             var boss = combat.Enemies.Single(e => e.Monster is Parent.Monsters.LongGong);
             var dragon = (Parent.Monsters.LongGong)boss.Monster!;
@@ -167,7 +168,7 @@ internal static class QiDukeCheck
             }
             Share(a, 18, first + (scenario == "separate" ? 0 : 1), full ? 2 : 0, full ? 2 : 0);
             Share(b, full ? 18 : 0, second + (scenario == "split" ? 0 : 1), scenario == "separate" ? 0 : 2, full ? 2 : 0);
-            var result = OpeningDeckCheck.StreamState(run);
+            var result = PartyWireCheck.Snapshot(run);
             // Long Yu also lowers the maximum by 200. A shallow wound would
             // disappear on that clamp without the native recurring heal firing.
             await CreatureCmd.SetCurrentHp(boss, 100);

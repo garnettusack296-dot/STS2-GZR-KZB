@@ -90,6 +90,13 @@ function Test-Load([string]$Parent, [switch]$First, [string]$Filter='', [switch]
     & $Python -X utf8 -B tools/verify_parent.py $log $Parent
     if ($LASTEXITCODE) { throw "Wrong content: $log" }
     if ($Filter -and !($lines -match '\[CombatCheck\] PASS')) { throw "Combat failed: $log" }
+    # A background turn can die or report a sync failure even when the foreground check passed.
+    if ($Filter -and ($lines -match '\[ERROR\].*(turn loop died|State divergence (detected|message received)|Replay state diverged)')) {
+        throw "Combat synchronization failed: $log"
+    }
+    if ($Filter -eq 'duke' -and ($lines -match '\[ERROR\].*(Act 4 is not yet implemented|EpochModel was not found)')) {
+        throw "Court victory attempted unavailable character unlock: $log"
+    }
     if ($Things) {
         if (!($lines -match 'Finished mod initialization.*\(STS2_Things\)') -or !(Select-String -LiteralPath $log -SimpleMatch '[ThingsCapture]')) { throw "Missing STS2_Things capture evidence: $log" }
         (Select-String -LiteralPath $log -SimpleMatch '[ThingsCapture]').Line

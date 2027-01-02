@@ -369,7 +369,7 @@ internal static class OpeningDeckCheck
             var before = first.Deck.Cards.ToArray();
             var hp = second.Creature.MaxHp;
             // CombatStateSynchronizer replaces every remote card before room entry.
-            second.SyncWithSerializedPlayer(second.ToSerializable());
+            PartyWireCheck.RebuildRemote(run, first.NetId);
             await Receive(second, strength);
             Committed(second, strength);
             Check(second.Creature.MaxHp == hp - (int)(hp * 0.33m) && first.Deck.Cards.SequenceEqual(before) &&
@@ -390,6 +390,9 @@ internal static class OpeningDeckCheck
             run.ActFloor = 8;
             _ = run.Rng.MonsterAi.NextInt(127);
             _ = run.Rng.CombatTargets.NextInt(127);
+            _ = run.Rng.CombatCardSelection.NextInt(127);
+            _ = run.Rng.CombatCardGeneration.NextInt(127);
+            _ = run.Rng.Niche.NextInt(127);
             _ = run.Players[1].PlayerRng.Rewards.NextInt(127);
             var streams = StreamState(run);
             run = await ReloadParty();
@@ -402,7 +405,7 @@ internal static class OpeningDeckCheck
                 ResourceLoader.Load<PackedScene>($"res://{ParentMod.Id}/scenes/fang_yuan_bg.tscn")?.CanInstantiate() == true &&
                 ResourceLoader.Load<PackedScene>($"res://{ParentMod.Id}/scenes/fang_yuan_icon.tscn")?.CanInstantiate() == true,
                 "character assets unavailable after lobby cleanup");
-            GD.Print("[PartyReload] two decks, AI/targets/shuffle/reward streams and character assets after cleanup passed");
+            GD.Print("[PartyReload] remote player packet, two decks, all run/player RNG streams and character assets after cleanup passed");
 
             run = StartParty(mixed: true);
             before = run.Players[0].Deck.Cards.ToArray();
@@ -490,7 +493,8 @@ internal static class OpeningDeckCheck
     }
 
     internal static string StreamState(RunState run) => string.Join('|',
-        new[] { run.Rng.MonsterAi, run.Rng.CombatTargets, run.Rng.Shuffle }.Concat(run.Players.Select(p => p.PlayerRng.Rewards))
-            .Select(r => r.ToSerializable()).Select(s => $"{s.counter}:{s.state0}:{s.state1}:{s.state2}:{s.state3}"));
+        run.Rng.ToSerializable().Rngs.OrderBy(x => x.Key).Select(x => x.Value)
+            .Concat(run.Players.SelectMany(p => p.PlayerRng.ToSerializable().Rngs.OrderBy(x => x.Key).Select(x => x.Value)))
+            .Select(s => $"{s.counter}:{s.state0}:{s.state1}:{s.state2}:{s.state3}"));
 }
 #endif

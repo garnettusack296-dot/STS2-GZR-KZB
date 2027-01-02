@@ -5,6 +5,7 @@ using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
+using MegaCrit.Sts2.Core.GameActions;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Models;
 
@@ -19,6 +20,16 @@ internal static class NativeLuck
 
     internal static void Initialize()
     {
+        // This guard is independent of optional probability bonuses and shadow patches.
+        try
+        {
+            var attempt = AccessTools.DeclaredMethod(typeof(YiLuan), nameof(YiLuan.TryBlockManualPlay),
+                [typeof(PlayCardAction), typeof(Task).MakeByRefType()]);
+            if (attempt?.ReturnType != typeof(bool)) throw new MissingMethodException("YiLuan.TryBlockManualPlay");
+            new Harmony(Entry.ModId + ".YiLuan").Patch(attempt,
+                prefix: new HarmonyMethod(typeof(NativeLuck), nameof(CheckAttempt)));
+        }
+        catch (Exception e) { Entry.Logger.Warn($"Yi Luan queue guard unavailable: {e.Message}"); }
         var patch = new Harmony(Entry.ModId + ".NativeLuck");
         try
         {
@@ -37,6 +48,20 @@ internal static class NativeLuck
             patch.UnpatchAll(patch.Id);
             Entry.Logger.Warn($"Native Luck hooks unavailable; leaving workshop cards unchanged: {e.Message}");
         }
+    }
+
+    // The parent's prefix runs BEFORE PlayCardAction validates its card and target.
+    // A queued move may already have left the hand, lost its target or become
+    // unaffordable. Let vanilla cancel it without a failure roll or a 6 HP penalty.
+    // Never query the local UI or change how valid plays draw from the shared RNG.
+    private static bool CheckAttempt(PlayCardAction __0, ref Task __1, ref bool __result)
+    {
+        if (__0.NetCombatCard.ToCardModelOrNull() is not AbstractShaZhaoCard card) return true;
+        if (__0.Player.PlayerCombatState is { } state && card.Pile == state.Hand && card.Owner == __0.Player &&
+            card.Owner.Creature.IsAlive && (!state.Hand.Cards.Any(c => c is YiLuan) || card.CanPlayTargeting(__0.Target))) return true;
+        __1 = Task.CompletedTask;
+        __result = false;
+        return false;
     }
 
     private static bool Active(CardModel card) => card.IsMutable && card.Owner?.PlayerCombatState != null &&
