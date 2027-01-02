@@ -1,3 +1,4 @@
+using GZR_KZB.Assets;
 using GZR_KZB.Cards;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.Localization;
@@ -24,6 +25,7 @@ public sealed class GzrKzbSettings
     public bool EnableMainDaoRecipePriority { get; set; } = true;
     public bool EnableTimeMaterials { get; set; } = true;
     public bool EnableRankNineVoice { get; set; } = true;
+    public bool UseCustomDukePortrait { get; set; } = true;
     public string CourtDifficulty { get; set; } = "normal";
 }
 
@@ -178,6 +180,19 @@ public static class ModSettingsPage
         Entry.ModId, DataKey, SaveScope.Global, CourtDifficulty,
         value => ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => { s.CourtDifficulty = SafeTier(value); }), Save);
 
+    internal static bool UseCustomDukePortrait()
+    {
+        try { return ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>(DataKey).UseCustomDukePortrait; }
+        catch (InvalidOperationException) { return true; }
+    }
+
+    private static readonly ModSettingsCallbackValueBinding<bool> DukePortraitBinding = new(
+        Entry.ModId, DataKey, SaveScope.Global, UseCustomDukePortrait, value =>
+        {
+            ModDataStore.For(Entry.ModId).Modify<GzrKzbSettings>(DataKey, s => s.UseCustomDukePortrait = value);
+            DukePortrait.Refresh(value);
+        }, Save);
+
     private static bool IsChinese =>
         string.Equals(LocManager.Instance?.Language, "zhs", StringComparison.Ordinal);
 
@@ -250,7 +265,13 @@ public static class ModSettingsPage
                                 new ModSettingsChoiceOption<string>("fate", ModSettingsText.Dynamic(() => IsChinese ? "三档 · 宿命之战" : "III · War of Fate")),
                             }, ModSettingsText.Dynamic(() => IsChinese
                                 ? "下次进入龙公战生效，不开启天庭。二档每回合手打2张牌破阵，三档需3张并有宿命倒计时。联机维持本体规则。"
-                                : "Applies on entering the battle. Does not unlock the act. Play 2 cards manually each turn in II, or 3 plus a countdown in III. Multiplayer unchanged."));
+                                : "Applies on entering the battle. Does not unlock the act. Play 2 cards manually each turn in II, or 3 plus a countdown in III. Multiplayer unchanged."))
+                        .AddToggle("use_custom_duke_portrait",
+                            ModSettingsText.Dynamic(() => IsChinese ? "使用扩展版龙公立绘" : "Use alternate Duke Long artwork"),
+                            DukePortraitBinding,
+                            ModSettingsText.Dynamic(() => IsChinese
+                                ? "开启显示紫髯龙公，关闭恢复当前角色本体自带的立绘。仅改变本机画面，不影响难度和队友。"
+                                : "On: the expansion’s purple-bearded Duke Long. Off: your character mod’s original artwork. Only changes your display, not difficulty or other players’ settings."));
                 })
                 .AddSection("voice", section =>
                 {

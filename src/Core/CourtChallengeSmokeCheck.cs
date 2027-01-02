@@ -140,8 +140,17 @@ internal static class CourtChallengeSmokeCheck
         GD.Print($"[DukeConfusion] discarded/no target/unaffordable 0 rolls, valid 1 roll, blocked={blocked}");
     }
 
-    private static void CheckPortrait(MonsterModel dragon)
+    private static void CheckPortrait(MonsterModel dragon, RunState run)
     {
+        Check(MegaCrit.Sts2.Core.TestSupport.TestMode.IsOn && !RunManager.Instance.ShouldSave, "isolated portrait check only");
+        var toggle = STS2RitsuLib.Settings.ModSettingsRegistry.GetPages().Where(p => p.ModId == Entry.ModId)
+            .SelectMany(p => p.Sections).Single(s => s.Id == "heavenly_court").Entries
+            .OfType<STS2RitsuLib.Settings.ToggleModSettingsEntryDefinition>().Single(e => e.Id == "use_custom_duke_portrait");
+        var binding = toggle.Binding;
+        var saved = binding.Read();
+        Check(new GzrKzbSettings().UseCustomDukePortrait && saved && toggle.Label.Resolve().Contains("龙公立绘"),
+            "portrait default or setting label");
+        var before = PartyWireCheck.Snapshot(run);
         var view = dragon.CreateVisuals();
         var original = ResourceLoader.Load<PackedScene>($"res://{ParentMod.Id}/scenes/monsters/long_gong.tscn").Instantiate();
         try
@@ -162,12 +171,52 @@ internal static class CourtChallengeSmokeCheck
                 Point(918, 68).Y > view.GetNode<Marker2D>("IntentPos").Position.Y, "painted head, claws or feet off target");
             foreach (var marker in new[] { "IntentPos", "CenterPos", "TalkPos" })
                 Check(view.GetNode<Marker2D>(marker).Position == original.GetNode<Marker2D>(marker).Position, marker);
+            view.Visible = false;
+            ((SceneTree)Engine.GetMainLoop()).Root.AddChild(view);
+            var paintedOffset = sprite.Offset;
+            Check(paintedOffset != stock.Offset, "missing custom offset");
+            foreach (var custom in new[] { false, true, true, false })
+            {
+                binding.Write(custom);
+                var image = custom ? expected : stock.Texture;
+                var offset = custom ? paintedOffset : stock.Offset;
+                Check(binding.Read() == custom && sprite.Texture == image && sprite.Offset == offset &&
+                    sprite.Transform == stock.Transform && view.GetNode<Control>("Bounds").GetRect() == bounds,
+                    $"live portrait or cumulative displacement: {custom}");
+                var next = dragon.CreateVisuals();
+                try
+                {
+                    var nextSprite = next.GetNode<Sprite2D>("Visuals");
+                    Check(nextSprite.Texture == image && nextSprite.Offset == offset, $"new portrait: {custom}");
+                }
+                finally { next.Free(); }
+            }
+            Check(PartyWireCheck.Snapshot(run) == before && ModSettingsPage.CourtDifficulty() == "normal",
+                "portrait changed combat, RNG or difficulty");
+            // Save via the registered switch, change only memory, then read the
+            // persisted value back in this disposable offline test account.
+            var store = ModDataStore.For(Entry.ModId);
+            var entry = AccessTools.GetDeclaredMethods(typeof(ModDataStore))
+                .Single(m => m.Name == "GetEntry" && !m.IsGenericMethod &&
+                    m.GetParameters() is [{ ParameterType: var type }] && type == typeof(string))
+                .Invoke(store, ["settings"])!;
+            binding.Save();
+            binding.Write(true);
+            AccessTools.DeclaredMethod(entry.GetType(), "Load").Invoke(entry, null);
+            Check(!binding.Read(), "disabled portrait did not survive settings reload");
+            GD.Print($"[DukeSwitch] {ParentMod.Id} {toggle.Label.Resolve()}: live + new off/on/on/off, persisted off, unchanged combat and RNG");
             var card = ResourceLoader.Load<Texture2D>(ModAssetPaths.CardArt("SanQiGuiLai"));
             Check(card != null && card.GetWidth() == 600 && card.GetHeight() == 844, "San Qi Gui Lai artwork");
-            GD.Print($"[DukePortrait] {ParentMod.Id}: {sprite.Texture.GetSize()} pos={sprite.Position} scale={sprite.Scale} chest={chest}, " +
+            GD.Print($"[DukePortrait] {ParentMod.Id}: {expected!.GetSize()} pos={sprite.Position} scale={sprite.Scale} chest={chest}, " +
                 $"bounds and anchors unchanged; stock scene intact; card={card!.GetSize()}");
         }
-        finally { original.Free(); view.Free(); }
+        finally
+        {
+            original.Free();
+            view.Free();
+            binding.Write(saved);
+            binding.Save();
+        }
     }
 
     private static async Task CheckRules(Player player, RunState run)
@@ -192,7 +241,11 @@ internal static class CourtChallengeSmokeCheck
                 var ward = boss.GetPower<CourtWardPower>();
                 var clock = boss.GetPower<FateClockPower>();
                 var dragon = (Parent.Monsters.LongGong)boss.Monster!;
-                if (tier == 0) CheckPortrait(dragon);
+                if (tier == 0)
+                {
+                    CheckPortrait(dragon, run);
+                    settings = ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>("settings");
+                }
                 int Strength() => boss.GetPower<StrengthPower>()?.Amount ?? 0;
                 GD.Print($"[CombatCheck] Duke {id}: hp={boss.CurrentHp} guard={ward?.DisplayAmount} clock={clock?.Amount}");
                 Check(boss.MaxHp == 800 && (ward?.DisplayAmount ?? 0) == tier && (clock?.Amount ?? 0) == (tier == 3 ? 3 : 0), "incorrect tier " + id);
