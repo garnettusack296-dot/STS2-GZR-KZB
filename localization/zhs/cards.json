@@ -113,7 +113,7 @@
   "GZR_KZB_CARD_YI_RUO_SHENG_QIANG.title": "以弱胜强",
   "GZR_KZB_CARD_YI_RUO_SHENG_QIANG.description": "你对生命上限高于自己的敌人造成更多伤害。\n增幅为[gold]双方上限之差÷敌方上限[/gold]。不叠加。",
   "GZR_KZB_CARD_SUI_XIN_LIAN_GU.title": "随心炼蛊",
-  "GZR_KZB_CARD_SUI_XIN_LIAN_GU.description": "每满3点[gold]炉火[/gold]，可用指定的常规蛊替代赤刃或玉衣，加入手牌。\n不能指定失败蛊等受限蛊虫。",
+  "GZR_KZB_CARD_SUI_XIN_LIAN_GU.description": "每满3点[gold]炉火[/gold]，可指定一张未受限的常规蛊替代赤刃或玉衣，加入手牌。\n每回合至多指定[gold]2次[/gold]，同名蛊每战限[gold]1次[/gold]。",
   "GZR_KZB_CARD_SHAN_BENG_DI_LIE.title": "山崩地裂",
   "GZR_KZB_CARD_SHAN_BENG_DI_LIE.description": "每当你失去格挡时，对随机一名敌人造成等量伤害。\n换回合清除的格挡也算。",
   "GZR_KZB_CARD_XIN_JIN_HUO_CHUAN.title": "薪尽火传",

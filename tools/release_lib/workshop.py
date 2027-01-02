@@ -12,12 +12,43 @@ from .common import APP, ITEM, LIB, MOD, ROOT, STORE, Stop, digest, encode, loca
 
 FEEDBACK = 'https://docs.qq.com/smartsheet/form/CxqOzufEpqcL%2Ft00i2h%2Fv2JgCS'
 HEADLINE = re.compile(r'\A\[h1\][^\n]+\[/h1\]\nv(?P<version>\d+\.\d+\.\d+)(?:｜[^\n]*)?\n\n')
+CATALOG = '[h1]蛊真人扩展包[/h1]\n'
+
+
+def index_catalog(plan, details):
+    """Bind the exact Steam readback to a verified upload, not to the working tree version."""
+    info = plan['package']
+    version = info['version']
+    version_tuple(version)
+    folder = STORE / 'steam' / version
+    token = digest(plan)
+    require(details['id'] == ITEM and details['deps'] == [LIB] and details['bytes'] == info['bytes'] and
+            details['preview'] == plan['workshop']['before']['preview'] and
+            details['description'].startswith(CATALOG) and
+            (folder / 'verified.txt').read_text().strip() == token and
+            read_json(folder / 'submitted.json') == {'plan': token, 'item': ITEM, 'key': info['key']},
+            '清单快照与已验证的上传记录不符。')
+    save_once(local_dir('live') / (digest(details) + '.json'), encode({'version': version, 'plan': token}))
 
 
 def live_version(details):
     m = HEADLINE.match(details['description'])
-    require(m, '线上简介的标题、版本格式已变，保留原文并停止自动改写。')
-    return m['version']
+    if m:
+        return m['version']
+    # Includes the full text, update time, size, file/preview handles and dependencies.
+    snapshot = plain(STORE / 'live' / (digest(details) + '.json'))
+    require(details['description'].startswith(CATALOG) and snapshot.is_file(),
+            '线上清单没有匹配的已验证快照，无法确定版本，停止发布。')
+    record = read_json(snapshot)
+    version, token = record['version'], record['plan']
+    version_tuple(version)
+    require(re.fullmatch('[0-9a-f]{64}', token), '清单回执计划号无效。')
+    plan = read_json(STORE / 'plans' / token[:16] / 'plan.json')
+    require(digest(plan) == token and plan['package']['version'] == version and
+            plan['package']['bytes'] == details['bytes'] and review_key(version) == plan['package']['key'] and
+            (STORE / 'steam' / version / 'verified.txt').read_text().strip() == token,
+            '清单与历史上传凭证不符，停止发布。')
+    return version
 
 
 def make_text(before, version, title, notes):
@@ -27,12 +58,17 @@ def make_text(before, version, title, notes):
     require(not re.search(r'[\[\]\x00-\x09\x0b-\x1f]', notes), '更新说明请用纯文本，可以换行，不填工坊标签。')
     old = before['description']
     require(version_tuple(version) > version_tuple(live_version(before)), '工坊同版或更新，不会重复上传。')
-    body = old[HEADLINE.match(old).end():]
-    require(body.startswith('[b]安装：'), '未找到安装说明开头，停止以免覆盖其他内容。')
     note = f'{title}\n\nv{version}' + (f'\n{notes}' if notes else '')
-    # Keep the long-form page intact. Use only the one-line version lead; full notes go in Change Notes.
-    summary = '｜' + notes.splitlines()[0] if notes else ''
-    description = f'[h1]{title}[/h1]\nv{version}{summary}\n\n{body}'
+    if headline := HEADLINE.match(old):
+        # Preserve pre-catalog plans for Verify and Status.
+        body = old[headline.end():]
+        require(body.startswith('[b]安装：'), '未找到安装说明开头，停止以免覆盖其他内容。')
+        summary = '｜' + notes.splitlines()[0] if notes else ''
+        description = f'[h1]{title}[/h1]\nv{version}{summary}\n\n{body}'
+    else:
+        body = description = old
+        require(all(part in body for part in ('[h2]扩展内容[/h2]', '[h2]安装说明[/h2]', '[h2]反馈与鸣谢[/h2]',
+                                              '龙公战斗立绘原画：B 站 @新邻星')), '清单或原画署名不完整，停止发布。')
     for link in [FEEDBACK, *(f'https://steamcommunity.com/sharedfiles/filedetails/?id={i}'
                              for i in (LIB, 3781723792, 3841944180))]:
         require(link in body and description.count(link) == old.count(link), '反馈或依赖链接缺失/变化，停止发布。')
@@ -59,11 +95,14 @@ def confirm(plan, current):
     require(read_json(folder / 'submitted.json') == {'plan': digest(plan), 'item': ITEM, 'key': info['key']},
             '本地 Steam 成功回执与计划不符。')
     require(current['id'] == ITEM and current['deps'] == [LIB] and current['bytes'] == info['bytes'] and
-            current['description'] == data['description'] and current['preview'] == data['before']['preview'],
+            current['description'] == data['description'] and current['preview'] == data['before']['preview'] and
+            current != data['before'],
             '工坊回执已保存，但线上信息未完全匹配。稍后只做 Verify，勿重传。')
     save_once(folder / 'mod_id.txt', f'{ITEM}\n')
     save_once(folder / 'uploaded_content.txt', info['key'] + '\n')
     save_once(folder / 'verified.txt', digest(plan) + '\n')
+    if current['description'].startswith(CATALOG) and not HEADLINE.match(current['description']):
+        index_catalog(plan, current)
     print(f'工坊已回读：{ITEM}，v{info["version"]}，{info["bytes"]} 字节，完整简介、封面标识和依赖一致。')
 
 

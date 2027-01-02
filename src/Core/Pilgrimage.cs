@@ -51,33 +51,43 @@ internal static class Pilgrimage
     }
 
     internal static Task<CardModel?> Pick(PlayerChoiceContext context, Player player,
-        IEnumerable<CardModel> choices, string prompt, bool cancel = true) =>
+        IEnumerable<CardModel> choices, string prompt, bool cancel = true, Func<CardModel, bool>? canSelect = null) =>
         Pick(context, player, choices, new CardSelectorPrefs(new LocString("card_selection", prompt), cancel ? 0 : 1, 1)
-            { Cancelable = cancel, RequireManualConfirmation = true });
+            { Cancelable = cancel, RequireManualConfirmation = true }, canSelect);
 
+    // canSelect sees the original option, not a preview. It must be deterministic
+    // across peers. Disabled entries retain their indices but cannot be returned.
     internal static async Task<CardModel?> Pick(PlayerChoiceContext context, Player player,
-        IEnumerable<CardModel> choices, CardSelectorPrefs prefs)
+        IEnumerable<CardModel> choices, CardSelectorPrefs prefs, Func<CardModel, bool>? canSelect = null)
     {
         var models = choices.ToArray();
         if (models.Length == 0) return null;
+        var enabled = canSelect == null ? null : models.Select(canSelect).ToArray();
+        if (enabled != null && !enabled.Any(value => value)) return null;
         var combat = CombatManager.Instance.IsInProgress && !CombatManager.Instance.IsOverOrEnding
             ? player.Creature.CombatState : null;
         var previews = new List<CardModel>(models.Length);
         try
         {
-            foreach (var model in models)
+            for (int i = 0; i < models.Length; i++)
             {
+                var model = models[i];
                 var source = model.CanonicalInstance;
                 var preview = combat != null ? combat.CreateCard(source, player) : player.RunState.CreateCard(source, player);
                 previews.Add(preview);
                 ApplyLevel(model, preview);
+                if (enabled != null) GridExclusions.Register(preview, enabled[i]);
             }
             var pick = (await CardSelectCmd.FromSimpleGrid(context, previews, player, prefs)).FirstOrDefault();
-            var index = pick == null ? -1 : previews.IndexOf(pick);
-            return index < 0 ? null : models[index];
+            var index = pick == null ? -1 : previews.FindIndex(c => ReferenceEquals(c, pick));
+            // A scripted or remote selection can bypass the local click handler.
+            if (index < 0 || enabled?[index] == false || canSelect?.Invoke(models[index]) == false) return null;
+            return models[index];
         }
         finally
         {
+            if (enabled != null)
+                foreach (var preview in previews) GridExclusions.Release(preview);
             foreach (var preview in previews)
                 if (combat != null) combat.RemoveCard(preview);
                 else player.RunState.RemoveCard(preview);

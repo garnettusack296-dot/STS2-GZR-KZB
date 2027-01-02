@@ -81,7 +81,8 @@ def save_plan(plan):
         w = plan['workshop']
         for name, text in previews(w).items():
             save_once(folder / name, text)
-        print(f'工坊改动说明：\n{w["note"]}\n简介保留安装段及后文。预览：{folder}')
+        scope = '线上简介全文不变' if w['description'] == w['before']['description'] else '简介保留安装段及后文'
+        print(f'工坊改动说明：\n{w["note"]}\n{scope}。预览：{folder}')
     save_once(folder / 'plan.json', encode(plan))
     print(f'计划号：{token}，目标：{plan["target"]}，提交：{plan["head"][:10]}。尚未发布。')
     return token

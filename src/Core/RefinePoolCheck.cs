@@ -131,10 +131,11 @@ internal static class RefinePoolCheck
 
         await Reset();
         await Use(await Put<SuiXinLianGu>(plus: true), 2, false);
-        Check(body.GetPower<SuiXinLianGuPower>()?.Amount == 1 && Heat() == 0 && state.Energy == 1,
+        Check(body.GetPower<SuiXinLianGuPower>() is { Amount: 1, DisplayAmount: 2 } && Heat() == 0 && state.Energy == 1,
             "Refine at Will+ must install exactly once without adding Heat");
         await Reset();
         await Use(await Put<SuiXinLianGu>(), 3, false);
+        var will = body.GetPower<SuiXinLianGuPower>() ?? throw new InvalidOperationException("Missing Refine at Will");
         var pool = CombatGuPool.Candidates(player);
         Check(pool.Any(c => c is YiHouXianGu) && pool.Any(c => c is Gu.YuHuo) &&
             pool.All(c => c.CanBeGeneratedInCombat && c is GuZhenRenCardTemplate { Rank: >= 1 and <= 9 }
@@ -142,7 +143,7 @@ internal static class RefinePoolCheck
             pool.SequenceEqual(pool.DistinctBy(c => c.Id).OrderBy(c => c.Id.Entry, StringComparer.Ordinal)), "combat Gu pool");
         var allowed = SuiXinLianGu.Choices(player);
         Check(pool.Any(c => c is Gu.ShiBaiGu) && pool.Any(c => c is ChunGu) &&
-            allowed.Any(c => c is ShiYunGu) && allowed.Any(c => c is CaoRenGu) &&
+            allowed.Any(c => c is ShiYunGu) && allowed.Any(c => c is CaoRenGu) && allowed.Any(c => c is JinXiuShiHeGu) &&
             !allowed.Any(c => c is Gu.ShiBaiGu or Gu.JiuYeShengJiCao or Gu.ZiLiGengShengGu or Gu.ZhiXueGu
                 or Gu.XueQiGu or ChunGu or FuShangXianGu or MuYunGu), "at-will blacklist or shared pool leak");
         Check(!deck.Any(t => t.c is YiHouXianGu), "Time Gu must not be in our deck");
@@ -154,7 +155,12 @@ internal static class RefinePoolCheck
             cards => cards.Single(c => c is ChiRenToken),
             cards => null,
             cards => cards.Single(c => c is GuangYinGu),
-            cards => { Check(!cards.Any(c => c is YiHouXianGu), "duplicate Immortal"); return cards.Single(c => c is KeGu); }
+            cards => {
+                Check(will.DisplayAmount == 1 && GridExclusions.IsDisabled(cards.Single(c => c is YiHouXianGu)) &&
+                    !GridExclusions.IsDisabled(cards.Single(c => c is KeGu)) &&
+                    !SuiXinLianGu.Choices(player).Any(c => c is YiHouXianGu), "Later must be visible but unavailable");
+                return cards.Single(c => c is KeGu);
+            }
         ]);
         using (CardSelectorStack.SetTestSelector(picker))
         {
@@ -163,10 +169,10 @@ internal static class RefinePoolCheck
             Check(picker.Screens.Count == 0 && Heat() == 2, "prompt before full Heat");
             await Play<DingHuoGu>(0);
             var chosen = hand.Cards.OfType<YiHouXianGu>().Single();
-            Check(picker.Screens.Count == 4 && chosen.DeckVersion == null && chosen.Owner == player && !chosen.IsUpgraded &&
+            Check(will.DisplayAmount == 1 && picker.Screens.Count == 4 && chosen.DeckVersion == null && chosen.Owner == player && !chosen.IsUpgraded &&
                 chosen.EnergyCost.GetResolved() == 1 && Products() == 0 && Heat() == 2, "reselect, cost, or leftover heat");
             await Play<MoHua>(0);
-            Check(hand.Cards.OfType<ChiRenToken>().Count() == 1 && Products() == 1 && Heat() == 0, "normal blade option");
+            Check(will.DisplayAmount == 1 && hand.Cards.OfType<ChiRenToken>().Count() == 1 && Products() == 1 && Heat() == 0, "normal blade option");
             while (hand.Cards.Count < CardPile.MaxCardsInHand) await Put<Strike>();
             await Refine.Add(context, chosen, 7);
             Check(picker.Valid && picker.Screens.Count == 8 && Heat() == 1 && Products() == 2 &&
@@ -174,8 +180,31 @@ internal static class RefinePoolCheck
                 picker.Screens.SelectMany(s => s).All(c => !combat.ContainsCard(c)) &&
                 player.Deck.Cards.Select(c => (c, c.CurrentUpgradeLevel)).SequenceEqual(deck),
                 "pass, two products, preview cleanup, overflow or deck isolation");
+            await Refine.Add(context, chosen, 6);
+            Check(will.DisplayAmount == 0 && body.GetPower<SuiXinLianGuPower>() == will && picker.Screens.Count == 8 &&
+                Heat() == 1 && Products() == 4 && SuiXinLianGu.Choices(player).Length == 0, "spent quota must auto-forge without a prompt");
         }
-        GD.Print("[CombatCheck] Refine at Will: paid 3/2, Fire -> back -> new Later, no duplicate, blade, skip, two forges, overflow and preview cleanup passed");
+        await CombatSmokeCheck.NextPlayerTurn(player, combat);
+        Check(will.DisplayAmount == 2 && !SuiXinLianGu.Choices(player).Any(c => c is KeGu or YiHouXianGu),
+            "new turn must restore quota but not used names");
+        var foodPath = Pilgrimage.PathCard(GuZhenRenTags.ShiDao).Id;
+        var boxes = new AscensionCheck.Picker(player, [
+            cards => cards.Single(c => c.Id == foodPath), cards => cards.Single(c => c is JinXiuShiHeGu),
+            // Force an otherwise disabled click through the scripted selector.
+            cards => cards.Single(c => c.Id == foodPath), cards => cards.Single(c => c is JinXiuShiHeGu),
+            cards => cards.Single(c => c is YuYiToken) // Rejected pick returns to the first page.
+        ]);
+        using (CardSelectorStack.SetTestSelector(boxes))
+        {
+            await Play<DingHuoGu>(0);
+            int beforeRepeat = Products();
+            await Play<BaiZhanBuDaiGu>(0);
+            Check(boxes.Valid && boxes.Screens.Count == 5 && will.DisplayAmount == 1 && Products() == beforeRepeat + 1 &&
+                !boxes.Screens.SelectMany(page => page).Any(GridExclusions.IsDisabled) &&
+                state.AllCards.OfType<JinXiuShiHeGu>().Count() == 1 && !SuiXinLianGu.Choices(player).Any(c => c is JinXiuShiHeGu) &&
+                CombatGuPool.Candidates(player).Any(c => c is JinXiuShiHeGu), "repeat order, quota cost or shared pool leak");
+        }
+        GD.Print("[CombatCheck] Refine at Will: paid 3/2, back, skip, full hand, two orders per turn, once per name and automatic forging passed");
 
         await Reset();
         var forgeAttack = await Put<MoHua>();

@@ -83,6 +83,7 @@ internal static class RefinePickerCheck
         var stack = typeof(NOverlayStack);
         _host = new NOverlayStack();
         var trial = player.RunState.CreateCard(ModelDb.Card<FurnaceTrial>(), player);
+        var disabled = player.RunState.CreateCard(ModelDb.Card<FurnaceTrial>(), player);
         var parent = ParentMod.Id == "GuZhenRen" ? "GU_ZHEN_REN" : "MY_GU_ZHEN_REN";
         try
         {
@@ -105,10 +106,17 @@ internal static class RefinePickerCheck
                          "GZR_KZB_FORGE_TARGET" })
             {
                 var prompt = new LocString("card_selection", key);
+                if (key == "GZR_KZB_FORGE_TARGET") prompt.Add("Left", 1);
                 prompt.Add("Source", core.Title);
                 prompt.Add("Target", core.Title);
                 prompt.Add("Hit", 60); prompt.Add("Miss", 25); prompt.Add("Fail", 15);
-                var screen = NSimpleCardSelectScreen.Create([trial], CampSelection.Prefs(prompt));
+                bool forge = key == "GZR_KZB_FORGE_TARGET";
+                if (forge)
+                {
+                    GridExclusions.Register(trial, true);
+                    GridExclusions.Register(disabled, false);
+                }
+                var screen = NSimpleCardSelectScreen.Create(forge ? [trial, disabled] : [trial], CampSelection.Prefs(prompt));
                 screens.Add(screen);
                 ((SceneTree)Engine.GetMainLoop()).Root.AddChild(screen);
                 screen.AfterOverlayOpened();
@@ -118,6 +126,15 @@ internal static class RefinePickerCheck
                 var confirm = screen.GetNode<NConfirmButton>("%Confirm");
                 if (back == null || !back.IsVisibleInTree() || !back.IsEnabled || confirm.IsEnabled)
                     throw new InvalidOperationException($"Camp grid {key}: missing Back or empty Confirm enabled");
+                if (forge)
+                {
+                    var grid = screen.GetNode<NCardGrid>("%CardGrid");
+                    for (var i = 0; i < 40 && grid.CurrentlyDisplayedCardHolders.Count() < 2; i++) await Task.Delay(25);
+                    var ordinary = grid.CurrentlyDisplayedCardHolders.Single(h => ReferenceEquals(h.CardModel, trial));
+                    var grey = grid.CurrentlyDisplayedCardHolders.Single(h => ReferenceEquals(h.CardModel, disabled));
+                    if (ordinary.Modulate.R <= 0 || grey.Modulate.R >= ordinary.Modulate.R * 0.5f)
+                        throw new InvalidOperationException($"Forge grid: same-name previews not distinguished: {ordinary.Modulate}, {grey.Modulate}");
+                }
                 screen.AfterOverlayHidden();
                 back.EmitSignal(NClickableControl.SignalName.Released, back);
                 if (back.IsEnabled || result.IsCompleted) throw new InvalidOperationException($"Camp grid {key}: hidden Back active");
@@ -146,6 +163,9 @@ internal static class RefinePickerCheck
             patch.UnpatchAll(patch.Id);
             if (_host.Peek() is Node node) node.QueueFree();
             _host.Free();
+            GridExclusions.Release(trial);
+            GridExclusions.Release(disabled);
+            player.RunState.RemoveCard(disabled);
             player.RunState.RemoveCard(trial);
         }
     }

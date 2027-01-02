@@ -42,7 +42,7 @@ class FakeSteam:
         self.calls += 1
         if self.timeout:
             raise Stop('timeout')
-        self.live = dict(self.live, description=description, updated=2,
+        self.live = dict(self.live, description=description, updated=self.live['updated'] + 1,
                          bytes=bundle.fingerprint(bundle.files(stage))['bytes'])
 
 
@@ -296,6 +296,37 @@ class ReleaseTests(unittest.TestCase):
         self.assertEqual(self.sdk.calls, 2)
         self.assertTrue((folder / 'retry.json').exists())
         self.assertFalse((folder / 'submitted.json').exists())
+
+    def test_catalog_uses_verified_readback_and_preserves_every_line(self):
+        token = self.plan()
+        release.main(['publish', '--plan', token])
+        plan = release.load_plan(token)
+        catalog = (workshop.CATALOG + '[h2]扩展内容[/h2]\n[h2]安装说明[/h2]\n' + BODY +
+                   '\n[h2]反馈与鸣谢[/h2]\n龙公战斗立绘原画：B 站 @新邻星。版权归原作者。')
+        before = dict(self.sdk.live, description=catalog)
+        with self.assertRaises(Stop): workshop.live_version(before)
+        workshop.index_catalog(plan, before)
+        self.assertEqual(workshop.live_version(before), VERSION)
+        for change in (dict(updated=99), dict(bytes=99), dict(description=catalog + '变更')):
+            with self.assertRaises(Stop): workshop.live_version(dict(before, **change))
+        for older in ('1.2.2', VERSION):
+            with self.assertRaises(Stop): workshop.make_text(before, older, '标题', '')
+        for missing in (workshop.FEEDBACK, '@新邻星'):
+            bad = dict(before, description=catalog.replace(missing, ''))
+            with patch.object(workshop, 'live_version', return_value=VERSION), self.assertRaises(Stop):
+                workshop.make_text(bad, '1.2.4', '标题', '')
+        self.sdk.live = before
+        self.info['version'] = '1.2.4'
+        with patch.object(release, 'current_version', return_value='1.2.4'):
+            release.main(['check', '--title', '新标题', '--notes', '只在改动说明'])
+        second = next(p.name for p in (self.store / 'plans').iterdir() if p.name != token)
+        self.assertEqual(release.load_plan(second)['workshop']['description'], catalog)
+        self.assertEqual(release.load_plan(second)['workshop']['note'], '新标题\n\nv1.2.4\n只在改动说明')
+        with patch.object(bundle, 'check_package', return_value=self.stage):
+            release.main(['publish', '--plan', second])
+        self.assertEqual(workshop.live_version(self.sdk.live), '1.2.4')
+        release.main(['verify', '--plan', second])
+        self.assertEqual(workshop.live_version(before), VERSION)
 
     def test_same_version_and_downgrade_blocked(self):
         for v in ('1.2.2', '1.2.1', '../1'):

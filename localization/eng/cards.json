@@ -113,7 +113,7 @@
   "GZR_KZB_CARD_YI_RUO_SHENG_QIANG.title": "Against the Odds",
   "GZR_KZB_CARD_YI_RUO_SHENG_QIANG.description": "Deal extra damage to enemies with more Max HP than you.\nBonus: [gold]Max HP difference ÷ enemy Max HP[/gold]. Does not stack.",
   "GZR_KZB_CARD_SUI_XIN_LIAN_GU.title": "Refine at Will",
-  "GZR_KZB_CARD_SUI_XIN_LIAN_GU.description": "Every 3 [gold]Heat[/gold], you may choose a regular Gu to add to your hand instead of the Blade or Robe. Excludes Failure Gu and other restricted Gu.",
+  "GZR_KZB_CARD_SUI_XIN_LIAN_GU.description": "Every 3 [gold]Heat[/gold], you may add an eligible regular Gu of your choice to your hand instead of the Blade or Robe.\nChoose up to [gold]twice per turn[/gold], each Gu [gold]once per combat[/gold].",
   "GZR_KZB_CARD_SHAN_BENG_DI_LIE.title": "Landslide",
   "GZR_KZB_CARD_SHAN_BENG_DI_LIE.description": "Whenever you lose Block, deal that much damage to a random enemy. Includes Block cleared between turns.",
   "GZR_KZB_CARD_XIN_JIN_HUO_CHUAN.title": "The Flame Endures",

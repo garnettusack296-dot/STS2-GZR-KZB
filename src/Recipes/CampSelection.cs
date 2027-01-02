@@ -1,4 +1,5 @@
 using Godot;
+using GZR_KZB.Core;
 using MegaCrit.Sts2.Core.CardSelection;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Models;
@@ -28,6 +29,8 @@ internal sealed class CampSelection : IPatchMethod
     public static void Postfix(NSimpleCardSelectScreen __instance, CardSelectorPrefs ____prefs,
         TaskCompletionSource<IEnumerable<CardModel>> ____completionSource)
     {
+        GridExclusions.Attach(__instance);
+
         if (!____prefs.Cancelable || !____prefs.RequireManualConfirmation ||
             ____prefs.Prompt is not { LocTable: "card_selection", LocEntryKey:
                 "GZR_KZB_REFINE_RESULT" or "GZR_KZB_FURNACE_PATH" or "GZR_KZB_FURNACE_TARGET" or

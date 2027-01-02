@@ -55,10 +55,13 @@ internal static class Refine
             bool twin = owner.GetRelic<Relics.LongHairLid>()?.SecondProduct() == true;
 
             CardModel model = source.Type == CardType.Attack ? ModelDb.Card<ChiRenToken>() : ModelDb.Card<YuYiToken>();
-            if (body.HasPower<SuiXinLianGuPower>())
+            if (body.GetPower<SuiXinLianGuPower>() is { DisplayAmount: > 0 } power)
             {
-                model = await SuiXinLianGu.Choose(context, source, model);
+                var choice = await SuiXinLianGu.Choose(context, source, model, power);
                 if (Furnace(source) != body || body.CombatState != combat) return;
+                // Commit before generation callbacks can open another furnace.
+                if (choice != model && body.GetPower<SuiXinLianGuPower>() == power && power.TryOrder(choice))
+                    model = choice;
             }
             var product = combat.CreateCard(model, owner);
             // Native generation records the creator and redirects a full hand to Discard.
