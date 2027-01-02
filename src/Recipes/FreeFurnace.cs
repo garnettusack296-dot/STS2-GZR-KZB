@@ -235,17 +235,14 @@ internal static class FreeFurnace
     private static bool AcceptedResult(Player player, CardModel source, CardModel reward, CardPileAddResult result)
     {
         var added = result.cardAdded;
-        if (reward is not SpentGuMaterial)
-            return added.Id == reward.Id && Ordinary(added) && Fits(source, added) &&
-                (!Immortal(added) || player.Deck.Cards.Count(c => c.Id == added.Id) == 1);
-        if (added is SpentGuMaterial) return added.IsRemovable;
+        // The furnace constrains its own roll, not a replacement supplied by
+        // the game's deck-entry hooks. Only this add's record can explain a swap.
+        if (added.Id != reward.Id) return result.modifyingModels is { Count: > 0 };
 
-        // A failed roll still spends the core when Feng Xiong Hua Ji turns the
-        // curse into a random card. Trust the actual replacement chain, not mere
-        // possession of the relic. An egg may upgrade the replacement afterwards.
-        return result.modifyingModels is [Parent.Relics.FengXiongHuaJi luck, ..] && luck.Owner == player &&
-            result.modifyingModels.Skip(1).All(m => m is MoltenEgg or ToxicEgg or FrozenEgg) &&
-            Tier(added) > 0 && player.Character.CardPool.AllCards.Contains(added.CanonicalInstance);
+        // Same-card upgrades still have to respect the furnace's rank limits.
+        if (added is SpentGuMaterial) return added.IsRemovable;
+        return Ordinary(added) && Fits(source, added) &&
+            (!Immortal(added) || player.Deck.Cards.Count(c => c.Id == added.Id) == 1);
     }
 
     internal static async Task<bool> Commit(Player player, Batch batch, bool camp)
@@ -284,7 +281,7 @@ internal static class FreeFurnace
         }
         finally
         {
-            // Rejections and egg replacement both leave the requested instance detached.
+            // Rejections and replacements can leave the requested instance detached.
             if (card.Pile == null && player.RunState.ContainsCard(card)) player.RunState.RemoveCard(card);
         }
     }

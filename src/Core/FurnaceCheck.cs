@@ -20,6 +20,7 @@ using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.Unlocks;
+using Offering = MegaCrit.Sts2.Core.Models.Cards.Offering;
 
 namespace GZR_KZB.Core;
 
@@ -88,6 +89,26 @@ internal static class FurnaceCheck
         __2 = __1;
         __result = false;
         return false;
+    }
+
+    // Give an unrelated relic a test-only effect. The game records the swap
+    // and runs the real Toxic Egg on the replacement, not the furnace product.
+    private static void SwapForOffering(AbstractModel __instance, CardModel __0, ref CardModel? __1, ref bool __result)
+    {
+        if (__instance is not Anchor anchor || anchor.Owner != __0.Owner) return;
+        __1 = anchor.Owner.RunState.CreateCard<Offering>(anchor.Owner);
+        __1.FloorAddedToDeck = __0.FloorAddedToDeck;
+        __result = true;
+    }
+
+    // Remove only the evidence, after the game really added the replacement.
+    private static async Task<CardPileAddResult> LoseRecord(Task<CardPileAddResult> result)
+    {
+        var receipt = await result;
+        Check(receipt.cardAdded is Offering && receipt.modifyingModels?.Any(m => m is Anchor) == true,
+            "expected a recorded replacement before fault injection");
+        receipt.modifyingModels = null;
+        return receipt;
     }
 
     private static async Task Exercise(Player player, RunState run)
@@ -256,9 +277,56 @@ internal static class FurnaceCheck
         Check(!FreeFurnace.Targets(player, source).Contains(luck), "upgrade duplicate bypass");
         Detach(prior);
         var pending = FreeFurnace.Plan(player, source, GuZhenRenTags.YunDao, luck);
+        await RelicCmd.Obtain<Anchor>(player);
         await RelicCmd.Obtain<ToxicEgg>(player);
         Check(pending != null && !await FreeFurnace.Commit(player, pending, false) && deck.Cards.Contains(source) &&
             !FreeFurnace.Targets(player, source).Contains(luck), "egg crossed the mortal boundary");
+
+        void BeginTrial()
+        {
+            sync.BeginRestSite();
+            index = sync.GetOptionsForPlayer(player).ToList().FindIndex(o => o is FurnaceRestSiteOption);
+            actions = run.CurrentMapPointHistoryEntry!.GetEntry(player.NetId).RestSiteChoices;
+            before = deck.Cards.ToArray();
+        }
+
+        var swap = new Harmony(Entry.ModId + ".FurnaceSwapCheck");
+        try
+        {
+            swap.Patch(AccessTools.DeclaredMethod(typeof(AbstractModel), nameof(AbstractModel.TryModifyCardBeingAddedToDeck)),
+                postfix: new HarmonyMethod(typeof(FurnaceCheck), nameof(SwapForOffering)));
+            var add = AccessTools.DeclaredMethod(typeof(CardPileCmd), nameof(CardPileCmd.Add),
+                [typeof(CardModel), typeof(PileType), typeof(CardPilePosition), typeof(AbstractModel), typeof(bool)]);
+            foreach (var (low, high) in new[] { (95, 100), (0, 60), (80, 85) })
+            {
+                source = Add(ModelDb.Card<CuiHuoGu>());
+                Floor(true, low, high);
+                var batch = Plan();
+                var original = batch.Draw(FreeFurnace.Stream(player, true));
+                Check(low == 95 ? original is SpentGuMaterial : low == 0 ? original == target : batch.Others.Contains(original),
+                    $"unexpected swap fixture: {low} -> {original.Id}");
+                BeginTrial();
+                if (original is SpentGuMaterial)
+                {
+                    swap.Patch(add, postfix: new HarmonyMethod(typeof(FurnaceCheck), nameof(LoseRecord)));
+                    Prepare(4);
+                    Check(!await sync.ChooseLocalOption(index) && actions.Count == 0 && deck.Cards.SequenceEqual(before),
+                        "unrecorded swap kept a card or spent the core/action");
+                    swap.Unpatch(add, HarmonyPatchType.Postfix, swap.Id);
+                    GD.Print($"[FurnaceSwap] {ParentMod.Id} missing record: deck intact, spent=0");
+                }
+                Prepare(4);
+                Check(await sync.ChooseLocalOption(index) && actions.SequenceEqual([FurnaceRestSiteOption.Id]),
+                    $"recorded swap rejected or wrong cost: {original.Id}");
+                Check(before.Except(deck.Cards).SequenceEqual([source]) && deck.Cards.Except(before).Single() is Offering
+                    { IsUpgraded: true } gained && gained.Owner == player && run.ContainsCard(gained) &&
+                    player.DiscoveredCards.Contains(gained.Id) && !await FreeFurnace.Commit(player, batch, true),
+                    $"wrong core, replacement, upgrade or replay: {original.Id}");
+                GD.Print($"[FurnaceSwap] {ParentMod.Id} {original.Id.Entry} -> Offering+, spent=1");
+                sync.BeforeLocalRestSiteExited();
+            }
+        }
+        finally { swap.UnpatchAll(swap.Id); }
 
         await RelicCmd.Obtain<Parent.Relics.FengXiongHuaJi>(player);
         path = GuZhenRenTags.GuangDao;
@@ -271,10 +339,7 @@ internal static class FurnaceCheck
             var batch = Plan();
             Check(batch.Draw(FreeFurnace.Stream(player, true)) == (fail ? ModelDb.Card<SpentGuMaterial>() : target),
                 "unexpected Light furnace roll");
-            sync.BeginRestSite();
-            index = sync.GetOptionsForPlayer(player).ToList().FindIndex(o => o is FurnaceRestSiteOption);
-            actions = run.CurrentMapPointHistoryEntry!.GetEntry(player.NetId).RestSiteChoices;
-            before = deck.Cards.ToArray();
+            BeginTrial();
             var rng = new Rng(run.Rng.UpFront.ToSerializable());
             string trial = $"Feng Xiong Hua Ji ({ParentMod.Id}, failedRoll={fail})";
             CardModel expected = target;
