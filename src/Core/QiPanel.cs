@@ -22,6 +22,7 @@ internal sealed partial class QiPanel : PanelContainer
 {
     private const int PageSize = 3;
     private const string PanelName = "GzrQiSea";
+    private const float OpenWidth = 358, LeftMargin = 18;
     private static readonly Color Gold = new("ffe19c"), Jade = new("91f3dc"), Cream = new("f6eed7");
     private sealed record KeyButton(NButton Node, Label Caption);
     private readonly List<(HBoxContainer Row, Label Aspect, Label Name)> _cards = [];
@@ -60,7 +61,7 @@ internal sealed partial class QiPanel : PanelContainer
                 Name = PanelName, _player = player, Visible = false, MouseFilter = MouseFilterEnum.Ignore
             };
             __instance.AddChild(panel);
-            QiAvatarView.Attach(__instance, __0, panel);
+            QiAvatarView.Attach(__instance, __0);
         }
         catch (Exception ex) { Entry.Logger.Warn("Qi Sea panel could not attach: " + ex.Message); }
     }
@@ -242,13 +243,18 @@ internal sealed partial class QiPanel : PanelContainer
         Place(bounds);
     }
 
+    private static float PanelScale(Vector2 size) => Mathf.Min(1.1f, Mathf.Min(size.X / 1600f, size.Y / 1000f));
+
+    // Reserve the open panel's lane even while selecting cards or folding the HUD.
+    internal static Rect2 OpenLane(Rect2 bounds) => new(bounds.Position,
+        new Vector2((LeftMargin + OpenWidth) * PanelScale(bounds.Size), bounds.Size.Y));
+
     private void Place(Rect2 bounds)
     {
-        CustomMinimumSize = new Vector2(_folded ? 226 : 358, 0);
+        CustomMinimumSize = new Vector2(_folded ? 226 : OpenWidth, 0);
         ResetSize();
-        var scale = Mathf.Min(1.1f, Mathf.Min(bounds.Size.X / 1600f, bounds.Size.Y / 1000f));
-        Scale = Vector2.One * Mathf.Min(scale, bounds.Size.Y * .51f / Mathf.Max(1, Size.Y));
-        Position = (bounds.Position + new Vector2(18 * Scale.X, bounds.Size.Y * .18f)).Round();
+        Scale = Vector2.One * Mathf.Min(PanelScale(bounds.Size), bounds.Size.Y * .51f / Mathf.Max(1, Size.Y));
+        Position = (bounds.Position + new Vector2(LeftMargin * Scale.X, bounds.Size.Y * .18f)).Round();
     }
 
 #if COMBAT_CHECK
