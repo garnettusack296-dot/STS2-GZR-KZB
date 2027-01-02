@@ -57,6 +57,18 @@ public static class ModLocalizationLoader
             {
                 const string wolf = "GZR_KZB_CARD_LANG_HUN_GU.description";
 #if MY_GUZHENREN
+                const string love = "MY_GU_ZHEN_REN_CARD_AI_QING_GU.description";
+#else
+                const string love = "GU_ZHEN_REN_CARD_AI_QING_GU.description";
+#endif
+                if (locTable.HasEntry(love) && normalizedLang is "zhs" or "eng")
+                {
+                    var original = locTable.GetRawText(love);
+                    var rule = normalizedLang == "zhs" ? "仅抽到时触发。直接回到手牌不触发，也不自动消耗。"
+                        : "Only triggers when drawn. Returning it directly to your hand does not trigger or Exhaust it.";
+                    if (!original.Contains(rule, StringComparison.Ordinal)) entries[love] = original + "\n" + rule;
+                }
+#if MY_GUZHENREN
                 if (entries.TryGetValue(wolf + (ParentMod.FindType("Powers.NuYiPower") == null ? ".legacy" : ".kai"), out var text))
                     entries[wolf] = text;
 #else

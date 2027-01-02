@@ -65,6 +65,7 @@ internal static class PartyCampCheck
             await OpeningDeckCheck.Add(brewer, ModelDb.Card<HunGu>());
             Check(smith.Deck.Cards.OfType<OpeningCard>().Count() == 5 && brewer.Deck.Cards.OfType<OpeningCard>().Count() == 9,
                 "expected post-draft decks");
+            FurnacePathCheck.Party(brewer);
             run.AppendToMapPointHistory(MapPointType.RestSite, RoomType.RestSite, null);
             var sync = manager.RestSiteSynchronizer;
             var receive = AccessTools.Method(typeof(RestSiteSynchronizer), "ChooseOption")

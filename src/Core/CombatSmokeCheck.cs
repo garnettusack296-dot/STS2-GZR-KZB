@@ -625,7 +625,12 @@ internal static class CombatSmokeCheck
         if (filter is "tribulation" or "parentcards")
         {
             if (filter == "tribulation") await TribulationBalanceCheck.Run(player, combat);
-            else await ParentCardBalanceCheck.Run(player);
+            else
+            {
+                await ParentCardBalanceCheck.Run(player);
+                manager.CleanUp();
+                await PeerPreviewCheck.Run();
+            }
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;
         }
@@ -862,6 +867,8 @@ internal static class CombatSmokeCheck
             KillPoolCheck.Run(player);
             await CheckFiveFingerSword(player, combat);
             await EmberCheck.Run(player, await EnterEncounter<MockMonsterEncounter>(run), run);
+            manager.CleanUp();
+            await LoveGuCheck.Run();
             return;
         }
         if (filter == "balance")

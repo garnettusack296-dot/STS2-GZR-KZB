@@ -57,6 +57,7 @@ public static class Entry
         CourtChallenge.Initialize();
         QiDuke.Initialize();
         TribulationBalance.Initialize();
+        PeerPreviewGuard.Initialize();
         RuleIntent.Initialize();
         RulePricing.Initialize();
         TheftSpoils.Initialize();
@@ -64,6 +65,7 @@ public static class Entry
         QiPanel.Initialize();
         WoodPreview.Initialize();
         NativeLuck.Initialize();
+        LoveGuGuard.Initialize();
         BlockLoss.Install();
         Powers.AftertastePower.Initialize();
 

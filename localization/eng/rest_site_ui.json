@@ -1,8 +1,8 @@
 {
   "OPTION_GZR_KZB_REFINE.name": "Refine Gu",
   "OPTION_GZR_KZB_FURNACE.name": "Try the Furnace",
-  "OPTION_GZR_KZB_FURNACE.description": "Risk 1 regular Gu for your chosen Gu, an alternative or a Curse. Preview the odds. Firing spends one Rest Site action. Cancel for free.",
-  "OPTION_GZR_KZB_FURNACE.descriptionDisabled": "No eligible core or target Gu.",
+  "OPTION_GZR_KZB_FURNACE.description": "Spend 1 regular Gu and 1 action. Any path, same Mortal or Immortal class, equal or lower rarity. You may get another Gu or a Curse. Preview the odds; cancel for free.",
+  "OPTION_GZR_KZB_FURNACE.descriptionDisabled": "Needs a removable, unenchanted regular Gu and an eligible target. No Basics, Vital Gu or killer moves. Killing has only a Vital Gu.",
   "OPTION_GZR_KZB_RETINUE.name": "Rest Retainers",
   "OPTION_GZR_KZB_RETINUE.description": "Spend one Rest Site action. Each injured retainer heals 35% of its Max HP, rounded down (minimum 1). Does not revive the dead.",
   "OPTION_GZR_KZB_RETINUE.descriptionDisabled": "No injured retainers.",

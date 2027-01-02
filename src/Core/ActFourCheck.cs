@@ -60,6 +60,13 @@ internal static class ActFourCheck
                 await QuickRestartCheck.Run(unlocks, open => enabled.SetValue(null, open));
                 return;
             }
+            var route = SelectActs(fang, unlocks, "COURT-COOP");
+            foreach (var mode in new[] { GameMode.Standard, GameMode.Dread })
+            {
+                var first = await PairedBosses(route, mode, 1);
+                Expect(first == await PairedBosses(route, mode, 2), "party view changed second boss or RNG");
+                GD.Print($"[CourtPair] {mode} N10 both views match, earlier save repaired before map, no extra run RNG");
+            }
             foreach (var (open, ascension, seed, reload) in new[]
                      { (true, 10, "GATE1", false), (false, 10, "GATE1", false),
                        (true, 10, "GATE1", true), (true, 9, "GATE2", false) })
@@ -106,6 +113,37 @@ internal static class ActFourCheck
         }
     }
 
+    private static async Task<string> PairedBosses(List<ActModel> route, GameMode mode, ulong viewer)
+    {
+        var manager = RunManager.Instance;
+        var run = RunState.CreateForNewRun([Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1),
+            Player.CreateForNewRun<Ironclad>(UnlockState.all, 2)], route.Select(a => a.ToMutable()).ToList(), [],
+            mode, false, 10, "COURT-COOP");
+        LocalContext.NetId = viewer;
+        try
+        {
+            manager.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
+            LocalContext.NetId = viewer;
+            manager.GenerateRooms();
+            var third = run.Acts[2];
+            var second = third.SecondBossEncounter;
+            Expect(second != null && second.Id != third.BossEncounter.Id && !run.Acts[3].HasSecondBoss, "N10 generation");
+            var streams = OpeningDeckCheck.StreamState(run);
+            CourtChallenge.EnsureDoubleBoss(manager);
+            Expect(third.SecondBossEncounter == second && OpeningDeckCheck.StreamState(run) == streams, "rerolled existing boss");
+            // Model an old run whose room list is missing its second boss.
+            third.SetSecondBossEncounter(null);
+            CourtChallenge.EnsureDoubleBoss(manager);
+            Expect(third.HasSecondBoss && OpeningDeckCheck.StreamState(run) == streams, "repair changed shared streams");
+            third.SetSecondBossEncounter(null);
+            await manager.EnterAct(2, doTransition: false);
+            Expect(third.HasSecondBoss && run.Map.SecondBossMapPoint != null &&
+                run.Map.BossMapPoint.Children.Contains(run.Map.SecondBossMapPoint), "repair after map generation");
+            return $"{second!.Id}/{third.SecondBossEncounter!.Id}/{OpeningDeckCheck.StreamState(run)}";
+        }
+        finally { manager.CleanUp(); }
+    }
+
     private static async Task PlayThirdAct(RunState run, bool open, bool reload)
     {
         var manager = RunManager.Instance;
@@ -120,14 +158,6 @@ internal static class ActFourCheck
         if (reload) run = await Reload(run);
         var second = run.Act.SecondBossEncounter;
         var needsDouble = run.AscensionLevel == 10;
-#if !MY_GUZHENREN
-        // Workshop beta.6 lacks the upstream A10 correction (#6). Still verify its actual final room.
-        if (open && needsDouble && second == null)
-        {
-            GD.Print("[CombatCheck] Act4: original parent has only one third-act boss (upstream #6)");
-            needsDouble = false;
-        }
-#endif
         Expect((second != null) == needsDouble && (run.Map.SecondBossMapPoint != null) == needsDouble,
             $"incorrect third-act boss count: {run.Act.BossEncounter.Id}, {second?.Id}");
         if (second != null)

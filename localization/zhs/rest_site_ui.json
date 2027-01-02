@@ -1,8 +1,8 @@
 {
   "OPTION_GZR_KZB_REFINE.name": "升炼",
   "OPTION_GZR_KZB_FURNACE.name": "炼蛊",
-  "OPTION_GZR_KZB_FURNACE.description": "以1张常规蛊试炼指定蛊虫，可能偏炼或得到诅咒。确认前可查看概率。开炉占1次篝火行动，取消无消耗。",
-  "OPTION_GZR_KZB_FURNACE.descriptionDisabled": "没有合适的主材或可炼制的目标蛊。",
+  "OPTION_GZR_KZB_FURNACE.description": "耗1张常规蛊和1次行动，可跨道炼制。凡蛊炼凡蛊，仙蛊炼仙蛊，稀有度不升。可能偏炼或得到诅咒，确认前可查看概率，取消不消耗。",
+  "OPTION_GZR_KZB_FURNACE.descriptionDisabled": "需有可移除、无附魔的常规蛊及合适成品。基础牌、本命和杀招不能用。杀道只有本命杀蛊。",
   "OPTION_GZR_KZB_RETINUE.name": "休养随从",
   "OPTION_GZR_KZB_RETINUE.description": "花费1次篝火行动。每名受伤随从恢复其生命上限的35%，向下取整，至少1点。不复活阵亡者。",
   "OPTION_GZR_KZB_RETINUE.descriptionDisabled": "没有需要休养的随从。",

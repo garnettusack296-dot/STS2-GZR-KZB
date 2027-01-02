@@ -106,6 +106,7 @@ internal static class FurnaceCheck
             throw new InvalidOperationException("Free furnace: no deterministic test floor");
         }
         var source = Add(ModelDb.Card<CuiHuoGu>());
+        await FurnacePathCheck.Solo(player, source);
         FreeFurnace.Batch Plan(bool boost = false) => FreeFurnace.Plan(player, source, path, target, boost)
             ?? throw new InvalidOperationException("Free furnace: missing Common Refinement route");
         var normal = Plan();

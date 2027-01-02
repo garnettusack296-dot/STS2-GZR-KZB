@@ -1,5 +1,6 @@
 using GZR_KZB.Cards;
 using GZR_KZB.Core;
+using GZR_KZB.Powers;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Cards;
@@ -84,17 +85,36 @@ internal static class FreeFurnace
         return Ordinary(upgraded) && !Immortal(upgraded);
     }
 
+    // Newer Kai builds have a separate native Refinement tag. Fold it into
+    // the existing tab, including deviation and catalysts, never the reward pool.
+    private static bool Matches(CardModel card, CardTag path) => path == ExpansionDaoTags.LianDao
+        ? GuZhenRenTagRules.GetEffectiveDaoTags(card).Any(ShengLianPower.IsRefinement)
+        : GuZhenRenTagRules.HasEffectiveTag(card, path);
+
     private static IEnumerable<CardModel> Products(Player player) => Pilgrimage.Pool(player)
         .Where(c => Ordinary(c) && SafeUpgrade(player, c));
+
+    // Preserve the synchronized tab indices. Miscellaneous Gu have no Vital Gu;
+    // append them directly in the pool's ordinal ID order, never once per tag.
+    internal static (CardTag Tag, CardModel Card, CardModel[] Products)[] Menu(CardModel[] targets)
+    {
+        var tabs = Pilgrimage.Paths().Select(p => (p.Tag, Products: targets.Where(c => Matches(c, p.Tag)).ToArray()))
+            .Where(t => t.Products.Length > 0).Select(t => (t.Tag, Card: Pilgrimage.PathCard(t.Tag), t.Products)).ToList();
+        var covered = tabs.SelectMany(t => t.Products).ToHashSet();
+        foreach (var card in targets.Where(c => !covered.Contains(c) && Matches(c, GuZhenRenTags.GuChongDao)))
+            tabs.Add((GuZhenRenTags.GuChongDao, card, [card]));
+        return tabs.ToArray();
+    }
 
     private static IEnumerable<CardModel> Sources(Player player)
     {
         if (!RefiningRestSite.CanOfferFurnace(player) || !player.Creature.IsAlive) yield break;
-        var paths = Pilgrimage.Paths().Select(p => p.Tag).ToHashSet();
+        var paths = Pilgrimage.Paths().Select(p => p.Tag).Append(GuZhenRenTags.GuChongDao).ToHashSet();
         CardModel[]? products = null;
         foreach (var card in player.Deck.Cards.Where(c => Material(player, c)))
         {
-            products ??= Products(player).Where(c => GuZhenRenTagRules.GetEffectiveDaoTags(c).Any(paths.Contains)).ToArray();
+            products ??= Products(player).Where(c => GuZhenRenTagRules.GetEffectiveDaoTags(c)
+                .Any(tag => paths.Contains(tag) || ShengLianPower.IsRefinement(tag))).ToArray();
             if (products.Any(c => Fits(card, c))) yield return card;
         }
     }
@@ -110,16 +130,16 @@ internal static class FreeFurnace
 
     internal static Batch? Plan(Player player, CardModel source, CardTag path, CardModel target, bool boost = false)
     {
-        if (!target.IsCanonical || !Pilgrimage.Paths().Any(p => p.Tag == path)) return null;
+        if (!target.IsCanonical || (path != GuZhenRenTags.GuChongDao && !Pilgrimage.Paths().Any(p => p.Tag == path))) return null;
         var options = Targets(player, source).Where(c => c.Rarity == target.Rarity &&
-            GuZhenRenTagRules.HasEffectiveTag(c, path)).ToArray();
+            Matches(c, path)).ToArray();
         if (!options.Contains(target)) return null;
         var others = options.Where(c => c.Id != target.Id).ToArray();
         bool Vital(CardTag tag) => player.Deck.Cards.Any(c => c is AbstractBenMingGuCard &&
             GuZhenRenTagRules.HasEffectiveTag(c, tag));
         var odds = Odds.For(boost || Vital(ExpansionDaoTags.LianDao),
             Vital(GuZhenRenTags.YunDao) || Core.Ascension.Secondary(player) == GuZhenRenTags.YunDao,
-            player.Deck.Cards.Any(c => c != source && Material(player, c) && GuZhenRenTagRules.HasEffectiveTag(c, path)),
+            player.Deck.Cards.Any(c => c != source && Material(player, c) && Matches(c, path)),
             others.Length > 0);
         return new(source, source.CurrentUpgradeLevel, path, target, others, odds, player.RunState.TotalFloor, boost);
     }
@@ -152,16 +172,20 @@ internal static class FreeFurnace
     private static async Task<Batch?> ChooseBatch(Player player, CardModel source, bool boost)
     {
         var targets = Targets(player, source);
-        var paths = Pilgrimage.Paths().Where(p => targets.Any(c => GuZhenRenTagRules.HasEffectiveTag(c, p.Tag)))
-            .Select(p => (p.Tag, Card: Pilgrimage.PathCard(p.Tag))).ToArray();
+        var paths = Menu(targets);
         var context = new BlockingPlayerChoiceContext();
         var pathPrefs = CampSelection.Prefs(new LocString("card_selection", "GZR_KZB_FURNACE_PATH"));
         var targetPrefs = CampSelection.Prefs(new LocString("card_selection", "GZR_KZB_FURNACE_TARGET"));
         while (await Pilgrimage.Pick(context, player, paths.Select(p => p.Card), pathPrefs) is { } chosen)
         {
             if (paths.Where(p => p.Card == chosen).ToArray() is not [var selected]) return null;
-            var products = targets.Where(c => GuZhenRenTagRules.HasEffectiveTag(c, selected.Tag));
-            while (await Pilgrimage.Pick(context, player, products, targetPrefs) is { } target)
+            if (selected.Card is not AbstractBenMingGuCard)
+            {
+                if (Plan(player, source, selected.Tag, selected.Card, boost) is not { } direct) return null;
+                if (await Confirm(context, player, direct)) return direct;
+                continue;
+            }
+            while (await Pilgrimage.Pick(context, player, selected.Products, targetPrefs) is { } target)
             {
                 if (Plan(player, source, selected.Tag, target, boost) is not { } batch) return null;
                 if (await Confirm(context, player, batch)) return batch;
