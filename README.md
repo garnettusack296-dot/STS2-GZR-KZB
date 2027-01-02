@@ -488,3 +488,4 @@ dotnet build GZR_KZB.csproj -c Release ^
 - **开发说明**：本 Mod 在设计与代码实现过程中使用了 AI 进行开发。
 - **源码仓库**：[https://github.com/garnettusack296-dot/STS2-GZR-KZB](https://github.com/garnettusack296-dot/STS2-GZR-KZB)
 - **开源协议**：本项目基于 [MIT License](LICENSE) 开源，欢迎学习、反馈 Bug 或提交 Pull Request。
+- **第三方美术例外**：[龙公战斗立绘](assets/images/monsters/LongGong.png) 来自原画的透明抠图，版权归原作者，不按本项目的 MIT 协议再授权。仅限非商用，禁止用于 AI 训练或融图。公开分发前须核对原作者的署名及分发要求。

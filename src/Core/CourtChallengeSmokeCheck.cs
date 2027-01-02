@@ -150,14 +150,21 @@ internal static class CourtChallengeSmokeCheck
             var stock = original.GetNode<Sprite2D>("Visuals");
             var expected = ResourceLoader.Load<Texture2D>(DukePortrait.Art);
             Check(expected != null && sprite.Texture == expected && stock.Texture != expected &&
-                sprite.Texture.GetSize() == stock.Texture.GetSize(), "Long Gong texture missing or shared scene overwritten");
-            Check(sprite.Transform == stock.Transform && sprite.Offset == stock.Offset && sprite.Centered == stock.Centered &&
-                view.GetNode<Control>("Bounds").GetRect() == original.GetNode<Control>("Bounds").GetRect(), "Long Gong placement");
+                sprite.Texture.GetSize() == new Vector2(1752, 1019) && stock.Texture.GetSize() == new Vector2(1340, 1019),
+                "Long Gong texture missing or shared scene overwritten");
+            var bounds = view.GetNode<Control>("Bounds").GetRect();
+            Check(sprite.Transform == stock.Transform && sprite.Centered == stock.Centered &&
+                bounds == original.GetNode<Control>("Bounds").GetRect(), "Long Gong placement");
+            Vector2 Point(float x, float y) => sprite.Transform * (sprite.GetRect().Position + new Vector2(x, y));
+            var chest = Point(980, 300);
+            Check(Math.Abs(chest.X - bounds.GetCenter().X) < 8 && bounds.HasPoint(Point(977, 190)) &&
+                bounds.HasPoint(Point(615, 255)) && bounds.HasPoint(Point(1350, 255)) && bounds.HasPoint(Point(1000, 977)) &&
+                Point(918, 68).Y > view.GetNode<Marker2D>("IntentPos").Position.Y, "painted head, claws or feet off target");
             foreach (var marker in new[] { "IntentPos", "CenterPos", "TalkPos" })
                 Check(view.GetNode<Marker2D>(marker).Position == original.GetNode<Marker2D>(marker).Position, marker);
             var card = ResourceLoader.Load<Texture2D>(ModAssetPaths.CardArt("SanQiGuiLai"));
             Check(card != null && card.GetWidth() == 600 && card.GetHeight() == 844, "San Qi Gui Lai artwork");
-            GD.Print($"[DukePortrait] {ParentMod.Id}: {sprite.Texture.GetSize()} pos={sprite.Position} scale={sprite.Scale}, " +
+            GD.Print($"[DukePortrait] {ParentMod.Id}: {sprite.Texture.GetSize()} pos={sprite.Position} scale={sprite.Scale} chest={chest}, " +
                 $"bounds and anchors unchanged; stock scene intact; card={card!.GetSize()}");
         }
         finally { original.Free(); view.Free(); }

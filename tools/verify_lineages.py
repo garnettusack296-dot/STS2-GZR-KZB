@@ -81,10 +81,11 @@ qi = {'Cards/QiCards':16, 'Shazhao/QiMoves':6, 'Recipes/QiRecipes':6, 'Core/QiIn
       'Cards/QiExpansion':9, 'Shazhao/QiLegacyMoves':2, 'Recipes/QiLegacyRecipes':2, 'Core/QiHarvest':2,
       'Powers/QiImmortals':3, 'Powers/BreathlessPower':1, 'Relics/QiHarvest':1, 'Relics/QiHeirlooms':6}
 files.update(qi)
-duke = png('monsters/LongGong.png', (1340,1019))
+duke = png('monsters/LongGong.png', (1752,1019))
 alpha = duke.getchannel('A')
 left,top,right,feet = alpha.getbbox()
-assert alpha.getextrema() == (0,255) and 0 < left < 120 and 0 < top < 90 and 1200 < right < 1340 and 990 < feet < 1019, 'Long Gong: check transparency, horns, tail and feet'
+assert alpha.getextrema() == (0,255) and 0 < left < 80 and 0 < top < 90 and 1680 < right < 1752 and 990 < feet < 1019, 'Long Gong: check transparency, horns, tail and feet'
+assert all(alpha.getpixel(xy)>220 for xy in [(977,190),(980,300),(615,255),(1350,255),(1000,977)]), 'Long Gong: check painted landmarks'
 png('cards/SanQiGuiLai.png', (600,844), opaque=True)
 avatar = png('characters/QiSeaAncestor.png', (1086,1448))
 alpha_min, alpha_max = avatar.getchannel('A').getextrema()
