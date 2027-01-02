@@ -43,6 +43,7 @@ public static class Entry
         // Initialize PCK-free localization injection and external/embedded PNG loader.
         ModLocalizationLoader.Initialize(ModDirectory, assembly);
         ModImageResourceLoader.EnsureRegistered(ModDirectory, assembly);
+        DukePortrait.Initialize();
 
         // Initialize shared DaoHen conversion tracker and relic callbacks.
         DaoHenRestoration.Initialize();

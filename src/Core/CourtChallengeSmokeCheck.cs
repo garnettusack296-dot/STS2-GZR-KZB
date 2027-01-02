@@ -1,5 +1,6 @@
 #if COMBAT_CHECK
 using Godot;
+using GZR_KZB.Assets;
 using GZR_KZB.Cards;
 using GZR_KZB.Powers;
 using HarmonyLib;
@@ -139,6 +140,29 @@ internal static class CourtChallengeSmokeCheck
         GD.Print($"[DukeConfusion] discarded/no target/unaffordable 0 rolls, valid 1 roll, blocked={blocked}");
     }
 
+    private static void CheckPortrait(MonsterModel dragon)
+    {
+        var view = dragon.CreateVisuals();
+        var original = ResourceLoader.Load<PackedScene>($"res://{ParentMod.Id}/scenes/monsters/long_gong.tscn").Instantiate();
+        try
+        {
+            var sprite = view.GetNode<Sprite2D>("Visuals");
+            var stock = original.GetNode<Sprite2D>("Visuals");
+            var expected = ResourceLoader.Load<Texture2D>(DukePortrait.Art);
+            Check(expected != null && sprite.Texture == expected && stock.Texture != expected &&
+                sprite.Texture.GetSize() == stock.Texture.GetSize(), "Long Gong texture missing or shared scene overwritten");
+            Check(sprite.Transform == stock.Transform && sprite.Offset == stock.Offset && sprite.Centered == stock.Centered &&
+                view.GetNode<Control>("Bounds").GetRect() == original.GetNode<Control>("Bounds").GetRect(), "Long Gong placement");
+            foreach (var marker in new[] { "IntentPos", "CenterPos", "TalkPos" })
+                Check(view.GetNode<Marker2D>(marker).Position == original.GetNode<Marker2D>(marker).Position, marker);
+            var card = ResourceLoader.Load<Texture2D>(ModAssetPaths.CardArt("SanQiGuiLai"));
+            Check(card != null && card.GetWidth() == 600 && card.GetHeight() == 844, "San Qi Gui Lai artwork");
+            GD.Print($"[DukePortrait] {ParentMod.Id}: {sprite.Texture.GetSize()} pos={sprite.Position} scale={sprite.Scale}, " +
+                $"bounds and anchors unchanged; stock scene intact; card={card!.GetSize()}");
+        }
+        finally { original.Free(); view.Free(); }
+    }
+
     private static async Task CheckRules(Player player, RunState run)
     {
         var settings = ModDataStore.For(Entry.ModId).Get<GzrKzbSettings>("settings");
@@ -161,6 +185,7 @@ internal static class CourtChallengeSmokeCheck
                 var ward = boss.GetPower<CourtWardPower>();
                 var clock = boss.GetPower<FateClockPower>();
                 var dragon = (Parent.Monsters.LongGong)boss.Monster!;
+                if (tier == 0) CheckPortrait(dragon);
                 int Strength() => boss.GetPower<StrengthPower>()?.Amount ?? 0;
                 GD.Print($"[CombatCheck] Duke {id}: hp={boss.CurrentHp} guard={ward?.DisplayAmount} clock={clock?.Amount}");
                 Check(boss.MaxHp == 800 && (ward?.DisplayAmount ?? 0) == tier && (clock?.Amount ?? 0) == (tier == 3 ? 3 : 0), "incorrect tier " + id);
