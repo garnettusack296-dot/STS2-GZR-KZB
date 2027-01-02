@@ -65,6 +65,7 @@ internal static class QiSeaCheck
         var vital = run.CreateCard<XiaoJiaZiQiGu>(p);
         p.Deck.AddInternal(vital, silent:true);
         Check(QiSea.Charges(p) == 1 && QiSea.Visible(p), "missing opening charge");
+        QiPanel.CheckEmpty(p);
         var armor = await Put<QiJiaGu>();
         var blast = await Put<BaoQiGu>();
         var guard = await Put<StartQiGuard>(upgraded:true);
@@ -218,7 +219,7 @@ internal static class QiSeaCheck
             await Put<StartPoint>(), await Put<StartBud>(), await Put<Wound>()];
         var lastCard = await Put<StartQiFist>();
         picker.PrepareToSelect(new[] {6});
-        await Submit(QiCommand.Inhale);
+        await Submit(QiPanel.CheckClick(p, MouseButton.Left));
         Check(lastCard.Pile == s.Hand && QiSea.Charges(p) == 0 && QiSea.Count(p) == 7 && QiSea.Kinds(p) == 5,
             "synchronized take: " + string.Join(',', QiSea.Held(p).Select(QiSea.Flavor)));
         await QiPanel.CheckHud(p);
@@ -233,7 +234,7 @@ internal static class QiSeaCheck
         await CreatureCmd.SetCurrentHp(me, me.MaxHp - 4);
         var energy = s.Energy;
         // Hu Di also has a fast full exhale; no six-card confirmation grid.
-        await Submit(QiCommand.Vent);
+        await Submit(QiPanel.CheckClick(p, MouseButton.Right));
         Check(!QiSea.CanVent(p) && QiSea.Count(p) == 0 && hp - enemy.CurrentHp == 25 &&
             s.Energy == energy + 1 && me.CurrentHp == me.MaxHp - 3 && enemy.HasPower<WeakPower>(), "second split aspects");
         Check(bank.All(c => c.Pile == s.DiscardPile) && !QiAction.Submit(p, QiCommand.Vent, enemy), "third vent");

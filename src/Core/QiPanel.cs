@@ -1,4 +1,5 @@
 using Godot;
+using GZR_KZB.Assets;
 using GZR_KZB.Relics;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Combat;
@@ -6,11 +7,13 @@ using MegaCrit.Sts2.Core.Context;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.Helpers;
+using MegaCrit.Sts2.Core.HoverTips;
 using MegaCrit.Sts2.Core.Localization;
 using MegaCrit.Sts2.Core.Localization.Fonts;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.Nodes.CommonUi;
 using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
+using MegaCrit.Sts2.Core.Nodes.HoverTips;
 using MegaCrit.Sts2.Core.Nodes.Rooms;
 using MegaCrit.Sts2.Core.Nodes.Screens.ScreenContext;
 
@@ -18,27 +21,36 @@ namespace GZR_KZB.Core;
 
 // The HUD is owned by one combat UI. Don't patch the hand or put a full-screen
 // input catcher over it. A player can first acquire this path *during* combat.
-internal sealed partial class QiPanel : PanelContainer
+internal sealed partial class QiPanel : Control
 {
-    private const int PageSize = 3;
+    private const int PageSize = 6;
     private const string PanelName = "GzrQiSea";
-    private const float OpenWidth = 358, LeftMargin = 18;
+    private const string PileArt = ModAssetPaths.ResourcePrefix + "images/ui/QiSeaPile.png";
+    private const float OpenWidth = 358, LeftMargin = 12, Diameter = 90;
     private static readonly Color Gold = new("ffe19c"), Jade = new("91f3dc"), Cream = new("f6eed7");
     private sealed record KeyButton(NButton Node, Label Caption);
-    private readonly List<(HBoxContainer Row, Label Aspect, Label Name)> _cards = [];
     private readonly Dictionary<QiCommand, KeyButton> _arts = [];
     private Player _player = null!;
+    private NButton _pile = null!;
+    private TextureRect _icon = null!;
+    private Label _count = null!;
+    private PanelContainer _menu = null!;
+    private Control? _energyLabel;
+    private NHoverTipSet? _tip;
+    private string? _tipBody;
+    private VFlowContainer? _tipColumn;
     private VBoxContainer _body = null!;
     private GridContainer _artsGrid = null!;
-    private HBoxContainer _pages = null!, _plot = null!;
-    private Label _stats = null!, _pageNo = null!, _host = null!;
+    private HBoxContainer _plot = null!;
+    private Label _host = null!;
     private KeyButton _detonate = null!;
-    private KeyButton _head = null!, _inhale = null!, _vent = null!, _split = null!, _absorb = null!, _keepButton = null!;
+    private KeyButton _more = null!, _inhale = null!, _vent = null!, _split = null!, _absorb = null!, _keepButton = null!;
     private Control? _handEntry;
     private NodePath? _panelPath;
-    private bool _folded, _keep, _choosing;
+    private bool _focused, _rightDown, _keep, _choosing;
     private int _page;
     private double _refresh, _debounce;
+    private static bool Pad => NControllerManager.Instance?.IsUsingDirectionalNavigation == true;
 
     internal static void Initialize()
     {
@@ -80,16 +92,16 @@ internal sealed partial class QiPanel : PanelContainer
     // Extend that dead end only, and don't overwrite a different mod's navigation.
     private void LinkHand()
     {
-        if (NControllerManager.Instance?.IsUsingDirectionalNavigation != true) { UnlinkHand(); return; }
+        if (!Pad) { UnlinkHand(); return; }
         var hand = GetParent<NCombatUi>().Hand;
         var first = (Control?)hand.ActiveHolders.FirstOrDefault() ?? hand.CardHolderContainer;
         if (first != _handEntry) UnlinkHand();
         var path = first.GetPath();
         if (first.FocusNeighborBottom != path) return;
         _handEntry = first;
-        _panelPath = _head.Node.GetPath();
+        _panelPath = _pile.GetPath();
         first.FocusNeighborBottom = _panelPath;
-        _head.Node.FocusNeighborTop = path;
+        _pile.FocusNeighborTop = path;
     }
 
     private void UnlinkHand()
@@ -100,7 +112,24 @@ internal sealed partial class QiPanel : PanelContainer
         _panelPath = null;
     }
 
-    public override void _ExitTree() => UnlinkHand();
+    public override void _ExitTree()
+    {
+        UnlinkHand();
+        ClearTip();
+    }
+
+    private void Dismiss()
+    {
+        if (!Visible && !_focused && _handEntry == null) return;
+        UnlinkHand();
+        if (_menu != null)
+        {
+            LeavePile();
+            _menu.Hide();
+            _more.Caption.Text = Text("ARTS");
+        }
+        Hide();
+    }
 
     public override void _Process(double delta)
     {
@@ -109,33 +138,76 @@ internal sealed partial class QiPanel : PanelContainer
         _refresh = Visible ? .15 : .3;
         try
         {
-            if (_choosing || !Active() || NTargetManager.Instance.IsInSelection) { UnlinkHand(); Hide(); return; }
-            if (_body == null) Build();
+            if (_choosing || !Active() || NTargetManager.Instance.IsInSelection) { Dismiss(); return; }
+            if (_pile == null) Build(command => TaskHelper.RunSafely(Use(command)));
             Refresh();
             Show();
             LinkHand();
         }
         catch (Exception ex)
         {
-            UnlinkHand();
-            Hide();
+            Dismiss();
             SetProcess(false);
             Entry.Logger.Warn("Qi Sea panel hidden for this combat: " + ex.Message);
         }
     }
 
-    private void Build()
+    private void Build(Action<QiCommand> quickAction)
     {
-        AddThemeStyleboxOverride("panel", Style("10262df2", "8bbbaa", 9));
-        var column = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        column.AddThemeConstantOverride("separation", 6);
-        AddChild(column);
-        _head = AddButton(column, "Fold", "", () => { _folded = !_folded; _refresh = 0; });
+        MouseFilter = MouseFilterEnum.Ignore;
+        Size = Vector2.One * Diameter;
+        _pile = new NButton { Name = "QiSeaPile", Size = Size, MouseFilter = MouseFilterEnum.Stop,
+            FocusMode = FocusModeEnum.All, MouseDefaultCursorShape = CursorShape.PointingHand };
+        AddChild(_pile);
+        _icon = new TextureRect { Texture = ResourceLoader.Load<Texture2D>(PileArt) ?? throw new InvalidOperationException(PileArt),
+            ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, Size = Size, PivotOffset = Size / 2,
+            MouseFilter = MouseFilterEnum.Ignore };
+        _pile.AddChild(_icon);
+        _count = Caption(29, Colors.White);
+        _count.ApplyLocaleFontSubstitution(FontType.Bold, "font");
+        _count.AddThemeConstantOverride("outline_size", 8);
+        _count.AddThemeColorOverride("font_outline_color", new Color("101921"));
+        _count.Size = new Vector2(72, 44);
+        _count.Position = new Vector2(38, 51);
+        _pile.AddChild(_count);
+        _pile.Focused += _ =>
+        {
+            _focused = true;
+            _icon.Scale = Vector2.One * 1.1f;
+            RefreshTip();
+        };
+        _pile.Unfocused += _ => LeavePile();
+        _pile.Released += _ =>
+        {
+            if (!_pile.IsVisibleInTree()) return;
+            if (Pad) ToggleMenu();
+            else if (_inhale.Node.IsEnabled) quickAction(QiCommand.Inhale);
+        };
+        // NButton only releases on left/select. Right *press* cancels a live
+        // target in the game, so start aiming only after a full right click.
+        _pile.MousePressed += input =>
+        {
+            _rightDown = input is InputEventMouseButton { ButtonIndex: MouseButton.Right } && _focused && _vent.Node.IsEnabled;
+        };
+        _pile.MouseReleased += input =>
+        {
+            bool vent = _rightDown && input is InputEventMouseButton { ButtonIndex: MouseButton.Right };
+            _rightDown = false;
+            if (vent && _focused && _pile.IsVisibleInTree() && _vent.Node.IsEnabled) quickAction(QiCommand.Vent);
+        };
+        _pile.MouseExited += () => _rightDown = false;
+        _pile.GuiInput += PageInput;
+
+        _more = AddButton(this, "QiArts", Text("ARTS"), ToggleMenu, tab:true);
+        _more.Node.Size = new Vector2(82, 38);
+        _more.Node.Position = new Vector2(4, -38);
+        _menu = new PanelContainer { Name = "ArtsMenu", Visible = false, CustomMinimumSize = new Vector2(OpenWidth, 0),
+            MouseFilter = MouseFilterEnum.Stop };
+        _menu.AddThemeStyleboxOverride("panel", Style("1a2733fa", "849da1", 9));
+        AddChild(_menu);
         _body = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         _body.AddThemeConstantOverride("separation", 5);
-        column.AddChild(_body);
-        _stats = Caption(18, Cream);
-        _body.AddChild(_stats);
+        _menu.AddChild(_body);
         // Exhaling the entire sea must stay a single action even with Hu Di.
         var actions = Row();
         _inhale = AddButton(actions, "Inhale", Text("INHALE"), () => TaskHelper.RunSafely(Use(QiCommand.Inhale)));
@@ -163,24 +235,6 @@ internal sealed partial class QiPanel : PanelContainer
         _detonate.Node.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
         _detonate.Node.CustomMinimumSize = new Vector2(110, 38);
         _detonate.Caption.AddThemeColorOverride("font_color", new Color("ffab95"));
-        for (int i = 0; i < PageSize; ++i)
-        {
-            var row = Row();
-            var aspect = Caption(17, Colors.White);
-            aspect.CustomMinimumSize = new Vector2(84, 24);
-            aspect.SizeFlagsHorizontal = SizeFlags.Fill;
-            var title = Caption(18, Cream);
-            title.HorizontalAlignment = HorizontalAlignment.Left;
-            title.MouseFilter = MouseFilterEnum.Pass;
-            row.AddChild(aspect);
-            row.AddChild(title);
-            _cards.Add((row, aspect, title));
-        }
-        _pages = Row();
-        AddButton(_pages, "Previous", Text("PREVIOUS"), () => { --_page; _refresh = 0; });
-        _pageNo = Caption(17, Cream);
-        _pages.AddChild(_pageNo);
-        AddButton(_pages, "Next", Text("NEXT"), () => { ++_page; _refresh = 0; });
     }
 
     private void AddArt(QiCommand command, string key)
@@ -232,34 +286,116 @@ internal sealed partial class QiPanel : PanelContainer
 
     private void Refresh()
     {
-        var header = Line(_folded ? "OPEN" : "FOLD");
-        header.Add("Count", QiSea.Count(_player));
-        _head.Caption.Text = header.GetFormattedText();
-        _body.Visible = !_folded;
-        if (!_folded) UpdateBody();
-
-        // Keep clear of the relic bar and hand. Use the combat canvas, not desktop pixels.
-        var bounds = GetParent<CanvasItem>().GetGlobalTransformWithCanvas().AffineInverse() * GetViewportRect();
-        Place(bounds);
+        UpdateBody();
+        _count.Text = QiSea.Count(_player).ToString();
+        _icon.Modulate = _inhale.Node.IsEnabled || _vent.Node.IsEnabled ? Colors.White : new Color("b7c3ca");
+        _more.Node.Visible = _menu.Visible || Pad || _split.Node.Visible || _absorb.Node.Visible ||
+            _keepButton.Node.Visible || _artsGrid.Visible || _plot.Visible;
+        var ui = GetParent<CanvasItem>();
+        var local = ui.GetGlobalTransformWithCanvas().AffineInverse();
+        var bounds = local * GetViewportRect();
+        Vector2? center = null;
+        if (ui is NCombatUi combat)
+        {
+            var anchor = combat.EnergyCounterContainer;
+            if (!IsInstanceValid(_energyLabel) || !_energyLabel!.IsInsideTree())
+                _energyLabel = anchor.GetChildren().OfType<NEnergyCounter>().FirstOrDefault()?.GetNodeOrNull<Control>("Label");
+            // The energy counter slides in from offscreen. Its resting position
+            // in the container is zero; only use the label's local offset.
+            if (_energyLabel != null) center = local * anchor.GetGlobalTransformWithCanvas() * CounterCenter(_energyLabel);
+        }
+        Place(bounds, center);
+        if (_focused) RefreshTip();
     }
 
-    private static float PanelScale(Vector2 size) => Mathf.Min(1.1f, Mathf.Min(size.X / 1600f, size.Y / 1000f));
+    private static Vector2 CounterCenter(Control label)
+    {
+        var center = label.GetRect().GetCenter();
+        // Before the first anchor pass the centered label is still at (0, 0).
+        return center.IsZeroApprox() ? new Vector2(64, 64) : center;
+    }
+
+    private static float PanelScale(Vector2 size) => Mathf.Min(1.1f, Mathf.Min(size.X / 1600f, size.Y / 1080f));
 
     // Reserve the open panel's lane even while selecting cards or folding the HUD.
     internal static Rect2 OpenLane(Rect2 bounds) => new(bounds.Position,
         new Vector2((LeftMargin + OpenWidth) * PanelScale(bounds.Size), bounds.Size.Y));
 
-    private void Place(Rect2 bounds)
+    private void Place(Rect2 bounds, Vector2? energy = null)
     {
-        CustomMinimumSize = new Vector2(_folded ? 226 : OpenWidth, 0);
-        ResetSize();
-        Scale = Vector2.One * Mathf.Min(PanelScale(bounds.Size), bounds.Size.Y * .51f / Mathf.Max(1, Size.Y));
-        Position = (bounds.Position + new Vector2(LeftMargin * Scale.X, bounds.Size.Y * .18f)).Round();
+        float unit = PanelScale(bounds.Size);
+        if (unit <= 0) return;
+        Scale = Vector2.One * unit;
+        // The gap immediately left of energy, directly above Draw, is outside
+        // the hand fan. Don't follow the counter's off-screen entrance tween.
+        float y = bounds.End.Y - 198 * unit;
+        if (energy is { } ball && bounds.HasPoint(ball))
+        {
+            y = Math.Min(y, ball.Y);
+            if (ball.X - bounds.Position.X < 156 * unit) y -= 110 * unit;
+        }
+        y = Math.Max(y, bounds.Position.Y + 430 * unit);
+        Position = new Vector2(bounds.Position.X + LeftMargin * unit, y - Diameter * unit / 2).Round();
+        if (!_menu.Visible) return;
+        _menu.ResetSize();
+        _menu.Position = new Vector2(0, -44 - _menu.Size.Y);
     }
 
 #if COMBAT_CHECK
-    // The isolated battle has no NRun. Exercise the actual controls under a
-    // plain canvas; test the action queue separately from the local input gate.
+    // The isolated battle has no NRun. Feed native input into the same buttons,
+    // then let the test queue the returned command against its single enemy.
+    internal static void CheckEmpty(Player player)
+    {
+        var host = new Control();
+        ((SceneTree)Engine.GetMainLoop()).Root.AddChild(host);
+        try
+        {
+            var panel = new QiPanel { _player = player };
+            host.AddChild(panel);
+            panel.SetProcess(false);
+            var sent = false;
+            panel.Build(_ => sent = true);
+            panel.Refresh();
+            var pile = panel._pile;
+            pile.EmitSignal(Control.SignalName.MouseEntered);
+            using var click = new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true };
+            pile._GuiInput(click);
+            click.Pressed = false;
+            pile._GuiInput(click);
+            if (sent || panel._count.Text != "0" || panel._more.Node.Visible || panel._menu.Visible ||
+                panel._tipBody?.Contains(Text("EMPTY")) != true) throw new InvalidOperationException("Qi HUD empty pile");
+            pile.EmitSignal(Control.SignalName.MouseExited);
+            GD.Print("[CombatCheck] Qi HUD: empty hover, icon only and blocked right click passed");
+        }
+        finally { host.Free(); }
+    }
+
+    internal static QiCommand CheckClick(Player player, MouseButton button)
+    {
+        var panel = new QiPanel { _player = player };
+        ((SceneTree)Engine.GetMainLoop()).Root.AddChild(panel);
+        try
+        {
+            panel.SetProcess(false);
+            List<QiCommand> requests = [];
+            panel.Build(requests.Add);
+            panel.UpdateBody();
+            var pile = panel._pile;
+            pile.EmitSignal(Control.SignalName.MouseEntered);
+            using var down = new InputEventMouseButton { ButtonIndex = button, Pressed = true };
+            using var up = new InputEventMouseButton { ButtonIndex = button, Pressed = false };
+            pile._GuiInput(down);
+            if (requests.Count != 0) throw new InvalidOperationException("Qi HUD fired on press");
+            pile._GuiInput(up);
+            pile.EmitSignal(Control.SignalName.MouseExited);
+            if (requests.Count != 1 || panel._tip != null || panel._menu.Visible)
+                throw new InvalidOperationException($"Qi HUD {button}: {requests.Count} commands or lingering UI");
+            GD.Print($"[CombatCheck] Qi HUD: {button} released -> {requests.Single()}");
+            return requests.Single();
+        }
+        finally { panel.Free(); }
+    }
+
     internal static async Task CheckHud(Player player)
     {
         static void Check(bool ok, string detail)
@@ -277,31 +413,88 @@ internal sealed partial class QiPanel : PanelContainer
             var panel = new QiPanel { _player = player };
             host.AddChild(panel);
             panel.SetProcess(false);
-            panel.Build();
+            List<QiCommand> requests = [];
+            panel.Build(requests.Add);
             panel.Refresh();
-            foreach (var area in new[] { host.Size, new Vector2(800, 450), new Vector2(1920, 1080) })
+            // Use the installed, unmodified scenes without starting another run.
+            var room = ResourceLoader.Load<PackedScene>(NCombatRoom.AssetPaths.Single()).Instantiate<Control>();
+            var orb = ResourceLoader.Load<PackedScene>($"res://{ParentMod.Id}/scenes/fang_yuan_energy_counter.tscn").Instantiate<Control>();
+            try
             {
-                var bounds = new Rect2(Vector2.Zero, area);
-                panel.Place(bounds);
-                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-                Check(bounds.Encloses(panel.GetGlobalRect()) && panel.GetGlobalRect().End.Y < area.Y * .72f,
-                    $"out of bounds: {area}, {panel.GetGlobalRect()}");
-                Check(panel._stats.Size.X > 0 && !panel._stats.Text.Contains('{') && !panel._stats.Text.Contains("GZR_KZB"), "stats");
+                room.Size = new Vector2(1920, 1080);
+                var ui = room.FindChildren("*", owned:false).OfType<NCombatUi>().Single();
+                ui.Size = room.Size;
+                var anchor = ui.GetNode<Control>("%EnergyCounterContainer");
+                var label = orb.GetNode<Control>("Label");
+                var draw = ui.FindChildren("*", owned:false).OfType<NDrawPileButton>().Single();
+                // Bottom anchors are relative to zero until the room enters the tree.
+                var bottom = new Vector2(0, room.Size.Y);
+                var center = anchor.GetGlobalPosition() + bottom + CounterCenter(label);
+                var drawBox = new Rect2(draw.GetGlobalPosition() + bottom, draw.Size);
+                panel.Place(new Rect2(Vector2.Zero, room.Size), center);
+                var iconBox = panel._pile.GetGlobalRect();
+                Check(label.GetRect().HasArea() && !iconBox.Intersects(drawBox) &&
+                    iconBox.GetCenter().DistanceTo(center) is > 99 and < 150, "native energy or draw pile collision");
+                GD.Print($"[CombatCheck] Qi HUD: energy {center}, draw {drawBox}, Qi {iconBox}");
             }
-            Check(panel._pages.Visible && panel._cards.All(row => row.Row.Visible) &&
-                panel._absorb.Node.Visible && panel._vent.Node.IsEnabled && panel._split.Node.IsEnabled &&
-                panel._split.Node.Visible, "seven-card HUD");
-            panel.FindChildren("Next", owned:false).OfType<NButton>().Single().ForceClick();
-            panel.Refresh();
-            Check(panel._page == 1 && panel._cards[0].Name.Text == QiSea.Held(player)[3].Title, "next page");
-            panel._head.Node.ForceClick();
-            panel.Refresh();
-            Check(!panel._body.Visible, "fold");
-            panel._head.Node.ForceClick();
-            panel.Refresh();
-            Check(panel._body.Visible, "unfold");
-            GD.Print("[CombatCheck] Qi HUD: attached hook, native buttons, fold, page, 800/1600/1920 layout passed");
+            finally { room.Free(); orb.Free(); }
+            Check(panel._icon.Texture.GetSize() == new Vector2(256, 256) && panel._count.Text == "7" && !panel._menu.Visible,
+                "wrong pile texture, count or initial menu");
+            foreach (var area in new[] { host.Size, new Vector2(800, 450), new Vector2(1920, 1080), new Vector2(2560, 1440) })
+            {
+                var bounds = new Rect2(new Vector2(0, area.X == 2560 ? 80 : 0), area);
+                var unit = area.Y / 1080;
+                var energy = new Rect2(bounds.Position + new Vector2(104, 830) * unit, new Vector2(118, 118) * unit);
+                var draw = new Rect2(bounds.Position + new Vector2(0, 952) * unit, new Vector2(120, 128) * unit);
+                panel.Place(bounds, energy.GetCenter());
+                await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+                var box = panel._pile.GetGlobalRect();
+                Check(bounds.Encloses(box) && !box.Intersects(energy) && !box.Intersects(draw) &&
+                    box.GetCenter().DistanceTo(energy.GetCenter()) < 165 * unit, $"{area} pile at {box}, energy {energy}");
+            }
+            Check(!panel._inhale.Node.IsEnabled && panel._absorb.Node.Visible && panel._vent.Node.IsEnabled &&
+                panel._split.Node.IsEnabled && panel._split.Node.Visible, "seven-card HUD");
+            var pile = panel._pile;
+            panel.Place(new Rect2(0, 0, 1920, 1080), new Vector2(164, 892));
+            pile.EmitSignal(Control.SignalName.MouseEntered);
+            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            panel.RefreshTip();
+            var first = panel.PileTip();
+            var rows = first.Description.Split('\n');
+            Check(panel._tip is { } tip && tip.IsInsideTree() && first.Title!.Contains('7') &&
+                !first.Description.Contains("GZR_KZB") && !first.Description.Contains('{') &&
+                QiSea.Held(player).Take(PageSize).Select((card,i) => rows[3+i].EndsWith(card.Title)).All(x => x),
+                "native hover or ordered card rows: " + first.Description);
+            var column = panel._tipColumn ?? throw new InvalidOperationException("Qi HUD: no native text column");
+            var description = column.GetChild<Control>(0).GetNode<RichTextLabel>("%Description").GetParsedText();
+            Check(description.Contains(QiSea.Held(player)[0].Title) &&
+                column.GetGlobalRect().End.Y <= panel._more.Node.GetGlobalRect().Position.Y, "native text or tip overlap");
+            GD.Print($"[CombatCheck] Qi HUD: pile {pile.GetGlobalRect()}, tip {column.GetGlobalRect()}, " + description.Replace('\n', '|'));
+            pile.ForceClick();
+            using var wheel = new InputEventMouseButton { ButtonIndex = MouseButton.WheelDown, Pressed = true };
+            pile.EmitSignal(Control.SignalName.GuiInput, wheel);
+            Check(panel._page == 1 && panel._tipBody!.Contains(QiSea.Held(player)[6].Title), "wheel page");
+            wheel.ButtonIndex = MouseButton.WheelUp;
+            pile.EmitSignal(Control.SignalName.GuiInput, wheel);
+            Check(panel._page == 0 && panel._tipBody!.Contains(first.Description), "reverse page");
+            using var right = new InputEventMouseButton { ButtonIndex = MouseButton.Right, Pressed = true };
+            pile._GuiInput(right);
+            pile.EmitSignal(Control.SignalName.MouseExited);
+            right.Pressed = false;
+            pile._GuiInput(right);
+            Check(panel._tip == null && panel._page == 0 && requests.Count == 0, "disabled left, drag-out or hover cleanup");
+            panel._more.Node.ForceClick();
+            Check(panel._menu.Visible && panel._split.Node.IsVisibleInTree(), "open arts");
+            panel._more.Node.ForceClick();
+            Check(!panel._menu.Visible, "close arts");
+            pile.EmitSignal(Control.SignalName.MouseEntered);
+            var retiring = panel._tip!;
+            panel.Dismiss();
+            Check(!panel.Visible && panel._tip == null && retiring.IsQueuedForDeletion(), "retired hover");
+            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+            Check(!IsInstanceValid(retiring), "hover survived exit");
+            GD.Print("[CombatCheck] Qi HUD: native hover, duplicates, wheel pages, cancel, arts, 800/1600/1920/2560 layout passed");
         }
         finally { host.Free(); }
     }
@@ -316,9 +509,10 @@ internal sealed partial class QiPanel : PanelContainer
             var panel = new QiPanel { _player = player };
             host.AddChild(panel);
             panel.SetProcess(false);
-            panel.Build();
+            panel.Build(_ => throw new InvalidOperationException("Unexpected quick action"));
             panel.Refresh();
             QiAvatarView.CheckPortrait(player, host, panel);
+            panel._more.Node.ForceClick();
             if (panel._plot.Visible || panel._arts.Count != 6 || panel._arts.Any(pair =>
                 pair.Value.Node.Visible != QiAction.Available(player, pair.Key) ||
                 pair.Value.Node.TooltipText.Contains("GZR_KZB") || pair.Value.Caption.Text.Contains("GZR_KZB")))
@@ -328,9 +522,8 @@ internal sealed partial class QiPanel : PanelContainer
             panel._artsGrid.Visible = true;
             panel._artsGrid.Columns = 3;
             foreach (var key in panel._arts.Values) key.Node.Visible = true;
-            panel._keepButton.Node.Visible = panel._pages.Visible = true;
+            panel._keepButton.Node.Visible = panel._plot.Visible = true;
             panel._split.Node.GetParent<HBoxContainer>().Visible = panel._split.Node.Visible = panel._absorb.Node.Visible = true;
-            foreach (var card in panel._cards) card.Row.Visible = true;
             foreach (var size in new[] { new Vector2(800, 450), new Vector2(1440, 1080), new Vector2(2560, 1080) })
             {
                 var bounds = new Rect2(Vector2.Zero, size);
@@ -338,8 +531,8 @@ internal sealed partial class QiPanel : PanelContainer
                 await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
                 panel.Place(bounds);
                 await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
-                var rect = panel.GetGlobalRect();
-                if (!bounds.Encloses(rect) || rect.End.Y > size.Y * .71f || panel._arts.Values.Any(key =>
+                var rect = panel._menu.GetGlobalRect();
+                if (!bounds.Encloses(rect) || rect.Intersects(panel._more.Node.GetGlobalRect()) || panel._arts.Values.Any(key =>
                     !key.Node.GetGlobalRect().HasArea() || !rect.Grow(1).Encloses(key.Node.GetGlobalRect())))
                     throw new InvalidOperationException($"Qi avatar panel: {rect} in {size}");
             }
@@ -351,34 +544,6 @@ internal sealed partial class QiPanel : PanelContainer
 
     private void UpdateBody()
     {
-        var line = Line("STATS");
-        line.Add("Depth", QiSea.Depth(_player));
-        line.Add("Charges", QiSea.Charges(_player));
-        line.Add("Damage", QiSea.VentDamage(_player));
-        _stats.Text = line.GetFormattedText();
-        var held = QiSea.Held(_player);
-        int pages = Math.Max(1, (held.Count + PageSize - 1) / PageSize);
-        _page = (_page % pages + pages) % pages;
-        _pages.Visible = pages > 1;
-        _pageNo.Text = $"{_page + 1} / {pages}";
-        for (int i = 0; i < PageSize; ++i)
-        {
-            var (row, aspect, title) = _cards[i];
-            int index = _page * PageSize + i;
-            row.Visible = index < held.Count;
-            if (!row.Visible) continue;
-            var card = held[index];
-            var (key, color) = QiSea.Flavor(card) switch
-            {
-                "剑气" => ("BLADE", "ffac94"), "罡气" => ("AEGIS", "a9d6ff"),
-                "风气" => ("WIND", "90efea"), "生气" => ("VITAL", "aff3a2"),
-                "浊气" => ("TAINTED", "d6b4ff"), _ => ("PRIMAL", "ffe19c")
-            };
-            aspect.Text = Text(key);
-            aspect.Modulate = new Color(color);
-            title.Text = title.TooltipText = card.Title;
-        }
-
         _absorb.Node.Visible = _player.GetRelic<XiDi>() is { IsMelted: false };
         _split.Node.Visible = _player.GetRelic<HuDi>() is { IsMelted: false };
         _split.Node.GetParent<HBoxContainer>().Visible = _absorb.Node.Visible || _split.Node.Visible;
@@ -394,10 +559,136 @@ internal sealed partial class QiPanel : PanelContainer
         SetEnabled(_absorb, ready && _absorb.Node.Visible && QiSea.CanAbsorb(_player));
     }
 
+    private void ToggleMenu()
+    {
+        if (_menu.Visible) { CloseMenu(); return; }
+        ClearTip();
+        _menu.Show();
+        _more.Caption.Text = Text("CLOSE");
+        Refresh();
+        if (Pad)
+        {
+            var first = _menu.FindChildren("*", owned:false).OfType<NButton>().FirstOrDefault(n => n.IsVisibleInTree() && n.IsEnabled);
+            (first ?? _more.Node).GrabFocus();
+        }
+    }
+
+    private void CloseMenu()
+    {
+        _menu.Hide();
+        _more.Caption.Text = Text("ARTS");
+        if (Pad && _pile.IsVisibleInTree()) _pile.GrabFocus();
+        _refresh = 0;
+    }
+
+    public override void _Input(InputEvent input)
+    {
+        if (_menu is not { Visible: true } || !IsVisibleInTree()) return;
+        if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left or MouseButton.Right } &&
+            !_menu.GetGlobalRect().HasPoint(GetGlobalMousePosition()) && !_more.Node.GetGlobalRect().HasPoint(GetGlobalMousePosition()))
+            CloseMenu(); // Don't eat the click on the battlefield.
+        else if (input.IsActionPressed("ui_cancel"))
+        {
+            CloseMenu();
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
+    private void PageInput(InputEvent input)
+    {
+        if (!_focused || _menu.Visible || QiSea.Count(_player) <= PageSize) return;
+        if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelDown } || input.IsActionPressed("ui_right")) ++_page;
+        else if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.WheelUp } || input.IsActionPressed("ui_left")) --_page;
+        else return;
+        _pile.AcceptEvent();
+        RefreshTip();
+    }
+
+    private HoverTip PileTip()
+    {
+        var held = QiSea.Held(_player);
+        var title = Line("PILE");
+        title.Add("Count", held.Count);
+        var depth = Line("DEPTH");
+        depth.Add("Depth", QiSea.Depth(_player));
+        depth.Add("Charges", QiSea.Charges(_player));
+        var damage = Line("DAMAGE");
+        damage.Add("Damage", QiSea.VentDamage(_player));
+        string ActionLine(string key, KeyButton action, string detail)
+        {
+            string prefix = Pad ? "" : Text(key) + " ";
+            string label = prefix + action.Caption.Text;
+            return action.Node.IsEnabled ? $"[gold]{label}[/gold]  {detail}" : $"{label}  {detail} · {Text("LOCKED")}";
+        }
+        var lines = new List<string>
+        {
+            ActionLine("LEFT", _inhale, depth.GetFormattedText()),
+            ActionLine("RIGHT", _vent, damage.GetFormattedText())
+        };
+        if (Pad) lines.Add(Text("PAD"));
+        if (_keep) lines.Add(Text("KEEP_ON"));
+        lines.Add("");
+        if (held.Count == 0) lines.Add(Text("EMPTY"));
+        int pages = Math.Max(1, (held.Count + PageSize - 1) / PageSize);
+        _page = (_page % pages + pages) % pages;
+        for (int i = _page * PageSize; i < Math.Min(held.Count, (_page + 1) * PageSize); ++i)
+        {
+            var card = held[i];
+            var aspect = QiSea.Flavor(card) switch
+            {
+                "剑气" => "BLADE", "罡气" => "AEGIS", "风气" => "WIND", "生气" => "VITAL", "浊气" => "TAINTED", _ => "PRIMAL"
+            };
+            lines.Add($"[gold]{Text(aspect)}[/gold]  {card.Title}");
+        }
+        if (pages > 1) lines.Add($"{Text(Pad ? "PAD_PAGES" : "PAGES")}  {_page + 1} / {pages}");
+        return new HoverTip(title, string.Join('\n', lines));
+    }
+
+    private void RefreshTip()
+    {
+        if (!_pile.IsVisibleInTree() || _menu.Visible || _choosing) return;
+        var data = PileTip();
+        var body = data.Title + "\n" + data.Description;
+        if (_tipBody != body || !IsInstanceValid(_tip) || _tip!.IsQueuedForDeletion())
+        {
+            _tip = NHoverTipSet.CreateAndShow(_pile, data);
+            _tipColumn = _tip?.GetChildren().OfType<VFlowContainer>().FirstOrDefault();
+            _tipBody = body;
+        }
+        if (_tip == null) return;
+        // Like a pile, dock above the icon rather than covering energy/hand.
+        // SetFollowOwner() can process once more after the owner has been freed.
+        var anchor = (_more.Node.Visible ? _more.Node : _pile).GetGlobalRect().Position;
+        if (_tipColumn is { Size.Y: > 0 } column)
+        {
+            var point = new Vector2(anchor.X, Math.Max(8, anchor.Y - column.Size.Y - 8));
+            if (_tip.GlobalPosition != point) _tip.SetAlignmentBelow(point);
+        }
+        else _tip.SetAlignment(_pile, HoverTipAlignment.Right);
+    }
+
+    private void ClearTip()
+    {
+        if (_tip != null && IsInstanceValid(_pile)) NHoverTipSet.Remove(_pile);
+        _tip = null;
+        _tipColumn = null;
+        _tipBody = null;
+    }
+
+    private void LeavePile()
+    {
+        _focused = _rightDown = false;
+        _icon.Scale = Vector2.One;
+        _page = 0;
+        ClearTip();
+    }
+
     private async Task Use(QiCommand command)
     {
         if (_choosing || !ReadyForInput || !Active() || NTargetManager.Instance.IsInSelection) return;
         _choosing = true;
+        ClearTip();
+        if (_menu.Visible) CloseMenu();
         try
         {
             Creature? target = null;
@@ -407,7 +698,7 @@ internal sealed partial class QiPanel : PanelContainer
             {
                 bool Available() => command == QiCommand.Split ? QiSea.CanSplit(_player) : QiSea.CanVent(_player);
                 if (!Available()) return;
-                target = await QiPicker.Choose(_player, command == QiCommand.Split ? _split.Node : _vent.Node,
+                target = await QiPicker.Choose(_player, _pile,
                     () => !Active() || !ReadyForInput || !Available() || (keep && !QiSea.CanKeep(_player)));
                 if (target == null) return;
             }
@@ -440,7 +731,7 @@ internal sealed partial class QiPanel : PanelContainer
         return style;
     }
 
-    private static KeyButton AddButton(Control host, string name, string text, Action click)
+    private static KeyButton AddButton(Control host, string name, string text, Action click, bool tab = false)
     {
         var node = new NButton
         {
@@ -449,8 +740,9 @@ internal sealed partial class QiPanel : PanelContainer
             MouseDefaultCursorShape = CursorShape.PointingHand
         };
         var face = new PanelContainer { MouseFilter = MouseFilterEnum.Ignore };
-        var normal = Style("204349", "648e88", 3);
-        var focus = Style("375d5e", "ffe19c", 3);
+        var normal = tab ? Style("101a22dc", "b59d68", 2) : Style("243945", "54717b", 3);
+        var focus = Style("36585e", "ffe19c", 3);
+        if (tab) { normal.SetCornerRadiusAll(18); focus.SetCornerRadiusAll(18); }
         face.AddThemeStyleboxOverride("panel", normal);
         node.AddChild(face);
         face.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);

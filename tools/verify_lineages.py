@@ -93,6 +93,8 @@ for lang in ('zhs','eng'):
     tables[lang,'card_keywords']=json.loads(load(f'localization/{lang}/card_keywords.json').read_text('utf-8-sig'))
 for tip in ('FORMS','FINISH','SEALED','DUKE'):
     for field in ('title','description'): check('card_keywords','GZR_KZB_CANON_SAN_QI_'+tip+'.'+field)
+pile = png('ui/QiSeaPile.png', (256,256))
+assert pile.getchannel('A').getextrema() == (0,255), 'Qi Sea: transparent pile icon missing'
 avatar = png('characters/QiSeaAncestor.png', (1086,1448))
 alpha_min, alpha_max = avatar.getchannel('A').getextrema()
 assert alpha_min == 0 and alpha_max > 0, 'Qi Sea Ancestor needs a transparent background and visible artwork'
@@ -157,8 +159,8 @@ for prefix in ('GZR_KZB_MARKET_', 'GZR_KZB_INQUIRY_', 'GZR_KZB_FURNACE_', 'GZR_K
     assert keys and keys == {k for k in tables['eng','card_selection'] if k.startswith(prefix)}
     for k in keys: check('card_selection', k)
 qi_prompts = {'GZR_KZB_QI_' + k for k in 'INHALE SKIP ABSORB EXHALE SAC HARVEST_CHOOSE HIDE LEGACY'.split()}
-qi_prompts.update('GZR_KZB_QI_UI_' + k for k in ('FOLD OPEN STATS INHALE VENT ABSORB SPLIT KEEP_ON KEEP_OFF '
-                  'PREVIOUS NEXT BLADE AEGIS WIND VITAL TAINTED PRIMAL INHALE_BOTTOM HOST').split())
+qi_prompts.update('GZR_KZB_QI_UI_' + k for k in ('PILE ARTS CLOSE LEFT RIGHT PAD EMPTY PAGES PAD_PAGES DEPTH DAMAGE LOCKED '
+                  'INHALE VENT ABSORB SPLIT KEEP_ON KEEP_OFF BLADE AEGIS WIND VITAL TAINTED PRIMAL INHALE_BOTTOM HOST').split())
 for button in 'ORDER TO_TOP TO_BOTTOM PLACE DELEGATE DRAIN HIDE DETONATE'.split():
     qi_prompts.update('GZR_KZB_QI_UI_' + button + suffix for suffix in ('', '_HINT'))
 qi_prompts.add('GZR_KZB_INQUIRY_QI_LAND')
