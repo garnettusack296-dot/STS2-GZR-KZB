@@ -103,9 +103,9 @@ internal static class LineageSmokeCheck
         var cards = ModelDb.AllCards.ToArray();
         var expansion = cards.Where(c => c.GetType().Assembly == typeof(Entry).Assembly).ToArray();
 #if MY_GUZHENREN
-        const int count = 433, vitalCount = 14;
+        const int count = 437, vitalCount = 14;
 #else
-        const int count = 437, vitalCount = 15;
+        const int count = 441, vitalCount = 15;
 #endif
         Require(expansion.Length == count, "extension cards: " + expansion.Length);
         foreach (var model in expansion)
@@ -171,13 +171,22 @@ internal static class LineageSmokeCheck
         Require(new LocString("card_keywords", ParentMod.Keyword + "GZR_KZB_PATH_QI.title").GetFormattedText() is "气道" or "Qi Path",
             "Qi header missing for active parent");
         var qiCards = expansion.Where(c => c.Tags.Contains(qi)).ToArray();
-        Require(qiCards.Length == 33 && qiCards.OfType<OpeningCard>().Count() == 4 &&
+        Require(qiCards.Length == 37 && qiCards.OfType<OpeningCard>().Count() == 4 &&
             qiCards.OfType<PathVitalGu>().Single() is XiaoJiaZiQiGu &&
             qiCards.All(c => GuZhenRenTagRules.GetEffectiveDaoTags(c).Contains(qi)), "Qi tag registration");
         var qiRewards = qiCards.Where(MainDaoResonanceSystem.IsStandardDroppableCard).ToArray();
         Require(qiRewards.Length == 20 && qiRewards.All(c => c is QiCard) &&
             qiRewards.Count(c => c is QiCard { Rank:0 }) == 5 &&
-            qiCards.OfType<ExtensionShaZhaoCardBase>().Count() == 8, "Qi reward split");
+            qiCards.OfType<ExtensionShaZhaoCardBase>().Count() == 9, "Qi reward split");
+        var forms = qiCards.OfType<ThreeQiForm>().ToArray();
+        Require(forms.Length == 3 && forms.All(c => c.Rarity == CardRarity.Token && !c.CanBeGeneratedInCombat &&
+            !c.CanBeGeneratedByModifiers && !c.IsAllowedInBlitz && c.EnergyCost.Canonical == 0 &&
+            c.Keywords.Contains(CardKeyword.Exhaust) && c.Keywords.Contains(CardKeyword.Ethereal)), "Three Qi forms");
+        foreach (var form in forms) CheckCard(form, 500, 380, 0);
+        Require(ModelDb.Card<SanQiGuiLai>() is { Rank: 8, Type: CardType.Skill, EnergyCost.Canonical: 3 } &&
+            ModelDb.Relic<RecipeSanQiGuiLai>().Ingredients.Count == 4 &&
+            ModelDb.Power<TianQiShiHengPower>().Icon.GetWidth() == 88 && ModelDb.Power<DiQiShiHengPower>().Icon.GetWidth() == 88 &&
+            ModelDb.Power<RenQiShiHengPower>().Icon.GetWidth() == 88, "Triple Qi Retraction");
         foreach (var card in qiRewards) CheckCard(card, 500, 380, 1);
         Require(ModelDb.Power<QiDaoDaoHenPower>().Icon.GetWidth() == 88, "Qi Dao Mark icon");
         Require(ModSettingsPage.ResolvePath("soul") == ExpansionDaoTags.HunDao, "Soul preference missing");
@@ -273,8 +282,8 @@ internal static class LineageSmokeCheck
             .GetMethod("GetAllRecipes", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null,null)!;
         var recipes = registered.OfType<ExtensionRecipeRelicBase>().ToArray();
         var qiRecipes = recipes.Where(r => GuZhenRenTagRules.HasEffectiveTag(r.RewardCard, qi)).ToArray();
-        Require(recipes.Length == 58 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 58 &&
-            qiRecipes.Length == 8, "drop bridge count " + recipes.Length);
+        Require(recipes.Length == 59 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 59 &&
+            qiRecipes.Length == 9, "drop bridge count " + recipes.Length);
         foreach (var recipe in qiRecipes)
         {
             var move = recipe.RewardCard;

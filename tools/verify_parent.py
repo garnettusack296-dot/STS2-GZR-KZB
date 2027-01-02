@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 # Both variants receive 81 common starting cards + 3 specific to their own Enslavement system.
-CARD_COUNTS = {'GuZhenRen': 437, 'MyGuZhenRen': 433}
+CARD_COUNTS = {'GuZhenRen': 441, 'MyGuZhenRen': 437}
 
 
 def check(log, parent=None):
@@ -17,8 +17,8 @@ def check(log, parent=None):
     loaded = re.findall(r'Finished mod initialization .*\(GZR_KZB\.((?:My)?GuZhenRen)\)\.', log)
     assert loaded == [parent], f'expected exactly one game-loaded component for {parent}, got {loaded}'
     original = parent == 'GuZhenRen'
-    cards, relics = CARD_COUNTS[parent], 93
-    powers, tags = (98, 5) if original else (95, 4)
+    cards, relics = CARD_COUNTS[parent], 94
+    powers, tags = (101, 5) if original else (98, 4)
     ops = cards + relics + powers + tags
     assert f"Processed assembly 'GZR_KZB.{parent}': {ops} operation(s), {ops} succeeded, 0 failed" in log, f'expected {ops} registrations'
     for kind, expected, suffix in [('card', cards, 'CardPool'), ('relic', relics, 'RelicPool'), ('power', powers, '')]:
@@ -44,12 +44,13 @@ def check(log, parent=None):
                  'QiWall', 'QiShear', 'YiQiDaQinNa', 'WuLiangQiHai', 'XiXi', 'HuAng', 'InquiryXiDi', 'InquiryHuDi',
                  'TianQiXianGu', 'DiQiXianGu', 'RenQiXianGu', 'ShangQiXianGu', 'XiaQiXianGu', 'QiNangGu',
                  'TuQiRuLanFragment', 'QiQunYunBaoFragment', 'LongQiFragment', 'GuiHaiQiZong',
-                 'ShangQiBuJieXiaQi', 'InquiryQiAvatar', 'InquiryQiPlot'):
+                 'ShangQiBuJieXiaQi', 'InquiryQiAvatar', 'InquiryQiPlot', 'SanQiGuiLai',
+                 'TianQiGuiLai', 'DiQiGuiLai', 'RenQiGuiLai'):
         assert f'[GZR_KZB] [Content] Registered card: {name} (' in log, name
     for name in ('RecipeXinJinHuoChuan', 'RecipeTouDeGuangYin', 'RecipeYiRuoShengQiang', 'TribulationLedger', 'RecipeQianJie',
                  'XiDi', 'HuDi', 'TwoMillionQi', 'RecipeQiWall', 'RecipeQiShear', 'RecipeYiQiDaQinNa',
                  'RecipeWuLiangQiHai', 'RecipeXiXi', 'RecipeHuAng', 'RecipeGuiHaiQiZong', 'RecipeShangQiBuJieXiaQi',
-                 'QiGongGuo', 'QiIron', 'QiOrchid', 'QiDragon', 'QiScale', 'QiLion', 'QiLegacy'):
+                 'QiGongGuo', 'QiIron', 'QiOrchid', 'QiDragon', 'QiScale', 'QiLion', 'QiLegacy', 'RecipeSanQiGuiLai'):
         assert f'[GZR_KZB] [Content] Registered relic: {name} (' in log, name
     for name in ('PassTorchPower', 'HeroesPower', 'RefractionPower', 'RainbowStepPower', 'RainbowReturnPower', 'PrismaticPower',
                  'AftertastePower', 'LuHuoPower', 'LianDaoHenPower', 'ShengLianPower', 'RuleChainPower', 'RuleFloorPower',
@@ -59,7 +60,8 @@ def check(log, parent=None):
                  'RuleStrongPower', 'RuleWeakPower', 'RuleMightPower', 'RuleDiminishPower', 'UnderdogPower', 'QianJieSealPower',
                  'RuleNextHitPower', 'RuleAmplifyPower', 'RuleGatePower', 'RuleLinkPower',
                  'QiDaoDaoHenPower', 'ZhaoQiPower', 'DaQiPower', 'WuLiangQiHaiPower', 'FengQiPower', 'YingQiPower',
-                 'TianQiPower', 'DiQiPower', 'RenQiPower', 'BreathlessPower'):
+                 'TianQiPower', 'DiQiPower', 'RenQiPower', 'BreathlessPower',
+                 'TianQiShiHengPower', 'DiQiShiHengPower', 'RenQiShiHengPower'):
         assert f'[GZR_KZB] [Content] Registered power: {name} (' in log, name
     for name in ('StartFlurry','StartRelic','StartCutoff','OpeningDelayPower','StartRibsPower','StoredLuckPower',
                  'ShuiYunPower','JinYunPower','MuYunPower','HuoYunPower','TuYunPower','ShiYunPower','ZouYunPower'):

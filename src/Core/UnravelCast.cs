@@ -56,7 +56,7 @@ internal static class UnravelCast
 
     private static bool Begin(NHandCardHolder __0, bool __1)
     {
-        if (__0.CardModel is not (JieXianGu or QianJie)) return true;
+        if (!UnravelRules.Spell(__0.CardModel)) return true;
         var source = __0.CardModel;
         if (source != null && LocalContext.IsMe(source.Owner) && CanStart(source))
             UnravelSight.Start(source, __1);
@@ -69,15 +69,18 @@ internal static class UnravelCast
 
     internal static bool CanStart(CardModel card) => CanCommit(card) && !CombatManager.Instance.PlayerActionsDisabled;
 
-    // The printed 3 is the maximum. Quote a lower base through the very same local and
+    internal static bool Healing(SanQiGuiLai card) => Active.TryGetValue(card, out var cast) &&
+        cast.Aim.Kind == UnravelKind.QiHeal && cast.Aim.Unit == card.Owner.Creature;
+
+    // Quote the chosen base through the very same local and
     // global modifiers (One, Bellows, free copies). Do not add/remove modifiers or fire
     // EnergyCostChanged while hovering. This scope never crosses an await.
     private static T WithTier<T>(CardModel card, int tier, Func<T> query)
     {
-        if (card is not QianJie || tier == 3) return query();
+        if (!(card is QianJie && tier < 3 || card is SanQiGuiLai && tier == 4)) return query();
         var cost = card.EnergyCost;
         if (BaseCost?.GetValue(cost) is not int original) throw new MissingFieldException("CardEnergyCost._base");
-        BaseCost.SetValue(cost, Math.Min(original, tier));
+        BaseCost.SetValue(cost, card is SanQiGuiLai ? original + 1 : Math.Min(original, tier));
         try { return query(); }
         finally { BaseCost.SetValue(cost, original); }
     }
@@ -106,7 +109,7 @@ internal static class UnravelCast
     {
         var db = NetCombatCardDb.Instance;
         var msg = action.Message;
-        if (!db.TryGetCard(msg.Source, out var source) || source is not (QianJie or JieXianGu) ||
+        if (!db.TryGetCard(msg.Source, out var source) || source == null || !UnravelRules.Spell(source) ||
             source.Owner != action.Player || !CanCommit(source)) return;
         CardModel? item = null;
         if (msg.Card is { } id && (!db.TryGetCard(id, out item) || item == null)) return;

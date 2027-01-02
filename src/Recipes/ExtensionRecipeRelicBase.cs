@@ -19,6 +19,11 @@ public sealed record ExtensionRecipeIngredient(
     Func<CardModel, bool> Matches)
 {
     public LocString Prompt => new("card_selection", PromptKey);
+
+    // Matches identifies the real material (e.g. for core priority). Crafting
+    // and missing-material hints must also agree on permitted substitutes.
+    internal bool AllowWildcard { get; init; } = true;
+    internal bool Accepts(CardModel card) => Matches(card) || AllowWildcard && card is FangWeiGu { IsUpgraded: true };
 }
 
 /// <summary>

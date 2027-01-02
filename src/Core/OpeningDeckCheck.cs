@@ -93,8 +93,8 @@ internal static class OpeningDeckCheck
             return options;
         }
         var preferred = Prefer(ExtensionRecipeRegistry.ResolveAll());
-        Check(preferred.Count == 6 && preferred.All(r => r is RecipeQiWall or RecipeQiShear or RecipeYiQiDaQinNa or
-            RecipeWuLiangQiHai or RecipeShangQiBuJieXiaQi or RecipeGuiHaiQiZong), "Qi recipe priority before gaining either domain");
+        Check(preferred.Count == 7 && preferred.All(r => r is RecipeQiWall or RecipeQiShear or RecipeYiQiDaQinNa or
+            RecipeWuLiangQiHai or RecipeShangQiBuJieXiaQi or RecipeGuiHaiQiZong or RecipeSanQiGuiLai), "Qi recipe priority before gaining either domain");
         var owned = player.RunState.CreateCard<Shazhao.QiWall>(player);
         player.Deck.AddInternal(owned, silent: true);
         try

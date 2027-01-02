@@ -45,7 +45,7 @@ internal static class QiMoveCheck
         var pool = player.Character.CardPool.AllCards.Where(c => c.Tags.Contains(qi)).ToArray();
         var recipes = ExtensionRecipeRegistry.ResolveAll().OfType<ExtensionRecipeRelicBase>()
             .Where(r => r.RewardCard.Tags.Contains(qi)).ToArray();
-        Check(recipes.Length == 8 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 8, "recipe registry");
+        Check(recipes.Length == 9 && recipes.Select(r => r.RewardCard.Id).Distinct().Count() == 9, "recipe registry");
         // The original fragment pair against all finished recipes. New fragments have their own fixture.
         var source = CardCreationOptions.ForRoom(player, RoomType.Monster).WithFilter(c =>
             c is QiWallFragment or QiShearFragment || c is ExtensionShaZhaoCardBase && c.Tags.Contains(qi));

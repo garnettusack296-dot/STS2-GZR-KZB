@@ -115,12 +115,16 @@ internal static class Pilgrimage
     private static IEnumerable<(CardModel Move, Func<CardModel,bool>[] Slots)> Formulas(Player player)
     {
         foreach (var formula in ExtensionRecipeCraftSystem.GetAvailableRecipes(player).Where(r => !r.IsMelted))
-            yield return (formula.RewardCard, formula.Ingredients.Select(i => i.Matches).ToArray());
+            yield return (formula.RewardCard, formula.Ingredients.Select(i => (Func<CardModel,bool>)i.Accepts).ToArray());
         if (NativeMatch?.ReturnType != typeof(bool)) yield break;
         foreach (var recipe in player.Relics.OfType<Parent.Relics.AbstractRecipeRelic>().Where(r => !r.IsMelted && !r.IsCrafted))
         {
             if (NativeMove?.GetValue(recipe) is not CardModel move || NativeSlots?.GetValue(recipe) is not IEnumerable slots) continue;
-            var matchers = slots.Cast<object>().Select(s => NativeMatch.CreateDelegate<Func<CardModel,bool>>(s)).ToArray();
+            var matchers = slots.Cast<object>().Select(s =>
+            {
+                var matches = NativeMatch.CreateDelegate<Func<CardModel,bool>>(s);
+                return (Func<CardModel,bool>)(card => card is FangWeiGu { IsUpgraded: true } || matches(card));
+            }).ToArray();
             yield return (move, matchers);
         }
     }
@@ -134,7 +138,7 @@ internal static class Pilgrimage
         {
             for (int i = 0; i < deck.Count; ++i)
             {
-                if (seen[i] || deck[i] is OpeningCard || !(deck[i] is FangWeiGu { IsUpgraded:true } || slots[slot](deck[i]))) continue;
+                if (seen[i] || deck[i] is OpeningCard || !slots[slot](deck[i])) continue;
                 seen[i] = true;
                 if (assigned[i] != 0 && !Place(assigned[i]-1, seen)) continue;
                 assigned[i] = slot+1;

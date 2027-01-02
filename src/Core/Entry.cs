@@ -57,6 +57,7 @@ public static class Entry
         HeavenRouteLog.Initialize();
         CourtChallenge.Initialize();
         QiDuke.Initialize();
+        ThreeQiEffects.Initialize();
         TribulationBalance.Initialize();
         PeerPreviewGuard.Initialize();
         RuleIntent.Initialize();
@@ -147,6 +148,7 @@ public static class Entry
         ExtensionRecipeRegistry.Register<RecipeHuAng>();
         ExtensionRecipeRegistry.Register<RecipeGuiHaiQiZong>();
         ExtensionRecipeRegistry.Register<RecipeShangQiBuJieXiaQi>();
+        ExtensionRecipeRegistry.Register<RecipeSanQiGuiLai>();
         RefiningRestSite.Initialize();
         Events.RefinementEvents.Initialize();
         Ascension.Initialize();

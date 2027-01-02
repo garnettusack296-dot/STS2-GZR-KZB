@@ -215,7 +215,7 @@ public static class ExtensionRecipeCraftSystem
     {
         if (!MatchesIngredient(ingredients[index], candidate)) return false;
         if (index + 1 == ingredients.Count) return true;
-        return CanMatchIngredients(ingredients, remaining.Where(c => c != candidate).ToList(), index + 1);
+        return CanMatchIngredients(ingredients, remaining.Where(c => !ReferenceEquals(c, candidate)).ToList(), index + 1);
     }
 
     internal static bool CanMatchIngredients(
@@ -228,23 +228,11 @@ public static class ExtensionRecipeCraftSystem
             return true;
         }
 
-        var ingredient = ingredients[index];
-        for (var i = 0; i < remainingCards.Count; i++)
-        {
-            var card = remainingCards[i];
-            if (!MatchesIngredient(ingredient, card))
-            {
-                continue;
-            }
-
-            remainingCards.RemoveAt(i);
-            if (CanMatchIngredients(ingredients, remainingCards, index + 1))
-            {
-                return true;
-            }
-
-            remainingCards.Insert(i, card);
-        }
+        // Use the picker's exact same rule: a second copy is fine, a second
+        // reference to the card already selected is not another ingredient.
+        if (remainingCards.Count < ingredients.Count - index) return false;
+        foreach (var card in remainingCards)
+            if (CanSelect(ingredients, remainingCards, index, card)) return true;
 
         return false;
     }
@@ -252,7 +240,7 @@ public static class ExtensionRecipeCraftSystem
     private static bool MatchesIngredient(ExtensionRecipeIngredient ingredient, CardModel card) =>
         card is not (Cards.OpeningCard or Cards.QiCard { Rank: 0 }) &&
         (card is not AbstractBenMingGuCard || EnterSynthesis != null) &&
-        (ingredient.Matches(card) || card is FangWeiGu { IsUpgraded: true });
+        ingredient.Accepts(card);
 }
 
 public sealed class AssembleExtensionShaZhaoRestSiteOption : ModRestSiteOptionTemplate

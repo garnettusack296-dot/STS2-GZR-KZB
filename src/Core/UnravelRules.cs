@@ -15,7 +15,8 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace GZR_KZB.Core;
 
-internal enum UnravelKind { Self, Enemy, Intent, Purge, Upgrade, Draw, Discard, Exhaust }
+// Append only: existing values are part of the recorded direct-aim action.
+internal enum UnravelKind { Self, Enemy, Intent, Purge, Upgrade, Draw, Discard, Exhaust, QiHeal, QiStrike }
 
 // Identities are resolved per peer. The quoted price is only a ceiling, not an override.
 internal sealed record UnravelTarget(UnravelKind Kind, Creature? Unit = null, CardModel? Item = null)
@@ -24,6 +25,8 @@ internal sealed record UnravelTarget(UnravelKind Kind, Creature? Unit = null, Ca
     {
         UnravelKind.Purge or UnravelKind.Upgrade or UnravelKind.Discard => 1,
         UnravelKind.Draw or UnravelKind.Self => 2,
+        UnravelKind.QiHeal => 4,
+        UnravelKind.QiStrike => 0,
         _ => 3
     };
 
@@ -39,7 +42,7 @@ internal sealed record UnravelTarget(UnravelKind Kind, Creature? Unit = null, Ca
 internal static class UnravelRules
 {
     internal const int Strike = 24;
-    internal static bool Spell(CardModel? card) => card is JieXianGu or QianJie;
+    internal static bool Spell(CardModel? card) => card is JieXianGu or QianJie or SanQiGuiLai or ThreeQiForm;
     internal static bool Harmful(CardModel card) => card.Type is CardType.Status or CardType.Curse;
     internal static bool Trainable(CardModel card) => card.IsUpgradable && card is not AbstractBenMingGuCard && !Harmful(card);
     internal static bool Recoverable(CardModel card) => card is not QianJie;
@@ -82,6 +85,17 @@ internal static class UnravelRules
         if (!Live(source)) yield break;
         var owner = source.Owner;
         var me = owner.Creature;
+        if (source is SanQiGuiLai or ThreeQiForm)
+        {
+            bool main = source is SanQiGuiLai;
+            if (main && ThreeQiEffects.IsSealed(owner)) yield break;
+            foreach (var target in QiAction.Targets(owner))
+                yield return new(main ? UnravelKind.Enemy : UnravelKind.QiStrike, target);
+            if (main) yield return new(UnravelKind.QiHeal, me);
+            else foreach (var ally in me.CombatState!.PlayerCreatures)
+                if (ally.IsHittable && ally.CombatId != null) yield return new(UnravelKind.QiStrike, ally);
+            yield break;
+        }
         var hand = owner.PlayerCombatState!.Hand;
         bool full = source is QianJie;
         if (me.Powers.Any(p => CanDispel(p, true)) || full && hand.Cards.Any(Harmful))

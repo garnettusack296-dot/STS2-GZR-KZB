@@ -137,7 +137,7 @@ if args.log:
     for check in (f'{CARD_COUNTS[parent]} extension cards loaded with portraits and formatted text.',
                   '19 Human Path cards and 7 Refinement Path moves passed.',
                   f'{vital_count} vital cards x 9 ranks and {path_count * 16} drafts passed.',
-                  '30 recipes and moves passed; 58 extension recipes in workshop pool.',
+                  '30 recipes and moves passed; 59 extension recipes in workshop pool.',
                   '53 relics, linked luck and renewal passed.',
                   f'{path_count} heirloom filters and reward exclusions passed.'):
         assert '[Lineage] '+check in log, check

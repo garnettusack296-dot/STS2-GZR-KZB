@@ -1,6 +1,6 @@
 param(
     [switch]$Combat,
-    [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad','rule','theft','wind','earth','bone','metal','luck','roots','taste','foodoffers','light','lightmoves','retinue','retinuebook','soulgrowth','human','humanroute','ascend','furnace','opportunity','market','pace','tribulation','parentcards','qi','qimoves','qiarts','qifruit','qigu','qilegacy','qiitems','qiduke')][string[]]$CombatOnly,
+    [ValidateSet('crown','seal','arts','court','moves','realm','road','tempo','wolves','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad','rule','theft','wind','earth','bone','metal','luck','roots','taste','foodoffers','light','lightmoves','retinue','retinuebook','soulgrowth','human','humanroute','ascend','furnace','opportunity','market','pace','tribulation','parentcards','qi','qimoves','qiarts','qifruit','qigu','qilegacy','qiitems','qiduke','sanqi')][string[]]$CombatOnly,
     [string]$Game='D:\steam\steamapps\common\Slay the Spire 2',
     [string]$Workshop='D:\steam\steamapps\workshop\content\2868840',
     [string]$Python='python',
@@ -142,7 +142,7 @@ try {
         try {
             Build-Expansion -WithTests
             $filters=if ($CombatOnly) { $CombatOnly } else { 'arts','court','moves','realm','comfort','soul','canon','feast','renewal','exhaust','marks','all','balance' }
-            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad','rule','theft','wind','earth','bone','metal','luck','roots','taste','foodoffers','light','lightmoves','retinue','retinuebook','soulgrowth','human','humanroute','ascend','furnace','opportunity','market','pace','tribulation','parentcards','qi','qimoves','qiarts','qifruit','qigu','qilegacy','qiitems','qiduke') }
+            if ($IncludeRoutes) { $filters += @('road','tempo','wolves','crown','seal','soului','act4','future','voice','time','duke','party','slaves','refine','refinecamp','refineevents','refinepool','refinemoves','refinepaths','refineroad','opening','openplay','openroad','rule','theft','wind','earth','bone','metal','luck','roots','taste','foodoffers','light','lightmoves','retinue','retinuebook','soulgrowth','human','humanroute','ascend','furnace','opportunity','market','pace','tribulation','parentcards','qi','qimoves','qiarts','qifruit','qigu','qilegacy','qiitems','qiduke','sanqi') }
             foreach ($parent in 'MyGuZhenRen','GuZhenRen') {
                 foreach ($filter in $filters) {
                     if ($filter -in 'wolves','retinue','retinuebook' -and $parent -ne 'GuZhenRen') { continue }

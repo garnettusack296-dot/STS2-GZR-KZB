@@ -31,7 +31,10 @@ def rank_of(base, body):
         return re.search(r'override int Rank => (\d+);', read(root / 'src/Cards/ElementLuckPaths.cs'))[1]
     if base in ('AbstractBenMingGuCard', 'PathVitalGu'):
         return '本命'
-    if base in ('ExtensionShaZhaoCardBase', 'SoulOrder', 'SoulDestiny', 'RetiredKillCard', 'PilgrimageChoice', 'ModCardTemplate'):
+    if base == 'ExtensionShaZhaoCardBase':
+        declared = re.search(r'override int Rank => (\d+);', body)
+        return declared[1] if declared else '—'
+    if base in ('ThreeQiForm', 'SoulOrder', 'SoulDestiny', 'RetiredKillCard', 'PilgrimageChoice', 'ModCardTemplate'):
         return '—'
     if base in ('BoneGu', 'MetalGu', 'TemperedGu', 'WillGu'):
         return re.search(r'R\.\w+, (\d+)', body)[1]

@@ -102,6 +102,7 @@ internal static class RulePricing
     {
         if (__1 is DouXianGu duel) __result = Math.Min(__result, duel.Left);
         if (__1 is TouShengXianGu life) __result = Math.Min(__result, life.Remaining);
+        if (__1 is Shazhao.SanQiGuiLai or ThreeQiForm) __result = Math.Min(__result, 1);
     }
 
     private static void Label(NCard __instance, PileType __0, MegaLabel ____energyLabel)

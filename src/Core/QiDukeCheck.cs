@@ -15,6 +15,7 @@ using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Models.Acts;
 using MegaCrit.Sts2.Core.Models.Powers;
 using MegaCrit.Sts2.Core.Multiplayer;
+using MegaCrit.Sts2.Core.Rooms;
 using MegaCrit.Sts2.Core.Runs;
 using MegaCrit.Sts2.Core.TestSupport;
 using MegaCrit.Sts2.Core.Unlocks;
@@ -43,6 +44,10 @@ internal static class QiDukeCheck
         await Phase(1, "separate");
         await Phase(1, "full");
         GD.Print("[CombatCheck] Qi Duke: separate decks, no shared set, real and fused sets, one counter, original phase and heal passed");
+        await FirstLife(1, party: false);
+        var sealedPair = await FirstLife(1, party: true);
+        Check(sealedPair == await FirstLife(2, party: true), "Three Qi state or RNG depends on local player");
+        GD.Print("[CombatCheck] Qi Duke: undrawn solo, spent and sealed teammate, three strikes through wall and scales, first-life victory passed");
     }
 
     private static async Task Walls(Player p, RunState run)
@@ -109,6 +114,74 @@ internal static class QiDukeCheck
         GD.Print("[CombatCheck] Qi Duke: queue, Xi shared use, empty draw, both walls, 60/17/21 HP -> 3/1/2 physical cards passed");
     }
 
+    private static async Task<string> FirstLife(ulong viewer, bool party)
+    {
+        var a = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1);
+        var holder = party ? Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 2) : a;
+        Player[] players = party ? [a, holder] : [a];
+        var run = RunState.CreateForTest(players, [ModelDb.Act<Overgrowth>()], seed: "QI-DUKE-FIRST");
+        LocalContext.NetId = viewer;
+        RunManager.Instance.SetUpTest(run, new NetSingleplayerGameService(), shouldSave: false);
+        try
+        {
+            LocalContext.NetId = viewer;
+            holder.Deck.AddInternal(run.CreateCard<Shazhao.SanQiGuiLai>(holder), silent: true);
+            PartyWireCheck.RebuildRemote(run, viewer);
+            var combat = await CombatSmokeCheck.EnterEncounter<Parent.Encounters.LongGongEncounter>(run);
+            var room = (CombatRoom)run.CurrentRoom!;
+            var boss = combat.Enemies.Single(e => e.Monster is Parent.Monsters.LongGong);
+            var dragon = (Parent.Monsters.LongGong)boss.Monster!;
+            var wall = combat.Enemies.Single(e => e.Monster is Parent.Monsters.QiQiang);
+            var card = holder.PlayerCombatState!.AllCards.OfType<Shazhao.SanQiGuiLai>().Single();
+            var ctx = new ThrowingPlayerChoiceContext();
+            if (!party)
+            {
+                if (card.Pile?.Type != PileType.Draw) await CardPileCmd.Add(card, PileType.Draw, skipVisuals: true);
+                Check(card.Pile?.Type == PileType.Draw && !ThreeQiEffects.IsSealed(holder), "undrawn move setup");
+            }
+            else
+            {
+                await CardCmd.Exhaust(ctx, card, skipVisuals: true);
+                var hp = boss.CurrentHp;
+                var wallHp = wall.CurrentHp;
+                var scales = boss.GetPowerAmount<JiuLongWenHuShenPower>();
+                var hit = Math.Max(1, boss.MaxHp / 10);
+                CardModel[] forms = [combat.CreateCard<TianQiGuiLai>(holder), combat.CreateCard<DiQiGuiLai>(holder),
+                    combat.CreateCard<RenQiGuiLai>(holder)];
+                for (var i = 0; i < forms.Length; i++)
+                {
+                    await ThreeQiEffects.Strike(ctx, forms[i], boss, i);
+                    Check(boss.CurrentHp == hp - hit * (i == 2 ? 4 : i + 1) && wall.CurrentHp == wallHp &&
+                        scales > 0 && boss.GetPowerAmount<JiuLongWenHuShenPower>() == scales,
+                        $"form {i}: HP {hp}->{boss.CurrentHp}, wall {wallHp}->{wall.CurrentHp}, scales {scales}->{boss.GetPowerAmount<JiuLongWenHuShenPower>()}");
+                }
+                Check(card.Pile?.Type == PileType.Exhaust && ThreeQiEffects.IsSealed(holder) && !ThreeQiEffects.IsSealed(a),
+                    "spent and sealed teammate setup");
+            }
+            var snapshot = PartyWireCheck.Snapshot(run);
+            Check(wall.IsAlive && holder.Deck.Cards.Any(c => c is Shazhao.SanQiGuiLai), "missing wall or permanent move");
+            if (party)
+            {
+                // Lethal true damage must reach him even with the protector still up.
+                await CreatureCmd.SetCurrentHp(boss, 1);
+                await ThreeQiEffects.Strike(ctx, combat.CreateCard<TianQiGuiLai>(a), boss, 0);
+            }
+            else
+            {
+                // Owning the card suppresses revival, not the wall's ordinary redirection.
+                await CreatureCmd.Kill(boss);
+                Check(wall.IsDead && boss.CurrentHp == boss.MaxHp, "ordinary kill no longer hit the wall");
+                await CreatureCmd.Kill(boss);
+            }
+            Check(boss.IsDead && wall.IsDead && !dragon.IsInSecondPhase && !dragon.ShouldStopCombatFromEnding(),
+                $"first life: viewer={viewer}, party={party}, boss={boss.CurrentHp}, wall={wall.CurrentHp}");
+            await CombatManager.Instance.CheckWinCondition();
+            Check(room.IsPreFinished && !CombatManager.Instance.IsInProgress, "first life did not award normal victory");
+            return snapshot;
+        }
+        finally { RunManager.Instance.CleanUp(); }
+    }
+
     private static async Task<string> Phase(ulong viewer, string scenario)
     {
         var a = Player.CreateForNewRun<FangYuanCharacter>(UnlockState.all, 1);
@@ -152,9 +225,12 @@ internal static class QiDukeCheck
                     "wall drain crossed player ownership");
                 a.RemoveRelicInternal(a.GetRelic<XiDi>()!, silent: true);
             }
+            // Full ingredients and even a temporary battle copy are not a crafted permanent move.
+            if (scenario == "full")
+                await CardPileCmd.Add(combat.CreateCard<Shazhao.SanQiGuiLai>(a), PileType.Exhaust, skipVisuals: true);
             await CreatureCmd.Kill(combat.Enemies.Single(e => e != boss), true);
             await CreatureCmd.Kill(boss);
-            Check(!dragon.IsInSecondPhase && boss.IsAlive && !dragon.ShouldAllowHitting(boss), "skipped transition");
+            Check(!dragon.IsInSecondPhase && boss.IsAlive && !dragon.ShouldAllowHitting(boss) && dragon.ShouldStopCombatFromEnding(), "skipped transition");
             await CombatSmokeCheck.NextPlayerTurn(a, combat);
             var full = scenario == "full";
             Check(dragon.IsInSecondPhase && boss.CurrentHp == boss.MaxHp && dragon.ShouldAllowHitting(boss) &&

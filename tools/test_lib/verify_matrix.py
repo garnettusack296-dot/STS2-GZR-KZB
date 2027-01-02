@@ -17,7 +17,7 @@ class MatrixTests(unittest.TestCase):
             'arts court moves realm comfort soul canon feast renewal exhaust marks all balance '
             'road tempo wolves crown seal soului act4 future voice time duke party slaves '
             'refine refinecamp refineevents refinepool refinemoves refinepaths refineroad opening openplay openroad rule theft wind earth bone metal luck roots taste foodoffers light lightmoves retinue retinuebook soulgrowth human humanroute ascend furnace opportunity market pace tribulation parentcards qi qimoves '
-            'qiarts qifruit qigu qilegacy qiitems qiduke'.split()))
+            'qiarts qifruit qigu qilegacy qiitems qiduke sanqi'.split()))
         for group in ALL_FILTERS:
             self.assertEqual(select(group), (group,))
         for name, groups in FEATURES.items():
@@ -29,6 +29,7 @@ class MatrixTests(unittest.TestCase):
     def test_features(self):
         self.assertEqual(select('气道二期'), ('qiarts','qifruit','qigu','qilegacy','qiitems','qiduke'))
         self.assertLessEqual(set(select('气道二期')), set(select('气道')))
+        self.assertLessEqual({'sanqi','qiduke','duke','rule','opening','refine','exhaust'}, set(select('三气归来')))
         self.assertLessEqual({'qi','qimoves','ascend','opportunity','refinecamp','all'}, set(select('气道')))
         self.assertEqual(select('灾劫'), ('tribulation', 'ascend', 'opportunity', 'pace'))
         self.assertEqual(select('原版卡牌'), ('parentcards', 'comfort', 'opening', 'openplay', 'openroad', 'balance', 'exhaust'))

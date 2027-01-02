@@ -35,6 +35,7 @@ internal sealed partial class UnravelSight : Control, IScreenContext
     private MegaLabel? _cost;
     private string? _savedCost;
     private static readonly Color Jade = new("72efd4"), Gold = new("ffdb7a"), Dim = new("a89897");
+    private static readonly Color Danger = new("ff8775");
     public Control DefaultFocusedControl => this;
     private bool Replaying => _replay != null;
     private static string TextFor(string name) => new LocString("card_selection", "GZR_KZB_UNRAVEL_" + name).GetFormattedText();
@@ -185,6 +186,18 @@ internal sealed partial class UnravelSight : Control, IScreenContext
 
     private string Describe(UnravelTarget aim)
     {
+        if (_source is SanQiGuiLai or ThreeQiForm && aim.Unit is { } target)
+        {
+            var hintKey = aim.Kind switch
+            {
+                UnravelKind.QiHeal => target.HasPower<RenQiShiHengPower>() ? "NO_HEAL" : "HEAL",
+                UnravelKind.QiStrike => target.IsEnemy ? "HIT" : "FRIENDLY",
+                _ => target.Block > 0 ? "BACKLASH" : "OPEN"
+            };
+            var hint = new LocString("card_selection", "GZR_KZB_SAN_QI_" + hintKey);
+            hint.Add("Damage", _source is SanQiGuiLai ? ThreeQiEffects.BacklashAmount(_source.Owner) : ThreeQiEffects.StrikeAmount(target));
+            return target.Name + " · " + hint.GetFormattedText();
+        }
         if (aim.Kind == UnravelKind.Intent && aim.Unit is { } foe)
         {
             var parts = new List<string>();
@@ -204,17 +217,26 @@ internal sealed partial class UnravelSight : Control, IScreenContext
         return (what == null ? "" : what + " · ") + TextFor(key);
     }
 
+    private bool Hazard(Spot? spot) => spot?.Aim.Unit is { } unit && (_source switch
+    {
+        SanQiGuiLai => unit.IsEnemy ? unit.Block > 0 : unit.HasPower<RenQiShiHengPower>(),
+        ThreeQiForm => !unit.IsEnemy,
+        _ => false
+    });
+
     private void Preview()
     {
         var spot = Selected;
         var price = spot?.Price.ToString() ?? (_source is QianJie ? "1–3" : _source.EnergyCost.GetResolved().ToString());
         if (_cost != null && IsInstanceValid(_cost) && _cost.Text != price) _cost.SetTextAutoSize(price);
         var cost = Replaying ? TextFor("REPLAY") : price + " " + TextFor("COST");
-        var line = spot == null ? TextFor(_spots.Count == 0 ? "NONE" : "AIM") : Describe(spot.Aim);
+        var line = spot != null ? Describe(spot.Aim) : _source is SanQiGuiLai && ThreeQiEffects.IsSealed(_source.Owner)
+            ? new LocString("card_selection", "GZR_KZB_SAN_QI_SEALED").GetFormattedText()
+            : TextFor(_spots.Count == 0 ? "NONE" : "AIM");
         var enabled = spot?.Enabled != false;
         _hint.Position = new Vector2(Size.X * .07f, Size.Y * .085f);
         _hint.Size = new Vector2(Size.X * .86f, 78);
-        _hint.Modulate = enabled ? Gold : new Color("ff9d91");
+        _hint.Modulate = enabled && !Hazard(spot) ? Gold : Danger;
         _hint.Text = $"{_source.Title}   ·   {cost}   |   {line}" + (enabled ? "" : "   ·   " + TextFor("BLOCKED"));
         QueueRedraw();
     }
@@ -228,7 +250,7 @@ internal sealed partial class UnravelSight : Control, IScreenContext
         foreach (var spot in _spots)
         {
             bool hot = spot == focus;
-            var tint = !spot.Enabled ? Dim : hot ? Gold : Jade;
+            var tint = !spot.Enabled ? Dim : Hazard(spot) ? Danger : hot ? Gold : Jade;
             DrawRect(spot.Area, new Color(tint, hot ? .22f : .065f));
             DrawRect(spot.Area, tint, false, hot ? 4f : 2f);
             var badge = new Vector2(spot.Area.GetCenter().X, spot.Area.Position.Y + 13);
@@ -241,7 +263,7 @@ internal sealed partial class UnravelSight : Control, IScreenContext
         if (!Replaying && NPlayerHand.Instance?.GetCardHolder(_source) is { } holder)
             origin = Bounds(holder.Hitbox).GetCenter();
         var end = _directional && focus != null ? focus.Area.GetCenter() : mouse;
-        var color = focus == null ? Jade : focus.Enabled ? Gold : Dim;
+        var color = focus == null ? Jade : !focus.Enabled ? Dim : Hazard(focus) ? Danger : Gold;
         DrawLine(origin, end, new Color("162131"), 6, true);
         DrawLine(origin, end, color, 2, true);
         DrawArc(end, 14, 0, Mathf.Tau, 28, color, 3, true);

@@ -11,6 +11,7 @@ using MegaCrit.Sts2.Core.Entities.Players;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
 using MegaCrit.Sts2.Core.Hooks;
 using MegaCrit.Sts2.Core.Localization;
+using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Vfx;
 using MegaCrit.Sts2.Core.ValueProps;
 
@@ -48,6 +49,54 @@ internal static class QiDuke
             harmony.UnpatchAll(harmony.Id);
             Entry.Logger.Warn($"[QiDuke] Keeping the original Three Qi Returns: {ex.Message}");
         }
+
+        // Keep the ordinary contest independent if a later parent version changes its death hooks.
+        var counter = new Harmony(Entry.ModId + ".QiDuke.Counter");
+        try
+        {
+            var type = typeof(Parent.Monsters.LongGong);
+            var die = AccessTools.DeclaredMethod(type, nameof(MonsterModel.ShouldDie), [typeof(Creature)]);
+            var death = AccessTools.DeclaredMethod(type, nameof(MonsterModel.AfterDeath),
+                [typeof(PlayerChoiceContext), typeof(Creature), typeof(CardModel), typeof(bool), typeof(float)]);
+            if (die?.ReturnType != typeof(bool) || death?.ReturnType != typeof(Task))
+                throw new MissingMethodException("Long Gong death hooks changed");
+            counter.Patch(death, postfix: new HarmonyMethod(typeof(QiDuke), nameof(AfterDeath)));
+            counter.Patch(die, prefix: new HarmonyMethod(typeof(QiDuke), nameof(BeforeDeathCheck)));
+        }
+        catch (Exception ex)
+        {
+            counter.UnpatchAll(counter.Id);
+            Entry.Logger.Warn($"[QiDuke] Keeping Long Gong's original first life: {ex.Message}");
+        }
+    }
+
+    // Only ownership of the finished move matters, never the local viewer, battle copy or seal.
+    private static bool Countered(Parent.Monsters.LongGong boss, Creature dying) =>
+        dying == boss.Creature && dying.IsEnemy && !boss.IsInSecondPhase &&
+        dying.CombatState is { Encounter: Parent.Encounters.LongGongEncounter } combat &&
+        combat.Players.Any(p => p.Character is FangYuanCharacter && p.Deck.Cards.Any(c => c is Shazhao.SanQiGuiLai));
+
+    private static bool BeforeDeathCheck(Parent.Monsters.LongGong __instance, Creature __0, ref bool __result)
+    {
+        // Letting ShouldDie run even once would set the saved transition flag and block victory.
+        if (!Countered(__instance, __0)) return true;
+        __result = true;
+        return false;
+    }
+
+    private static void AfterDeath(Parent.Monsters.LongGong __instance, Creature __1, CardModel? __2, bool __3,
+        ref Task __result)
+    {
+        if (!__3 && Countered(__instance, __1)) __result = DismissGuards(__result, __1, __2);
+    }
+
+    private static async Task DismissGuards(Task original, Creature boss, CardModel? source)
+    {
+        await original;
+        // Native AfterDeath only dismisses survivors in phase two. Mirror it before combat removal.
+        if (boss.IsAlive || boss.CombatState is not { } combat) return;
+        var guards = combat.Enemies.Where(e => e != boss && e.IsAlive).ToArray();
+        if (guards.Length > 0) await CreatureCmd.Kill(guards, source, force: true);
     }
 
     private static Creature? Wall(Player p)

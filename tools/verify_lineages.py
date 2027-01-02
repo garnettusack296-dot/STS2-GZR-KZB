@@ -81,12 +81,18 @@ qi = {'Cards/QiCards':16, 'Shazhao/QiMoves':6, 'Recipes/QiRecipes':6, 'Core/QiIn
       'Cards/QiExpansion':9, 'Shazhao/QiLegacyMoves':2, 'Recipes/QiLegacyRecipes':2, 'Core/QiHarvest':2,
       'Powers/QiImmortals':3, 'Powers/BreathlessPower':1, 'Relics/QiHarvest':1, 'Relics/QiHeirlooms':6}
 files.update(qi)
+files.update({'Shazhao/SanQiGuiLai':1, 'Cards/ThreeQiForms':3, 'Powers/ThreeQiPowers':3, 'Recipes/RecipeSanQiGuiLai':1})
 duke = png('monsters/LongGong.png', (1752,1019))
 alpha = duke.getchannel('A')
 left,top,right,feet = alpha.getbbox()
 assert alpha.getextrema() == (0,255) and 0 < left < 80 and 0 < top < 90 and 1680 < right < 1752 and 990 < feet < 1019, 'Long Gong: check transparency, horns, tail and feet'
 assert all(alpha.getpixel(xy)>220 for xy in [(977,190),(980,300),(615,255),(1350,255),(1000,977)]), 'Long Gong: check painted landmarks'
-png('cards/SanQiGuiLai.png', (600,844), opaque=True)
+for key in ('OPEN', 'HEAL', 'NO_HEAL', 'BACKLASH', 'HIT', 'FRIENDLY', 'SEALED'):
+    check('card_selection', 'GZR_KZB_SAN_QI_'+key)
+for lang in ('zhs','eng'):
+    tables[lang,'card_keywords']=json.loads(load(f'localization/{lang}/card_keywords.json').read_text('utf-8-sig'))
+for tip in ('FORMS','FINISH','SEALED','DUKE'):
+    for field in ('title','description'): check('card_keywords','GZR_KZB_CANON_SAN_QI_'+tip+'.'+field)
 avatar = png('characters/QiSeaAncestor.png', (1086,1448))
 alpha_min, alpha_max = avatar.getchannel('A').getextrema()
 assert alpha_min == 0 and alpha_max > 0, 'Qi Sea Ancestor needs a transparent background and visible artwork'
@@ -149,17 +155,19 @@ for path,count in files.items():
             outline=png('relics/outline/'+name+'.png',(128,128))
             assert outline.getchannel('A').tobytes()==img.getchannel('A').tobytes(),name
             if name.startswith('Recipe'):
-                for slot in ('_CORE','_AUX'):
+                slots = ('_TIAN','_DI','_REN','_AUX') if name=='RecipeSanQiGuiLai' else ('_CORE','_AUX')
+                for slot in slots:
                     prompt='GZR_KZB_PATH_'+name[6:].upper()+slot
                     check('card_selection',prompt)
                     ingredient_prompts.add(prompt)
         elif table=='powers':
             check(table,key+'.smartDescription',path in refining);img=png('powers/'+name+'.png',(88,88));png('powers/'+name+'_p.png',(32,32))
-        else:img=png('cards/'+name+'.png',(600,844) if path.startswith('Shazhao') else (500,380),path in refining or path in breakthrough)
+        else:img=png('cards/'+name+'.png',(600,844) if path.startswith('Shazhao') else (500,380),
+                     path in refining or path in breakthrough or path in ('Shazhao/SanQiGuiLai','Cards/ThreeQiForms'))
         digest=hashlib.sha256(img.tobytes()).digest();assert digest not in hashes,name
         hashes.add(digest)
 
-assert len(ingredient_prompts)==84, 'expected two distinct prompts per recipe'
+assert len(ingredient_prompts)==88, 'expected four Three Qi prompts and two per other checked recipe'
 
 # Test fixtures also apply parent-specific powers that aren't shipped by both mods.
 sources='\n'.join(p.read_text('utf-8-sig') for p in (root/'src').rglob('*.cs') if not p.name.endswith('SmokeCheck.cs'))

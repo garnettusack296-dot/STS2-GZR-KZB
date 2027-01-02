@@ -742,6 +742,15 @@ internal static class CombatSmokeCheck
             if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
             return;
         }
+        if (filter == "sanqi")
+        {
+            await ThreeQiPlayCheck.Solo(player, combat, run);
+            await ThreeQiEffectsCheck.Run(player, run);
+            await ThreeQiRecipeCheck.Run(player, run);
+            await ThreeQiPlayCheck.Party();
+            if (Missing.Count > 0) throw new InvalidOperationException($"Missing effects: {string.Join(',', Missing)}");
+            return;
+        }
         if (filter is "qiarts" or "qifruit" or "qilegacy" or "qiitems" or "qigu")
         {
             await (filter switch
